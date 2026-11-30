@@ -2590,7 +2590,7 @@ function openRemoveDialog(room,sku,ret){ // every way of removing a line asks fi
 // every room gets a stable ID the first time it's needed; renaming keeps it, so unsaved changes compare rooms by ID, not by name
 let ROOM_SEQ=0; const roomId=r=>r.id||(r.id="room"+(++ROOM_SEQ));
 // Saved time: only after a save in this visit. On open QOM can't say when the quote was last saved, so it reads "Saved" (Pauline, Nov 26; QOM-3571)
-function markSaved(saved){ fcSaved(); S.quote.rooms.forEach(roomId); S.base=structuredClone(S.quote); SEND.savedAt=saved?nowTime():null; if(TF){ syncAddr(); TF_BASE={...TF}; } }
+function markSaved(saved){ fcSaved(); S.quote.rooms.forEach(roomId); S.base=structuredClone(S.quote); SEND.savedAt=saved?nowTime():null; if(saved) SEND.noTax=false; if(TF){ syncAddr(); TF_BASE={...TF}; } }
 var TF=null, TF_BASE=null; // v3: the mocked tabs' fields (set further down); var so markSaved can run first
 // opening a room makes it the one you add to; the open room can also be folded shut by hand
 function pickRoom(name){ S.room=name; S.collapsedFor=null; S.folded=S.folded.filter(x=>x!==name); if(S.scenario==="noroom"){S.scenario="normal";$("#scenario").value="normal";} renderRoom(); renderResults(); renderQuote(); }
@@ -3178,7 +3178,7 @@ let QSUB=0;
 const mockFreight=()=>Math.round(QSUB*2)/100;
 const mockTax=()=>Math.round((QSUB+mockFreight())*6.8)/100;
 // before freight, the estimated total includes QOM's tax estimate, as today's screen does (Sam, Nov 24, QOM-3452 Option B); mock: 6.8% of the subtotal
-const estTax=()=>Math.round(QSUB*6.8)/100; // not shown once an edit clears calculated freight: QOM drops the tax with it and doesn't estimate again until freight runs (Pauline, Nov 26)
+const estTax=()=>Math.round(QSUB*6.8)/100; // not shown once an edit clears calculated freight: QOM drops the tax with it and estimates it again only when the quote is saved (Pauline, Nov 26)
 const SI={
   block:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M12 2.5 21.5 12 12 21.5 2.5 12z" stroke-linejoin="round"/><path d="M12 8v5" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1" fill="currentColor" stroke="none"/></svg>`,
   done:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="m7.8 12.3 2.8 2.8 5.6-5.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
@@ -3265,9 +3265,9 @@ function footState(items=sendItems()){
 }
 let helpHtml="";
 function renderSend(){
-  if(S.dirty && SEND.freight==="done"){ SEND.stale=true; SEND.freight="none"; SEND.freightAt=null; } // any edit means M3 has to run freight again (stale: the bar says "out of date"); an edit while M3 runs doesn't stop it, but Save stays locked until it finishes (QOM today, Pauline Nov 20)
+  if(S.dirty && SEND.freight==="done"){ SEND.stale=true; SEND.noTax=true; SEND.freight="none"; SEND.freightAt=null; } // any edit means M3 has to run freight again (stale: the bar says "out of date"); an edit while M3 runs doesn't stop it, but Save stays locked until it finishes (QOM today, Pauline Nov 20)
   if(!S.dirty) SEND.failed=null; // a save or discard clears a failed save
-  const items=sendItems(), F=footState(items), fr=F.done?mockFreight():0, tx=F.done?mockTax():F.hasLines&&!SEND.stale?estTax():0, total=QSUB+fr+tx;
+  const items=sendItems(), F=footState(items), fr=F.done?mockFreight():0, tx=F.done?mockTax():F.hasLines&&!SEND.noTax?estTax():0, total=QSUB+fr+tx;
   // 1. save status
   // as QOM can report it now (QOM-3280): Saving…, "N lines changed" (each line knows whether it changed), "Save failed: see message" until QOM-2468 can say why
   const n=linesChanged(); $("#pbIc").innerHTML=SEND.saving?SI.prog:SEND.failed?SI.block:F.dirty?SI.dot:SI.done;
@@ -3281,13 +3281,13 @@ function renderSend(){
   $("#pbTotal").textContent=money(total);
   if(S.qview==="info"&&!qiEditConv) $("#qInfo").innerHTML=infoHtml();
   $("#pbLbl").textContent=F.done?"Total":"Estimated total";
-  $("#pbNote").textContent=F.run?"Calculating freight and tax in M3. Usually about 2 minutes. You can keep reviewing the quote.":!F.hasLines?"No products yet":F.done?`Includes freight ${money(fr)} and tax ${money(tx)}`:SEND.stale?"Freight out of date: your changes cleared it. Tax not included yet.":`Includes estimated tax ${money(tx)}. Freight not calculated yet.`; $("#pbNote").classList.toggle("stale",F.hasLines&&!F.done&&!!SEND.stale);
+  $("#pbNote").textContent=F.run?"Calculating freight and tax in M3. Usually about 2 minutes. You can keep reviewing the quote.":!F.hasLines?"No products yet":F.done?`Includes freight ${money(fr)} and tax ${money(tx)}`:SEND.noTax?"Freight out of date: your changes cleared it. Tax not included yet.":SEND.stale?`Freight out of date: your changes cleared it. Includes estimated tax ${money(tx)}.`:`Includes estimated tax ${money(tx)}. Freight not calculated yet.`; $("#pbNote").classList.toggle("stale",F.hasLines&&!F.done&&!!SEND.stale);
   // the note is the total's tooltip now; a click on the total opens Full breakdown
   const nt=esc($("#pbNote").textContent)+(F.hasLines?"<small>Select for the full breakdown</small>":""); if($("#pbNoteTip")._h!==nt){ $("#pbNoteTip").innerHTML=nt; $("#pbNoteTip")._h=nt; }
   $("#pbInfo").setAttribute("aria-expanded",String(SEND.open)); $("#pbBdLink").setAttribute("aria-expanded",String(SEND.open)); $("#pbBdLink").hidden=!F.hasLines; // nothing to break down on an empty quote
   $("#pbProg").hidden=!F.run; $("#pbar").classList.toggle("empty",!F.hasLines); $("#bdBtn").hidden=$("#pbBdSep").hidden=!F.hasLines||F.run; // nothing to break down on an empty quote, or while M3 is still working
   const nc=t=>`<span class="v nc">${t}</span>`, val=n=>`<span class="v">${money(n)}</span>`, wait=F.run?nc("Calculating…"):nc("Not calculated yet");
-  $("#totals").innerHTML=`<span class="lb">Subtotal</span>${val(QSUB)}${S.view==="commercial"&&F.hasLines?blendRow():""}<span class="lb">Freight</span>${F.done?val(fr):wait}<span class="lb">Tax</span>${F.done?val(tx):SEND.stale?nc("Not included yet"):`<span class="v">${money(tx)} <span class="nc">estimated</span></span>`}<hr><span></span><span class="lb big">Total</span>${F.done?`<span class="v big">${money(total)}</span>`:`<span class="v big">${money(total)}<small class="bdsub">${SEND.stale?"Before freight and tax":"Estimated, before freight"}</small></span>`}`;
+  $("#totals").innerHTML=`<span class="lb">Subtotal</span>${val(QSUB)}${S.view==="commercial"&&F.hasLines?blendRow():""}<span class="lb">Freight</span>${F.done?val(fr):wait}<span class="lb">Tax</span>${F.done?val(tx):SEND.noTax?nc("Not included yet"):`<span class="v">${money(tx)} <span class="nc">estimated</span></span>`}<hr><span></span><span class="lb big">Total</span>${F.done?`<span class="v big">${money(total)}</span>`:`<span class="v big">${money(total)}<small class="bdsub">${SEND.noTax?"Before freight and tax":"Estimated, before freight"}</small></span>`}`;
   // 3. actions: same three buttons in the same places; only their style changes
   const sv=$("#saveBtn"); sv.disabled=!F.dirty||F.bad||!!F.ess||!!SEND.saving||F.run; sv.classList.toggle("primary",F.dirty&&!F.bad&&!F.ess&&!SEND.saving&&!F.run);
   const fb=$("#pbFreightBtn"); fb.setAttribute("aria-disabled",String(F.calcOff)); fb.classList.toggle("run",F.run); fb.classList.toggle("primary",!F.calcOff&&!F.done);
@@ -3328,7 +3328,7 @@ function openSend(auto,to,from){
 function closeSend(){ const inside=$("#sendPanel").contains(document.activeElement); SEND.open=false; renderSend(); if(inside){ const b=SEND.from&&$(SEND.from); (b&&!b.hidden&&b.offsetParent?b:$("#pbSend")).focus(); } }
 // B: the first time the SC heads for the end (PDF preview, or scrolling to the end of the lines) while something blocks sending
 function sendForward(){ const F=footState(); if(SEND.mode!=="first-forward"||SEND.forwarded||SEND.open||!F.hasLines||!F.others.length) return; SEND.forwarded=true; openSend(true,"issues"); }
-function resetSend(){ fcReset(); clearTimeout(SEND.timer); clearTimeout(SEND.saveTimer); clearTimeout(SEND.taxTimer); Object.assign(SEND,{phase:null,addr:false,freight:"none",freightAt:null,open:false,forwarded:false,seen:null,focus:null,stale:false,saving:false,failed:null}); }
+function resetSend(){ fcReset(); clearTimeout(SEND.timer); clearTimeout(SEND.saveTimer); clearTimeout(SEND.taxTimer); Object.assign(SEND,{phase:null,addr:false,freight:"none",freightAt:null,open:false,forwarded:false,seen:null,focus:null,stale:false,noTax:false,saving:false,failed:null}); }
 // Calculate freight and Send to client: when they're grey, a click explains instead of doing nothing
 function freightAction(){ const F=footState(); if(F.run) return;
   if(F.calcOff){ if(F.others.length) openSend(false,"issues","#pbFreightBtn"); else barToast(F.help||"Calculate freight isn't available yet.","",true); return; }
@@ -3339,7 +3339,7 @@ function sendClient(){ const F=footState();
   barToast(F.help||"Not ready to send yet.","",true); }
 // Calculate freight saves first if there are unsaved changes, then M3 runs freight, then tax
 function runFreight(){
-  const was=S.dirty, at=SEND.savedAt; S.dirty=false; S.undo=null; markSaved(was); if(!was) SEND.savedAt=at; SEND.freight="run"; SEND.phase="freight"; SEND.stale=false; renderQuote(); $("#sendLive").textContent="Calculating freight and tax.";
+  const was=S.dirty, at=SEND.savedAt; S.dirty=false; S.undo=null; markSaved(was); if(!was) SEND.savedAt=at; SEND.freight="run"; SEND.phase="freight"; SEND.stale=false; SEND.noTax=false; renderQuote(); $("#sendLive").textContent="Calculating freight and tax.";
   clearTimeout(SEND.timer); clearTimeout(SEND.taxTimer); SEND.taxTimer=setTimeout(()=>{ if(SEND.freight==="run") SEND.phase="tax"; },3000); // mock: freight for 3 s, then tax for 3 s
   SEND.timer=setTimeout(()=>{ const ed=S.dirty; SEND.phase=null; SEND.freight="done"; SEND.freightAt=nowTime(); renderQuote(); $("#sendLive").textContent=ed?"Freight and tax calculated, but your changes since have put them out of date. Save, then calculate again.":"Freight and tax calculated."; },6000);
 }
@@ -3411,7 +3411,7 @@ function applySendScenario(v){
     const b=S.quote.rooms.find(r=>r.name==="Bar")||S.quote.rooms[0];
     if(b){ b.lines.push({sku:"HNHK-N",qty:2,unit:165,rdd:"12/19/2026",mock:true},{sku:"HNKIT-DB",qty:2,unit:3480,rdd:"12/19/2026",mock:true}); S.folded=S.folded.filter(x=>x!==b.name); }
     S.det=S.ship=true; $("#detToggle").checked=true; }
-  if(!FOOT_SCEN.includes(v)){ RISK=computeRisk(); markSaved(); S.dirty=false; SEND.failed=null; SEND.stale=false; return; } // a fresh start: nothing left unsaved from the last scenario
+  if(!FOOT_SCEN.includes(v)){ RISK=computeRisk(); markSaved(); S.dirty=false; SEND.failed=null; SEND.stale=false; SEND.noTax=false; return; } // a fresh start: nothing left unsaved from the last scenario
   resetSend(); SEND.addr=true;
   S.quote=S.view==="commercial"?QUOTES.commercial():structuredClone(RES_QUOTE); if(!S.quote.rooms.some(r=>r.name===S.room)) S.room=S.quote.rooms[0]?.name||"";
   S.riskDemo=false; applyRiskDemo(false); $("#riskDemo").checked=false; // only the problems each state describes
@@ -3878,7 +3878,7 @@ var qiEditConv=false; // var: renderSend can run before this line on load
 // deposit: 50% of stocked items and kits, 100% of non-stocked items (mock rule, on the product lines before freight and tax)
 const qDeposit=()=>quoteLines().reduce((a,{l})=>{ const p=CAT.find(x=>x.sku===l.sku); const amt=l.qty*l.unit; return a+(p.kit||p.lt==="Stocked"?amt*.5:amt); },0);
 const infoHtml=()=>{
-  const F=footState(), fr=F.done?mockFreight():0, tx=F.done?mockTax():F.hasLines&&!SEND.stale?estTax():0, total=QSUB+fr+tx, has=F.hasLines;
+  const F=footState(), fr=F.done?mockFreight():0, tx=F.done?mockTax():F.hasLines&&!SEND.noTax?estTax():0, total=QSUB+fr+tx, has=F.hasLines;
   const today=new Date(); today.setHours(0,0,0,0);
   const conv=pDate(QI.conv), convLate=dayDiff(conv)<0;
   const pts=[{k:"Estimated conversion",d:conv,cls:convLate?"late":""},{k:"Today",d:today,cls:"today"},{k:"Requested delivery",d:pDate(QI.delivery),cls:""},{k:"Quote expires",d:pDate(QI.expires),cls:""}]
@@ -3903,7 +3903,7 @@ const infoHtml=()=>{
   <div class="qsec qcols">
     <section aria-labelledby="qiPeople"><h3 id="qiPeople">People</h3>${qfield("Payer",esc(titleCase(QI.payer)))}${qfield("Sales consultant",esc(QI.consultant))}<div class="qf"><div class="ql">Designer or architect</div><button type="button" class="qadd" data-qi="person"><span aria-hidden="true">+</span> Add person</button></div></section>
     <section aria-labelledby="qiPay"><h3 id="qiPay">Payment</h3>
-      <div class="pay"><span class="ql">Quote total</span><span class="amt">${has?money(total)+(F.done?"":`<small>${SEND.stale?"before freight and tax":"estimated, before freight"}</small>`):"—"}</span>
+      <div class="pay"><span class="ql">Quote total</span><span class="amt">${has?money(total)+(F.done?"":`<small>${SEND.noTax?"before freight and tax":"estimated, before freight"}</small>`):"—"}</span>
       <span class="ql">Deposit to convert</span><span class="amt">${has?money(qDeposit()):"—"}</span><hr>
       <span class="ql">Paid to date</span><span class="amt">${QI.payment}</span></div>
       <p class="paynote">Deposit is 50% of stocked items and kits, and 100% of non-stocked items.</p></section>
