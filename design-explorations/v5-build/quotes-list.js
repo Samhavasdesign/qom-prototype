@@ -430,6 +430,18 @@ function renderDatePop(){ const fs=DTF[X.tab]||DTF.quotes, cur=dtField(X.tab), y
     <label class="qlxdtm"><span>Month</span><select id="qlxDtMonth"><option value="">Pick a month</option>${opts.join("")}</select></label>
     <div class="qlxdtr"><label><span>From</span><input type="date" id="qlxDtFrom" value="${X.dt.from}"${X.dt.to?` max="${X.dt.to}"`:""}></label><label><span>To</span><input type="date" id="qlxDtTo" value="${X.dt.to}"${X.dt.from?` min="${X.dt.from}"`:""}></label></div>
     ${X.dt.from||X.dt.to?`<div class="qlxpopf"><button type="button" data-qlxclr="date">Clear</button></div>`:""}`; }
+/* from xl up Needs your attention is a column on the right, out of the flow: the count row starts below it if it ends lower than the
+   filters, 16px under it */
+function fitAttn(){ const m=q(".qlxmeta"), box=q("#qlxRec"), bar=root.querySelector(".qlxbar"); if(!m||!bar) return;
+  /* only once it is the right-hand column: mid-resize the width can be wide before the xl rules apply */
+  if(!root.classList.contains("qlx-attn")||box.hidden||getComputedStyle(box).position!=="absolute"){ m.style.paddingTop=""; return; }
+  /* measured from the filter row (its bottom margin included), so the count row's own padding never feeds back in; padding, since a
+     margin would merge with the filter row's */
+  const need=Math.ceil(box.getBoundingClientRect().bottom+16-(bar.getBoundingClientRect().bottom+(parseFloat(getComputedStyle(bar).marginBottom)||0)));
+  m.style.paddingTop=need>0?need+"px":""; }
+addEventListener("load",()=>setTimeout(fitAttn,50));
+addEventListener("resize",fitAttn);
+if(window.ResizeObserver){ const ro_=new ResizeObserver(()=>fitAttn()); ro_.observe(q("#qlxRec")); ro_.observe(root.querySelector(".qlxbar")); } /* refit when its rows or the filter row change height (fonts loading, wrapping) */
 /* the project you're in: its name, specifier, address, and what's in it, over the Quotes and Orders tabs */
 function renderProjHead(){ const ph=q("#qlxProj"); ph.hidden=!X.proj; if(!X.proj){ ph.innerHTML=""; return; } const P=projOf(X.proj);
   ph.innerHTML=`<div class="qlxph-top"><button type="button" class="qlxback" data-qlx="projects">${IC.left}All projects</button><button type="button" class="qlxarchb" data-qlx="noproj">Show all quotes and orders</button></div>
@@ -446,7 +458,7 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   const rows=P.slice((X.page-1)*X.size,X.page*X.size), ws=words(); shown=[];
   root.querySelectorAll("[data-qlxwho]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.qlxwho===X.who)));
   syncTabs(P.length); root.querySelector(".qlxseg").hidden=false; q("#qlxPanel").setAttribute("aria-labelledby","qlxTab-projects"); root.classList.remove("qlx-ords"); root.classList.add("qlx-projs");
-  ["#qlxPipeW","#qlxAttW","#qlxRec","#qlxProjHit"].forEach(sel=>{ q(sel).hidden=true; }); renderProjHead();
+  ["#qlxPipeW","#qlxAttW","#qlxRec","#qlxProjHit"].forEach(sel=>{ q(sel).hidden=true; }); root.classList.remove("qlx-attn"); requestAnimationFrame(fitAttn); renderProjHead();
   renderSpecPill(); renderDatePill();
   root.querySelector("[data-qlx=clear]").hidden=!(X.who!=="me"||X.q||X.specs.size);
   q("#qlxCount").innerHTML=`<b>${P.length.toLocaleString("en-US")}</b> ${P.length===1?"project":"projects"}${X.q?` matching “${esc(X.q)}”`:""} · most recent activity first`;
@@ -498,7 +510,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   root.querySelector("[data-qlx=clear]").hidden=!(X.proj||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.who!=="me"||X.q); /* Mine is the default (Sam, Nov 25), so it isn't a filter */
   /* Needs your attention (Dec 1): hidden while you search, filter or look at a project, and on Orders, so results come straight up */
   const att_=attnList(), recOn=X.tab==="quotes"&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
-  q("#qlxRec").hidden=!recOn; if(recOn){ q("#qlxRecL").innerHTML=att_.slice(0,5).map(attnRow).join(""); q("#qlxRecT").textContent=`Needs your attention · ${att_.length}`; }
+  q("#qlxRec").hidden=!recOn; root.classList.toggle("qlx-attn",recOn); requestAnimationFrame(fitAttn); if(recOn){ q("#qlxRecL").innerHTML=att_.slice(0,5).map(attnRow).join(""); q("#qlxRecT").textContent=`Needs your attention · ${att_.length}`; }
   /* count */
   const allQ=X.tab==="quotes"?rowsFor("quotes",true):[], nArch=allQ.filter(x=>!X.arch&&!vis(x)||X.arch&&isHid(x)).length, nExp=allQ.filter(isExp).length;
   const hideLink=(k,n,l)=>n?(X[k]?` · including ${n} ${l} · <button type="button" class="qlxarchb" data-qlxhide="${k}">Hide ${l}</button>`:` · <button type="button" class="qlxarchb" data-qlxhide="${k}">Show ${n} ${l}</button>`):"";

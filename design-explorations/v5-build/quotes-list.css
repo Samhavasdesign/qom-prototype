@@ -526,19 +526,23 @@ html.warm .qlxdtpre button[aria-pressed="true"]{border-color:var(--navy,#001e52)
 .qlxt .c-mine{white-space:nowrap}
 .qlxt tr.qlxgrp td{padding:14px 12px 6px;border-bottom:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);cursor:default}
 .qlxt tr.qlxgrp:hover td{background:var(--bg)}
-/* ---- Needs your attention on the right (Sam, Dec 1): from xl up it floats into a right-hand column beside the search, tabs and
-   filters, four compact rows (no "what to do" column), so the table starts higher; the search and the filter row narrow around it,
-   and the count row and table clear it. Below xl it stays above the search ---- */
+/* ---- Needs your attention on the right (Sam, Dec 1): from xl up it's a right-hand column that starts level with the page title
+   (it began at the search, which left a gap under the filters), beside the title, search, tabs and filters; those narrow around it,
+   and the count row starts below whichever ends lower (fitAttn() in quotes-list.js). 520px wide, 600px from 2xl (Sam, Dec 1: "a bit
+   wider"; it was 440 and 520). Four compact rows, no "what to do" column. Below xl it stays above the search ---- */
 @media (width >= 1280px){ /* xl */
-  .qlx .qlxatn{float:right;width:440px;max-width:none;margin:0 0 16px 32px}
-  .qlx .qlxsearch{display:flow-root} /* a block of its own, so it narrows beside the column instead of running under it */
-  .qlx .qlxatn .qlxat-row{grid-template-columns:88px minmax(0,1fr) minmax(0,1.3fr) 16px !important;min-height:46px;gap:10px}
+  .qlx.qlx-attn .qlxatn{position:absolute;top:0;right:0;width:520px;max-width:none;margin:0;z-index:1}
+  html:not(.tnav) .qlx.qlx-attn .qlxatn{top:60px} /* with the side nav the title row has New quote at its right */
+  .qlx.qlx-attn :is(.qlxtabs,.qlxbar){margin-right:552px}
+  .qlx.qlx-attn .qlxsearch{max-width:min(720px,calc(100% - 552px))}
+  .qlx .qlxatn .qlxat-row{grid-template-columns:96px minmax(0,1fr) minmax(0,1.35fr) 16px !important;min-height:46px;gap:12px}
   .qlx .qlxatn :is(.qlxat-act,.hm-rp small){display:none}
   .qlx .qlxatn li:nth-child(n+5){display:none}
-  .qlx :is(.qlxmeta,.qlxwrap){clear:both}
 }
 @media (width >= 1536px){ /* 2xl */
-  .qlx .qlxatn{width:520px}
+  .qlx.qlx-attn .qlxatn{width:600px}
+  .qlx.qlx-attn :is(.qlxtabs,.qlxbar){margin-right:632px}
+  .qlx.qlx-attn .qlxsearch{max-width:min(720px,calc(100% - 632px))}
 }
 /* the expiry note beside the quote date (Dec 1) */
 .qlxt .qlxexpn.soon{color:var(--amber);font-weight:500}
