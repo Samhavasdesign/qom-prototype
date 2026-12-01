@@ -206,7 +206,12 @@ const NC_CUST=[
   {id:"10000731",name:"MERIDIAN HOTEL GROUP",wh:"USC",city:"Chicago, IL",sc:"Casey Morgan"},
   {id:"10000845",name:"NORTHFIELD DEVELOPMENT",wh:"USC",city:"Atlanta, GA",sc:"Samantha Havas"},
   {id:"20000114",name:"ASHWORTH & REID",wh:"UKR",city:"London",sc:"Samantha Havas"},
-  {id:"20000267",name:"KENSINGTON RESIDENCES",wh:"UKC",city:"London",sc:"Jordan Lee"}];
+  {id:"20000267",name:"KENSINGTON RESIDENCES",wh:"UKC",city:"London",sc:"Jordan Lee"},
+  /* one company, an account per office (Leslie Petty, Dec 1: her real example has 7 across the US, and she must pick the right one) */
+  {id:"10000912",name:"SUMMIT RIDGE PARTNERS",wh:"USC",city:"Denver, CO",sc:"Casey Morgan"},
+  {id:"10000913",name:"SUMMIT RIDGE PARTNERS",wh:"USC",city:"Park City, UT",sc:"Casey Morgan"},
+  {id:"10000917",name:"SUMMIT RIDGE PARTNERS",wh:"USC",city:"Vail, CO",sc:"Jordan Lee"},
+  {id:"10000921",name:"SUMMIT RIDGE PARTNERS",wh:"USC",city:"Scottsdale, AZ",sc:"Samantha Havas"}];
 /* specifiers: made-up firms and contacts (the same firms as the Quotes list's mock); Hollis & Vane has three offices */
 const NC_SPEC=[
   {firm:"Whitfield Design Studio",name:"Dana Whitfield",city:"New York, NY"},
