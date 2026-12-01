@@ -13,8 +13,8 @@
 (function(){
 const q=s=>document.querySelector(s);
 const X={on:true,q:"",who:"me",type:"",pipes:new Set(),stale:false,soon:false,paid:false,sent:false,arch:false,expd:false,com:true,tot:true,lostX:new Set(),due:false,ship:false,val:0,sort:"id",dir:-1,size:50,page:1,qv:null,
-  tab:"quotes",sortBy:{quotes:["edited",-1],orders:["odate",-1],projects:["act",-1]},found:"",exp:false,proj:""};
-X.sort="edited"; /* last edited first (SCs, Dec 1) */
+  tab:"quotes",sortBy:{quotes:["mine",-1],orders:["odate",-1],projects:["act",-1]},found:"",exp:false,proj:"",specs:new Set(),specQ:"",dt:{f:"",from:"",to:"",pre:""}};
+X.sort="mine"; /* your own last edit first (Sam, Dec 1; it was last edited by anyone first earlier the same day) */
 try{ X.on=localStorage.getItem("qom-v5-qlx")!=="off"; const st_=localStorage.getItem("qom-v5-qlxtab"); if(st_==="orders"||st_==="projects"){ X.tab=st_; [X.sort,X.dir]=X.sortBy[st_]; } }catch(e){}
 
 /* pipeline status: sp-fe's PROJECT_STATUS (quote-constants.ts) plus Lost; rank sets the sort order */
@@ -64,6 +64,21 @@ const SPECS=[["Whitfield Design Studio","Dana Whitfield"],["Larkspur Interiors",
     const q0=new Date(+r.date.slice(6),+r.date.slice(0,2)-1,+r.date.slice(3,5)), end=new Date(2026,10,20), span=Math.max(0,Math.round((end-q0)/864e5));
     const d=new Date(q0); d.setDate(d.getDate()+Math.min(span,rnd(span+1)*(rnd(3)?1:0)+rnd(4))); if(d>end) d.setTime(+end);
     r.edited=ymd(d); r.editedT=(1+rnd(11))+":"+String(rnd(60)).padStart(2,"0")+(rnd(2)?" AM":" PM"); }); })();
+/* who edited (Sam, Dec 1): the list sorts by what you, the signed-in SC, edited last, as Q2O did ("what did I do last week?").
+   So each quote knows who made its last edit (lastBy; a teammate, or a CSS) and when you last edited it (myEd), which can be before
+   someone else's edit, or never. QOM stores neither today: it needs a last-saved time (QOM-3571) and who saved, per user. Mock:
+   a quarter of your quotes were edited since by someone else; one in eight of other people's quotes were last edited by you, and a
+   few by you earlier. Home's recent quotes and the open quote are yours, last. Quotes made in the prototype default to you */
+(function seedEditors(){ let s3=57; const rnd=n=>{ s3=(s3*9301+49297)%233280; return Math.floor(s3/233280*n); };
+  const ymd=d=>String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+"/"+d.getFullYear();
+  const OTH=["Jordan Lee","Casey Morgan","Pat Kim (CSS)","Riley Chen"], keep=new Set(QL.rows.filter(r=>!r.built&&r.sc===QL.ME&&!r.ord&&r.id).slice(0,2));
+  const before=(r,days)=>{ const q0=new Date(+r.date.slice(6),+r.date.slice(0,2)-1,+r.date.slice(3,5)), e=new Date(+r.edited.slice(6),+r.edited.slice(0,2)-1,+r.edited.slice(3,5));
+    const d=new Date(e); d.setDate(d.getDate()-days); return d<q0?null:ymd(d); };
+  QL.rows.forEach(r=>{ if(r.built||keep.has(r)||!r.edited) return;
+    if(r.sc===QL.ME){ if(rnd(4)) return; const e=before(r,2+rnd(18)); r.lastBy=OTH[rnd(OTH.length)]; r.myEd=e; r.myEdT=e?(1+rnd(11))+":"+String(rnd(60)).padStart(2,"0")+(rnd(2)?" AM":" PM"):""; return; }
+    const k=rnd(25); if(k<3){ r.lastBy=QL.ME; r.myEd=r.edited; r.myEdT=r.editedT; }
+    else if(k<5){ const e=before(r,3+rnd(15)); r.myEd=e; r.myEdT=e?(1+rnd(11))+":00 AM":""; }
+    else r.myEd=null; }); })();
 /* projects (Leslie Petty, Dec 1): a project is the folder that holds every quote and order for a job, with several purchasers and
    one specifier. So the mock keeps one address per project, and gives the open quote's project (Henry bar and club house) an
    order and another open quote with other purchasers. Mock only */
@@ -130,11 +145,33 @@ const rowAddr=r=>r.built?tfv("addr"):r.addrLive?(tfv("addr")||r.addr):r.addr;
 const rowConv=r=>r.built?(tfv("conv")||QI.conv):r.conv;
 /* specifier: the open quote reads its Primary Specifier Contact ("Dana Whitfield · Whitfield Design Studio") */
 const specOf=r=>{ if(r.built){ const v=tfv("aspec")||tfv("spec"); const [n,f]=String(v).split(" · "); return {firm:f||n||"",name:f?n:""}; } return {firm:r.specFirm||"",name:r.specName||""}; };
+const lastByOf=x=>x.lastBy||x.sc;
+const myEdOf=x=>x.myEd!==undefined?(x.myEd?{d:x.myEd,t:x.myEdT}:null):(x.sc===QL.ME&&x.edited&&lastByOf(x)===QL.ME?{d:x.edited,t:x.editedT}:null);
+const tKey=(d,t)=>edKey({edited:d,editedT:t});
+/* your quotes in the order you last edited them, then the ones you've never edited, by their last edit */
+const mineKey=x=>{ const m=myEdOf(x); return m?"1"+tKey(m.d,m.t):"0"+edKey(x); };
 const edKey=r=>r.edited?r.edited.slice(6)+r.edited.slice(0,2)+r.edited.slice(3,5)+(t=>{ const m=/^(\d+):(\d+) (AM|PM)$/.exec(t||""); return m?String((+m[1]%12+(m[3]==="PM"?12:0))*60+ +m[2]).padStart(4,"0"):"0000"; })(r.editedT):"";
 const rowTotal=r=>rowRooms(r).reduce((a,x)=>a+x.lines.reduce((b,l)=>b+l.qty*l.unit,0),0);
 const usd0=n=>"$"+Math.round(n).toLocaleString("en-US");
 
 const TODAY=new Date(2026,10,24);
+/* ---------- Date filter (Dec 1, Leslie: "all of my open quotes for the month of January"): which date, then a preset, a month or a
+   range. Quotes: Quote date, Last edited, Est. conversion, Expiration; Orders: Order date, Quote date. Presets count from the mock's
+   today (Nov 24, 2026). A row with no such date (an order with no quote, a quote with no conversion date) drops out. ---------- */
+const DTF={quotes:[["date","Quote date"],["edited","Last edited"],["conv","Est. conversion"],["exp","Expiration"]],orders:[["odate","Order date"],["date","Quote date"]]};
+const dtField=t=>{ const fs=DTF[t]||DTF.quotes; return (fs.find(f=>f[0]===X.dt.f)||fs[0])[0]; };
+const dtVal=(x,f)=>f==="date"?(x.oo?"":x.date):f==="edited"?x.edited:f==="conv"?rowConv(x):f==="exp"?x.exp:f==="odate"?x.odate:"";
+const mdyKey=s_=>s_?s_.slice(6)+s_.slice(0,2)+s_.slice(3,5):"", isoKey=s_=>s_?s_.replace(/-/g,""):"";
+const ymdIso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const monthRange=(y,m)=>[ymdIso(new Date(y,m,1)),ymdIso(new Date(y,m+1,0))];
+const DTPRE=[["thism","This month",()=>monthRange(TODAY.getFullYear(),TODAY.getMonth())],["nextm","Next month",()=>monthRange(TODAY.getFullYear(),TODAY.getMonth()+1)],
+  ["lastm","Last month",()=>monthRange(TODAY.getFullYear(),TODAY.getMonth()-1)],["last90","Last 90 days",()=>{ const a=new Date(TODAY); a.setDate(a.getDate()-90); return [ymdIso(a),ymdIso(TODAY)]; }],
+  ["thisy","This year",()=>[TODAY.getFullYear()+"-01-01",TODAY.getFullYear()+"-12-31"]]];
+function dtOk(x,t){ if(!X.dt.from&&!X.dt.to) return true; const v=mdyKey(dtVal(x,dtField(t))); if(!v) return false; return (!X.dt.from||v>=isoKey(X.dt.from))&&(!X.dt.to||v<=isoKey(X.dt.to)); }
+const fmtIso=s_=>new Date(s_+"T00:00").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+function dtLabel(t){ const f=(DTF[t]||DTF.quotes).find(z=>z[0]===dtField(t))[1], {from,to}=X.dt;
+  if(from&&to&&from.slice(8)==="01"){ const [a,b]=monthRange(+from.slice(0,4),+from.slice(5,7)-1); if(a===from&&b===to) return f+": "+new Date(from+"T00:00").toLocaleDateString("en-US",{month:"short",year:"numeric"}); }
+  return f+": "+(from&&to?fmtIso(from)+" – "+fmtIso(to):from?"from "+fmtIso(from):"until "+fmtIso(to)); }
 const pd=s=>new Date(+s.slice(6),+s.slice(0,2)-1,+s.slice(3,5));
 const fmt=s=>pd(s).toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
 const fmtS=s=>{ const d=pd(s); return d.toLocaleDateString("en-US",d.getFullYear()===TODAY.getFullYear()?{month:"short",day:"numeric"}:{month:"short",year:"numeric"}); }; /* "Oct 30" this year, "Dec 2025" before */
@@ -169,15 +206,15 @@ const TABS={quotes:{name:"Quotes",one:"quote",
   projects:{name:"Projects",one:"project",
     icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>'}};
 const tabOk=(x,t)=>t==="quotes"?!x.ord:t==="orders"?!!x.ord:false;
-const COLSQ=[["id","Quote"],["proj","Project"],["desc","Description"],["spec","Specifier"],["pipe","Pipeline status"],["tot","Total"],["sc","Sales consultant"],["edited","Last edited"]];
+const COLSQ=[["id","Quote"],["proj","Project"],["desc","Description"],["spec","Specifier"],["pipe","Pipeline status"],["tot","Total"],["sc","Sales consultant"],["mine","Your last edit"]];
 const COLSO=[["odate","Order"],["id","Quote"],["proj","Project"],["spec","Specifier"],["tot","Total"],["paid","Paid"],["ship","Unshipped"],["sc","Sales consultant"]];
 /* every sort a tab offers, in the Sort menu's order; a sort whose key is also a column makes that column's header sortable.
    More sorting (Dec 1, Leslie Petty): "we want to be able to click on the word project or description and have it sort by those
    names", and sort by expiration date, pipeline status, customer and specifier too. That reverses Nov 25's "only the columns worth
    sorting sort" (names and descriptions were left to search): Project, Description and Specifier now sort A to Z, and Customer
    (sold-to), Expiration date and Est. conversion date, which have no column, sort from the Sort menu at the count row's right */
-const SORTS={quotes:["edited","id","proj","desc","spec","cust","pipe","tot","exp","conv"],orders:["odate","proj","spec","cust","tot","paid","ship"]};
-const SORTLBL={edited:"Last edited",id:"Quote date",odate:"Order date",proj:"Project",desc:"Description",spec:"Specifier",cust:"Customer",pipe:"Pipeline status",tot:"Total",paid:"Paid",ship:"Unshipped",exp:"Expiration date",conv:"Est. conversion date"};
+const SORTS={quotes:["mine","edited","id","proj","desc","spec","cust","pipe","tot","exp","conv"],orders:["odate","proj","spec","cust","tot","paid","ship"]};
+const SORTLBL={mine:"Your last edit",edited:"Last edited by anyone",id:"Quote date",odate:"Order date",proj:"Project",desc:"Description",spec:"Specifier",cust:"Customer",pipe:"Pipeline status",tot:"Total",paid:"Paid",ship:"Unshipped",exp:"Expiration date",conv:"Est. conversion date"};
 const TEXTSORT={proj:1,desc:1,spec:1,cust:1}; /* names: A to Z, ignoring case; a row with none sorts last either way */
 /* no-total version (Nov 25): QOM stores no quote total today (QOM-3336), so if the build can't add one for v1, the list drops the Total
    column, the Total filter, its sort, and anything worked out from a total (Orders' "$X due" / "Paid in full" and the Balance due chip).
@@ -188,13 +225,13 @@ const showSC=()=>X.who!=="me";
 const sortsFor=t=>SORTS[t].filter(k=>X.tot||k!=="tot");
 /* each sortable column's first click is its most useful order (Sam, Nov 25): newest quote or order, highest amount, most likely
    pipeline status, soonest expiry; names A to Z (Dec 1). The idle arrow points that way, and the tooltip names what a click does */
-const FIRST={id:-1,odate:-1,tot:-1,paid:-1,ship:-1,pipe:1,exp:1,edited:-1,proj:1,desc:1,spec:1,cust:1,conv:1};
-const SORTSAY={proj:["A to Z","Z to A"],desc:["A to Z","Z to A"],spec:["A to Z","Z to A"],cust:["A to Z","Z to A"],conv:["soonest first","latest first"],id:["oldest first","newest first"],odate:["oldest first","newest first"],tot:["lowest first","highest first"],paid:["lowest first","highest first"],ship:["lowest first","highest first"],pipe:["most likely first","least likely first"],exp:["soonest first","latest first"],edited:["least recent first","most recent first"]};
+const FIRST={mine:-1,id:-1,odate:-1,tot:-1,paid:-1,ship:-1,pipe:1,exp:1,edited:-1,proj:1,desc:1,spec:1,cust:1,conv:1};
+const SORTSAY={mine:["least recent first","most recent first"],proj:["A to Z","Z to A"],desc:["A to Z","Z to A"],spec:["A to Z","Z to A"],cust:["A to Z","Z to A"],conv:["soonest first","latest first"],id:["oldest first","newest first"],odate:["oldest first","newest first"],tot:["lowest first","highest first"],paid:["lowest first","highest first"],ship:["lowest first","highest first"],pipe:["most likely first","least likely first"],exp:["soonest first","latest first"],edited:["least recent first","most recent first"]};
 const sortNext=k=>X.sort===k?-X.dir:FIRST[k];
 /* a header click and the Sort menu do the same thing: a new sort starts in its most useful order, the current one reverses */
 function setSort(k){ if(X.sort===k) X.dir=-X.dir; else { X.sort=k; X.dir=FIRST[k]; } }
 /* the Sort menu (Dec 1): every sort for the tab, the current one ticked with the way it runs; the others say how they'd start */
-function renderSort(){ const ks=sortsFor(X.tab), say=k=>SORTSAY[k][(X.sort===k?X.dir:FIRST[k])>0?0:1], cur=SORTLBL[X.sort]||"";
+function renderSort(){ if(!q("#qlxSortW")) return; const ks=sortsFor(X.tab), say=k=>SORTSAY[k][(X.sort===k?X.dir:FIRST[k])>0?0:1], cur=SORTLBL[X.sort]||"";
   const b=q("#qlxSortW .qlxpb"); q("#qlxSortL").textContent="Sort: "+cur; b.title=`Sorted by ${cur.toLowerCase()}, ${say(X.sort)}`; b.setAttribute("aria-label",`Sort: ${cur}, ${say(X.sort)}`);
   q("#qlxSortPop").innerHTML=ks.map(k=>`<button type="button" class="qlxopt" role="option" data-qlxsortby="${k}" aria-selected="${X.sort===k}"${X.sort===k?` title="Sort ${SORTSAY[k][sortNext(k)>0?0:1]}"`:""}><span>${SORTLBL[k]}</span><em>${say(k)}</em><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></button>`).join(""); }
 const VALS=[[0,"Any"],[10000,"Over $10,000"],[50000,"Over $50,000"],[100000,"Over $100,000"]];
@@ -238,13 +275,16 @@ root.innerHTML=`
   <div id="qlxPanel" role="tabpanel">
   <div class="qlxbar">
     <div class="qlxseg" role="group" aria-label="Whose quotes">${[["me","Mine"],["team","My team"],["all","Everyone"]].map(([v,l])=>`<button type="button" data-qlxwho="${v}" aria-pressed="false">${l}</button>`).join("")}</div>
-    ${''/* Type is a filter pill like Total, not a toggle group (Sam, Nov 25): "All types" is the default, so it reads as a filter only once set */}
-    <div class="qlxpill" id="qlxTypeW"><button type="button" class="qlxpb" data-qlxpop="type" aria-expanded="false" aria-controls="qlxTypePop"><span id="qlxTypeL">Type</span>${IC.chev}</button>
-      <div class="qlxpop" id="qlxTypePop" hidden role="radiogroup" aria-label="Type"></div></div>
+    ${''/* no Type filter (Sam, Dec 1): residential and commercial quotes sit in one list, each row marked Resi. or Com. under its date.
+       It was a toggle group, then a filter pill (Nov 25). Without commercial access, commercial quotes are still hidden (Kelli's rule).
+       No Total filter either (Sam, Dec 1): the Total column stays and sorts highest first */}
     <div class="qlxpill" id="qlxPipeW"><button type="button" class="qlxpb" data-qlxpop="pipe" aria-expanded="false" aria-controls="qlxPipePop"><span id="qlxPipeL">Pipeline status</span>${IC.chev}</button>
       <div class="qlxpop" id="qlxPipePop" hidden role="group" aria-label="Pipeline status"></div></div>
-    <div class="qlxpill" id="qlxValW"><button type="button" class="qlxpb" data-qlxpop="val" aria-expanded="false" aria-controls="qlxValPop"><span id="qlxValL">Total</span>${IC.chev}</button>
-      <div class="qlxpop" id="qlxValPop" hidden role="radiogroup" aria-label="Total"></div></div>
+    ${''/* Specifier and Date (Dec 1, SC feedback): Annie filters by the designer's name; Leslie wants "all of my open quotes for the month of January" */}
+    <div class="qlxpill" id="qlxSpecW"><button type="button" class="qlxpb" data-qlxpop="spec" aria-expanded="false" aria-controls="qlxSpecPop"><span id="qlxSpecL">Specifier</span>${IC.chev}</button>
+      <div class="qlxpop qlxspecpop" id="qlxSpecPop" hidden role="group" aria-label="Specifier"><div class="qlxpopq">${IC.search}<input type="search" id="qlxSpecQ" placeholder="Find a specifier" aria-label="Find a specifier" autocomplete="off"></div><div class="qlxspecl" id="qlxSpecList"></div><div id="qlxSpecF"></div></div></div>
+    <div class="qlxpill" id="qlxDateW"><button type="button" class="qlxpb" data-qlxpop="date" aria-expanded="false" aria-controls="qlxDatePop"><span id="qlxDateL">Date</span>${IC.chev}</button>
+      <div class="qlxpop qlxdatepop" id="qlxDatePop" hidden role="group" aria-label="Date"></div></div>
     ${''/* quick filters sit with the other filters (Nov 25 audit: at the count row's far right they were a long way from the pills) */}
     ${''/* the quick filters as one pill (Leslie, Dec 1: conversion date passed, closing in 2 weeks and expired in one group you tick).
        Ticked options combine with OR, so ticking several shows everything that needs a follow-up; with AND (Nov 25) they could
@@ -253,9 +293,8 @@ root.innerHTML=`
       <div class="qlxpop" id="qlxAttPop" hidden role="group" aria-label="Needs attention"></div></div>
     <button type="button" class="qlxclear" data-qlx="clear" hidden>Clear filters</button>
   </div>
-  <div class="qlxmeta"><div class="qlxcount" id="qlxCount" aria-live="polite"></div>
-    <div class="qlxpill qlxsortw" id="qlxSortW"><button type="button" class="qlxpb qlxsortb" data-qlxpop="sort" aria-haspopup="listbox" aria-expanded="false" aria-controls="qlxSortPop"><span id="qlxSortL">Sort: Last edited</span>${IC.chev}</button>
-      <div class="qlxpop qlxsortpop" id="qlxSortPop" hidden role="listbox" aria-label="Sort by"></div></div></div>
+  <div class="qlxmeta"><div class="qlxcount" id="qlxCount" aria-live="polite"></div></div>
+    ${''/* no Sort menu (Sam, Dec 1): the column headers sort; the list opens on Your last edit. Sorts with no column (Customer, Expiration date, Est. conversion date, Last edited by anyone) went with it */}
   <div class="qlxwrap"><table class="qlxt"><caption class="sr">Select a row to open it, or its Quick view button to see what's on it.</caption><thead><tr id="qlxHead"></tr></thead><tbody id="qlxBody"></tbody></table></div>
   <div class="qlxfoot"><span id="qlxRange" class="qlxrange" aria-live="polite"></span><nav class="qlxpager" id="qlxPager" aria-label="Pages"></nav>
     <div class="qlxsize"><span id="qlxSizeL">Rows per page</span><div class="qlxpill"><button type="button" class="qlxpb qlxsizeb" data-qlxpop="size" aria-haspopup="listbox" aria-expanded="false" aria-controls="qlxSizePop" aria-labelledby="qlxSizeL qlxSizeV"><span id="qlxSizeV">50</span>${IC.chev}</button>
@@ -275,12 +314,13 @@ function matchesBase(x){ return (X.com||x.type!=="Commercial")&&(!!X.proj||X.who
 /* the search and the shared filters (whose, type, total) cover both tabs; each tab adds its own quick filters */
 function rowsFor(t,withHidden){ const ws=words();
   return ALL().filter(x=>tabOk(x,t)&&(!X.proj||x.proj===X.proj)&&(t!=="quotes"||withHidden||vis(x))&&matchesBase(x)&&(!X.val||rowTotal(x)>X.val)
+    &&(!X.specs.size||X.specs.has(specOf(x).firm))&&dtOk(x,t)
     &&(t!=="quotes"||(!X.pipes.size||X.pipes.has(x.pipe))&&!(x.pipe==="Lost"&&X.lostX.has(x.lost)))&&(a=>!a.length||a.some(k=>QFN[k](x)))(attOn(t))
     &&ws.every(w=>[x.id,x.ord,x.proj,rowAddr(x),x.desc,specOf(x).firm,specOf(x).name,x.cust,x.payer,x.m3,x.sc].some(v=>String(v||"").toLowerCase().includes(w)))); }
 function rowsX(){ const ws=words(); let r=rowsFor(X.tab);
   const ymd=s=>s?s.slice(6)+s.slice(0,2)+s.slice(3,5):"";
   /* "Quote" sorts by date, so orders with no quote fall in among the quotes; rows with no pipeline status, expiry or conversion date sort last */
-  const k=X.sort, key=v=>k==="id"?(X.tab==="orders"&&v.oo?(X.dir>0?"9":"0"):ymd(v.date)+K(v)):k==="odate"?ymd(v.odate)+v.ord:k==="paid"?rowPaid(v):k==="ship"?rowShip(v):k==="exp"?(v.exp?ymd(v.exp):(X.dir>0?"9":"0")):k==="conv"?(rowConv(v)?ymd(rowConv(v)):(X.dir>0?"9":"0")):k==="edited"?edKey(v):k==="pipe"?(RANK[v.pipe]??(X.dir>0?99:-1)):k==="tot"?rowTotal(v):String(v[k]||"").toLowerCase();
+  const k=X.sort, key=v=>k==="id"?(X.tab==="orders"&&v.oo?(X.dir>0?"9":"0"):ymd(v.date)+K(v)):k==="odate"?ymd(v.odate)+v.ord:k==="paid"?rowPaid(v):k==="ship"?rowShip(v):k==="exp"?(v.exp?ymd(v.exp):(X.dir>0?"9":"0")):k==="conv"?(rowConv(v)?ymd(rowConv(v)):(X.dir>0?"9":"0")):k==="edited"?edKey(v):k==="mine"?mineKey(v):k==="pipe"?(RANK[v.pipe]??(X.dir>0?99:-1)):k==="tot"?rowTotal(v):String(v[k]||"").toLowerCase();
   /* exact quote or order number first, then the chosen sort */
   const exact=v=>ws.length===1&&(v.id===ws[0]||v.ord===ws[0])?0:1;
   /* names (Dec 1): A to Z as people read it (case, accents and "&" don't matter, numbers in order); a row with no name sorts last either way */
@@ -306,7 +346,7 @@ function projOf(p){ return projSummary(p,ALL().filter(x=>x.proj===p&&!x.oo&&(X.c
 /* a project is Mine (or My team's) when one of its quotes or orders is; search looks across everything in it */
 function projList(){ const ws=words(), m=new Map();
   ALL().forEach(x=>{ if(!x.proj||x.oo||!(X.com||x.type!=="Commercial")) return; if(!m.has(x.proj)) m.set(x.proj,[]); m.get(x.proj).push(x); });
-  return [...m].map(([p,rs])=>projSummary(p,rs)).filter(P=>(X.who==="all"||(X.who==="me"?P.mine:P.team))
+  return [...m].map(([p,rs])=>projSummary(p,rs)).filter(P=>(X.who==="all"||(X.who==="me"?P.mine:P.team))&&(!X.specs.size||X.specs.has(P.spec.firm))
     &&ws.every(w=>[P.name,P.addr,P.spec.firm,P.spec.name,P.m3,...P.rows.flatMap(x=>[x.id,x.ord,x.cust,x.desc,x.sc])].some(v=>String(v||"").toLowerCase().includes(w))))
     .sort((a,b)=>a.act<b.act?1:a.act>b.act?-1:0); } /* most recent activity first, as Q2O */
 function openProject(p){ if(!p) return; X.proj=p; X.q=""; q("#qlxQ").value=""; syncQx(); X.found=""; X.page=1; closePops();
@@ -360,16 +400,36 @@ const payNote=p=>p.st==="held"
    thin progress bar, so the table doesn't jump while you type. An error keeps the search and filters and offers Try again (which works
    the second time, as a dropped connection would). Screen readers hear "Loading quotes" and the result count through the count row */
 const LD={mode:"ok",busy:false,err:false,sig:null,errSig:null,want:null,retried:false,prev:null,t:null};
-const lsig=()=>JSON.stringify([X.tab,X.q,X.who,X.type,[...X.pipes],[...X.lostX],X.stale,X.soon,X.exp,X.paid,X.sent,X.arch,X.expd,X.com,X.tot,X.due,X.ship,X.val,X.sort,X.dir,X.size,X.page]);
+const lsig=()=>JSON.stringify([X.tab,X.q,X.who,X.type,[...X.specs],X.dt,[...X.pipes],[...X.lostX],X.stale,X.soon,X.exp,X.paid,X.sent,X.arch,X.expd,X.com,X.tot,X.due,X.ship,X.val,X.sort,X.dir,X.size,X.page]);
 const QUEUES=["sent","stale","soon","exp","paid","due","ship"];
 const QFN={sent:x=>isSent(x),stale:x=>isStale(x),soon:x=>isSoon(x),exp:x=>isExp(x),paid:x=>isPaid(x),due:x=>isDue(x),ship:x=>isShip(x)};
 const attOn=t=>(t==="quotes"?["soon","stale","exp","sent","paid"]:["due","ship"]).filter(k=>X[k]);
 /* a set filter says what it filters and what it's set to ("Status: Possible"), with an × that removes just that filter */
-const XBTN=k=>`<button type="button" class="qlxx" data-qlxclr="${k}" aria-label="Remove ${k==="type"?"Type":k==="pipe"?"Pipeline status":k==="att"?"Needs attention":"Total"} filter" title="Remove filter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+const XBTN=k=>`<button type="button" class="qlxx" data-qlxclr="${k}" aria-label="Remove ${k==="type"?"Type":k==="pipe"?"Pipeline status":k==="att"?"Needs attention":k==="spec"?"Specifier":k==="date"?"Date":"Total"} filter" title="Remove filter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function pillX(id,k,on){ const w=q(id); let b=w.querySelector(".qlxx"); if(on&&!b) w.insertAdjacentHTML("beforeend",XBTN(k)); else if(!on&&b) b.remove(); }
 function syncTabs(nCur){ Object.keys(TABS).forEach(k=>{ const b=q("#qlxTab-"+k), n=k===X.tab?nCur:k==="projects"?projList().length:rowsFor(k).length;
     b.hidden=k==="projects"&&!!X.proj; b.setAttribute("aria-selected",String(k===X.tab)); b.tabIndex=k===X.tab?0:-1;
     q("#qlxTabN-"+k).textContent=n.toLocaleString("en-US"); b.setAttribute("aria-label",`${TABS[k].name}, ${n}${X.q?" matching":""}`); }); }
+/* Specifier and Date pills: labels, ×, the specifier list (filtered by its own search box) and the date popover */
+function renderSpecPill(){ const ns=X.specs.size, w=q("#qlxSpecW"); w.classList.toggle("on",ns>0);
+  q("#qlxSpecL").textContent=ns===0?"Specifier":ns===1?"Specifier: "+[...X.specs][0]:`Specifier: ${ns} selected`; pillX("#qlxSpecW","spec",ns>0); renderSpecList(); }
+function renderSpecList(){ const cnt=new Map(), t=X.specQ.toLowerCase().trim();
+  const rows=X.tab==="projects"?projList().map(P=>({f:P.spec.firm})):ALL().filter(x=>matchesBase(x)&&tabOk(x,X.tab)&&(X.tab!=="quotes"||vis(x))&&(!X.proj||x.proj===X.proj)).map(x=>({f:specOf(x).firm}));
+  rows.forEach(({f})=>{ if(f) cnt.set(f,(cnt.get(f)||0)+1); }); X.specs.forEach(f=>{ if(!cnt.has(f)) cnt.set(f,0); });
+  const L=[...cnt].filter(([f])=>!t||f.toLowerCase().split(/[\s&]+/).some(p_=>p_.startsWith(t))||f.toLowerCase().includes(t))
+    .sort((a,b)=>(X.specs.has(b[0])-X.specs.has(a[0]))||b[1]-a[1]||a[0].localeCompare(b[0]));
+  q("#qlxSpecList").innerHTML=L.length?L.map(([f,n])=>`<label class="qlxopt"><input type="checkbox" data-qlxspec="${esc(f)}"${X.specs.has(f)?" checked":""}><span>${esc(f)}</span><em>${n}</em></label>`).join("")
+    :`<p class="qlxpopnone">No specifier matches “${esc(X.specQ)}”.</p>`;
+  q("#qlxSpecF").innerHTML=X.specs.size?`<div class="qlxpopf"><button type="button" data-qlxclr="spec">Clear</button></div>`:""; }
+function renderDatePill(){ const on=!!(X.dt.from||X.dt.to), w=q("#qlxDateW"); w.hidden=X.tab==="projects"; w.classList.toggle("on",on);
+  q("#qlxDateL").textContent=on?dtLabel(X.tab):"Date"; pillX("#qlxDateW","date",on); renderDatePop(); }
+function renderDatePop(){ const fs=DTF[X.tab]||DTF.quotes, cur=dtField(X.tab), y0=TODAY.getFullYear(), opts=[];
+  for(let i=-12;i<=13;i++){ const d=new Date(y0,TODAY.getMonth()+i,1), [a,b]=monthRange(d.getFullYear(),d.getMonth()); opts.push(`<option value="${a}"${X.dt.from===a&&X.dt.to===b?" selected":""}>${d.toLocaleDateString("en-US",{month:"long",year:"numeric"})}</option>`); }
+  q("#qlxDatePop").innerHTML=`<p class="qlxpoph" id="qlxDtFL">Which date</p><div class="qlxdtf" role="radiogroup" aria-labelledby="qlxDtFL">${fs.map(([k,l])=>`<label class="qlxopt"><input type="radio" name="qlxdtf" data-qlxdtf="${k}"${k===cur?" checked":""}><span>${l}</span></label>`).join("")}</div>
+    <p class="qlxpoph">When</p><div class="qlxdtpre" role="group" aria-label="Quick ranges">${DTPRE.map(([k,l])=>`<button type="button" data-qlxdtp="${k}" aria-pressed="${X.dt.pre===k}">${l}</button>`).join("")}</div>
+    <label class="qlxdtm"><span>Month</span><select id="qlxDtMonth"><option value="">Pick a month</option>${opts.join("")}</select></label>
+    <div class="qlxdtr"><label><span>From</span><input type="date" id="qlxDtFrom" value="${X.dt.from}"${X.dt.to?` max="${X.dt.to}"`:""}></label><label><span>To</span><input type="date" id="qlxDtTo" value="${X.dt.to}"${X.dt.from?` min="${X.dt.from}"`:""}></label></div>
+    ${X.dt.from||X.dt.to?`<div class="qlxpopf"><button type="button" data-qlxclr="date">Clear</button></div>`:""}`; }
 /* the project you're in: its name, specifier, address, and what's in it, over the Quotes and Orders tabs */
 function renderProjHead(){ const ph=q("#qlxProj"); ph.hidden=!X.proj; if(!X.proj){ ph.innerHTML=""; return; } const P=projOf(X.proj);
   ph.innerHTML=`<div class="qlxph-top"><button type="button" class="qlxback" data-qlx="projects">${IC.left}All projects</button><button type="button" class="qlxarchb" data-qlx="noproj">Show all quotes and orders</button></div>
@@ -386,8 +446,9 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   const rows=P.slice((X.page-1)*X.size,X.page*X.size), ws=words(); shown=[];
   root.querySelectorAll("[data-qlxwho]").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.qlxwho===X.who)));
   syncTabs(P.length); root.querySelector(".qlxseg").hidden=false; q("#qlxPanel").setAttribute("aria-labelledby","qlxTab-projects"); root.classList.remove("qlx-ords"); root.classList.add("qlx-projs");
-  ["#qlxPipeW","#qlxValW","#qlxAttW","#qlxTypeW","#qlxRec","#qlxProjHit"].forEach(sel=>{ q(sel).hidden=true; }); renderProjHead();
-  root.querySelector("[data-qlx=clear]").hidden=!(X.who!=="me"||X.q);
+  ["#qlxPipeW","#qlxAttW","#qlxRec","#qlxProjHit"].forEach(sel=>{ q(sel).hidden=true; }); renderProjHead();
+  renderSpecPill(); renderDatePill();
+  root.querySelector("[data-qlx=clear]").hidden=!(X.who!=="me"||X.q||X.specs.size);
   q("#qlxCount").innerHTML=`<b>${P.length.toLocaleString("en-US")}</b> ${P.length===1?"project":"projects"}${X.q?` matching “${esc(X.q)}”`:""} · most recent activity first`;
   q("#qlxHead").innerHTML=[["proj","Project"],["spec","Specifier"],["nq","Open quotes"],["no","Orders"],["buy","Purchasers"],["edited","Last activity"]].map(([k,l])=>`<th scope="col" class="c-${k}"><span class="th">${l}</span></th>`).join("");
   q("#qlxBody").innerHTML=rows.length?rows.map(R=>`<tr data-qlxprow="${esc(R.name)}" tabindex="0" aria-label="Open project ${esc(R.name)}">
@@ -418,19 +479,13 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   q("#qlxPipeW").hidden=X.tab!=="quotes";
   const np=X.tab==="quotes"?X.pipes.size:0;
   q("#qlxPipeW").classList.toggle("on",np>0); q("#qlxPipeL").textContent=np===0?"Pipeline status":np<=2?"Status: "+[...X.pipes].join(", "):`Status: ${np} selected`; pillX("#qlxPipeW","pipe",np>0);
-  q("#qlxTypeW").hidden=!X.com; /* only SCs with commercial access see commercial quotes, so only they get the Type filter */
-  q("#qlxTypeW").classList.toggle("on",!!X.type); q("#qlxTypeL").textContent=X.type?"Type: "+X.type:"Type"; pillX("#qlxTypeW","type",!!X.type);
-  q("#qlxValW").hidden=!X.tot;
-  q("#qlxValW").classList.toggle("on",X.val>0); q("#qlxValL").textContent=X.val?"Total: "+VALS.find(v=>v[0]===X.val)[1]:"Total"; pillX("#qlxValW","val",X.val>0);
+  renderSpecPill(); renderDatePill();
   const base=ALL().filter(x=>matchesBase(x)&&tabOk(x,X.tab)&&(X.tab!=="quotes"||vis(x)));
   /* Lost is eight M3 statuses; ticking Lost shows its reasons, all ticked, to narrow it */
   const baseP=ALL().filter(x=>matchesBase(x)&&tabOk(x,X.tab)&&(X.arch||!x.arch));
   q("#qlxPipePop").innerHTML=PIPE.map(([n,s,c])=>`<label class="qlxopt"><input type="checkbox" data-qlxpipe="${n}"${X.pipes.has(n)?" checked":""}><span class="qlxpipe ${c}"><i aria-hidden="true"></i>${n}${s?` <small>${s}</small>`:n==="Lost"?` <small>8 reasons</small>`:""}</span><em>${baseP.filter(x=>x.pipe===n).length}</em></label>`
     +(n==="Lost"&&X.pipes.has("Lost")?`<div class="qlxsub" role="group" aria-label="Lost reasons">${LOST.map(l=>`<label class="qlxopt sub"><input type="checkbox" data-qlxlost="${l}"${X.lostX.has(l)?"":" checked"}><span>${lostShort(l)}</span><em>${baseP.filter(x=>x.lost===l).length}</em></label>`).join("")}</div>`:"")).join("")
     +(np?`<div class="qlxpopf"><button type="button" data-qlx="clearpipe">Clear</button></div>`:"");
-  const baseT=ALL().filter(x=>tabOk(x,X.tab)&&(X.tab!=="quotes"||vis(x))&&(X.com||x.type!=="Commercial")&&(X.who==="all"||(X.who==="me"?x.sc===QL.ME:QL.TEAM.includes(x.sc)))); /* counts for Type ignore the type itself */
-  q("#qlxTypePop").innerHTML=[["","All types"],["Residential","Residential"],["Commercial","Commercial"]].map(([v,l])=>`<label class="qlxopt"><input type="radio" name="qlxtype" data-qlxtype="${v}"${X.type===v?" checked":""}><span>${l}</span><em>${v?baseT.filter(x=>x.type===v).length:baseT.length}</em></label>`).join("");
-  q("#qlxValPop").innerHTML=VALS.map(([v,l])=>`<label class="qlxopt"><input type="radio" name="qlxval" data-qlxval="${v}"${X.val===v?" checked":""}><span>${l}</span><em>${v?base.filter(x=>rowTotal(x)>v).length:base.length}</em></label>`).join("");
   /* quick filters: the Sales Portal's pipeline pair on Quotes; on Orders, what SCs get asked about (Kelli, Nov 25) */
   const QF=X.tab==="quotes"?[["sent",IC.send,"Awaiting payment",isSent,"Sent to the client with a payment link; the deposit isn't paid yet"],["stale",IC.clock,"Conv. date passed",isStale,"Open quotes whose estimated conversion date has passed. Update the date or the status so the forecast stays right."],["soon",IC.cal,"Closing in 2 weeks",isSoon,"Open quotes expected to convert in the next 14 days"],["paid",IC.cash,"Paid, no order",isPaid,"The customer paid the deposit, but M3 hasn't created the order yet, or rejected it"]]
     :[...(X.tot?[["due",IC.cash,"Balance due",isDue,"Orders not paid in full yet"]]:[]),["ship",IC.truck,"Not fully shipped",isShip,"Orders with products still to ship"]];
@@ -440,9 +495,9 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   q("#qlxAttPop").innerHTML=QF.map(([k,ic,l,fn,t])=>`<label class="qlxopt" title="${t}"><input type="checkbox" data-qlxatt="${k}"${X[k]?" checked":""}><span class="qlxatt">${ic}${l}</span><em>${base.filter(fn).length}</em></label>`).join("")
     +(att.length?`<div class="qlxpopf"><button type="button" data-qlxclr="att">Clear</button></div>`:"");
   q("#qlxAttW").classList.toggle("on",att.length>0); q("#qlxAttL").textContent=!att.length?"Needs attention":att.length===1?attName(att[0]):`Needs attention: ${att.length}`; pillX("#qlxAttW","att",att.length>0);
-  root.querySelector("[data-qlx=clear]").hidden=!(X.proj||np||X.stale||X.soon||X.exp||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.who!=="me"||X.q); /* Mine is the default (Sam, Nov 25), so it isn't a filter */
+  root.querySelector("[data-qlx=clear]").hidden=!(X.proj||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.who!=="me"||X.q); /* Mine is the default (Sam, Nov 25), so it isn't a filter */
   /* Needs your attention (Dec 1): hidden while you search, filter or look at a project, and on Orders, so results come straight up */
-  const att_=attnList(), recOn=X.tab==="quotes"&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!attOn("quotes").length&&att_.length>0;
+  const att_=attnList(), recOn=X.tab==="quotes"&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
   q("#qlxRec").hidden=!recOn; if(recOn){ q("#qlxRecL").innerHTML=att_.slice(0,5).map(attnRow).join(""); q("#qlxRecT").textContent=`Needs your attention · ${att_.length}`; }
   /* count */
   const allQ=X.tab==="quotes"?rowsFor("quotes",true):[], nArch=allQ.filter(x=>!X.arch&&!vis(x)||X.arch&&isHid(x)).length, nExp=allQ.filter(isExp).length;
@@ -466,8 +521,14 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   /* Specifier on top, the sold-to customer beneath (Annie, Dec 1: customer and payer are always the same; the specifier is what differs) */
   const custCell=x=>{ const sp=specOf(x);
     return `<td class="c-cust c-spec">${sp.firm?`<span class="p1" title="${esc(sp.firm)}${sp.name?" · "+esc(sp.name):""}">${hl(sp.firm,ws)}</span>`:`<span class="p1 none" title="No specifier">—</span>`}<span class="p2" title="Sold to: ${esc(title(x.cust))}">${hl(title(x.cust),ws)}</span></td>`; };
-  const edCell=x=>{ const e=x.edited, t=e==="11/24/2026"?"Today, "+x.editedT:e==="11/23/2026"?"Yesterday, "+x.editedT:e?fmtS(e):"";
-    return e?`<span class="p1" title="Last edited ${fmt(e)} at ${x.editedT}">${t}</span>`:`<span class="p1 none">—</span>`; };
+  /* Your last edit: when you last edited it, or, if you never have, its last edit in grey with who made it. If someone edited it after
+     you, that shows beneath ("Since: Jordan Lee, Nov 23"), unless the expiry note needs the space (it's in the tooltip then) */
+  const edLbl=(d,t)=>d==="11/24/2026"?"Today, "+t:d==="11/23/2026"?"Yesterday, "+t:fmtS(d);
+  const edCell=(x,note)=>{ const m=myEdOf(x), by=lastByOf(x), e=x.edited; if(!e) return `<span class="p1 none">—</span>`+(note||"");
+    const after=by!==QL.ME&&(!m||tKey(e,x.editedT)>tKey(m.d,m.t)), who=by.replace(/ \(CSS\)$/," (CSS)");
+    const tip=(m?`You last edited it ${fmt(m.d)}${m.t?" at "+m.t:""}.`:"You haven't edited it.")+(after?` ${who} edited it ${fmt(e)} at ${x.editedT}.`:"");
+    if(!m) return `<span class="p1 qlxnotme" title="${esc(tip)}">${edLbl(e,x.editedT)}</span>`+(note||`<span class="p2" title="${esc(tip)}">by ${esc(who)}</span>`);
+    return `<span class="p1" title="${esc(tip)}">${edLbl(m.d,m.t)}</span>`+(note||(after?`<span class="p2 qlxsince" title="${esc(tip)}">Since: ${esc(who)}, ${fmtS(e)}</span>`:"")); };
   const orderRow=x=>{ const tot=rowTotal(x), paid=rowPaid(x), sh=rowShip(x), bal=Math.round(tot)-paid;
     return `<tr data-qlxrow="${K(x)}" data-qlxgo="o${x.ord}" class="${x.oo?"oo":""}">
     <td class="c-ord"><span class="qlxid"><a href="#" data-qlxopen="o${x.ord}">${hl(x.ord,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.ord}" aria-label="Copy order number ${x.ord}" title="Copy">${IC.copy}</button></span><span class="p2" title="Ordered ${fmt(x.odate)} · ${esc(x.type)}">${fmtS(x.odate)} · ${x.type==="Commercial"?"Com.":"Resi."}</span></td>
@@ -478,7 +539,11 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
     <td class="c-tot c-ship${showSC()?"":" c-qv"}">${sh?usd0(sh):`<span class="qlxdone">${DONE}Shipped</span>`}${showSC()?"":qvb(x)}</td>
     ${showSC()?`<td class="c-sc c-qv">${x.sc?hl(x.sc,ws):`<span class="none">—</span>`}${qvb(x)}</td>`:""}</tr>`; };
   const oName=TABS[other].name.toLowerCase(), tName=TABS[X.tab].name.toLowerCase();
-  q("#qlxBody").innerHTML=rows.length?rows.map(x=>X.tab==="orders"?orderRow(x):(()=>{ const dd=x.exp&&!x.arch&&!payOf(x)?daysTo(x.exp):NaN, soon=dd>=0&&dd<=14, gone=dd<0, ad=rowAddr(x), tot=rowTotal(x);
+  /* sorted by your last edit, newest first: a divider where your edits end, so the jump back to recent dates reads as a new group */
+  const gi_=X.tab==="quotes"&&X.sort==="mine"&&X.dir<0?rows.findIndex(x=>!myEdOf(x)):-1, st_=(X.page-1)*X.size;
+  const gAt=gi_>0||(gi_===0&&st_>0&&!!myEdOf(all[st_-1]))?gi_:-1;
+  const grp=`<tr class="qlxgrp"><td colspan="${COLS_.length}">Quotes you haven't edited · by their last edit</td></tr>`;
+  q("#qlxBody").innerHTML=rows.length?rows.map((x,i_)=>(i_===gAt?grp:"")+(X.tab==="orders"?orderRow(x):(()=>{ const dd=x.exp&&!x.arch&&!payOf(x)?daysTo(x.exp):NaN, soon=dd>=0&&dd<=14, gone=dd<0, ad=rowAddr(x), tot=rowTotal(x);
     return `<tr data-qlxrow="${K(x)}" class="${x.built?"built":""}${x.oo?" oo":""}${x.arch?" arch":""}">
     <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)}">${fmtS(x.date)} · ${x.type==="Commercial"?"Com.":"Resi."}</span></td>
     ${projCell(x)}
@@ -487,8 +552,8 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
     <td class="c-pipe">${pipeCell(x)}</td>
     ${X.tot?`<td class="c-tot">${tot?usd0(tot):`<span class="none">$0</span>`}</td>`:""}
     ${showSC()?`<td class="c-sc">${x.sc?hl(x.sc,ws):`<span class="none">—</span>`}</td>`:""}
-    <td class="c-exp c-edited c-qv">${edCell(x)}${soon?`<span class="p2 soon" title="Expires ${fmt(x.exp)}">Expires in ${dd} ${dd===1?"day":"days"}</span>`:gone?`<span class="p2 gone" title="Expired ${fmt(x.exp)}">Expired</span>`:""}
-      ${qvb(x)}</td></tr>`; })()).join("")
+    <td class="c-exp c-edited c-mine c-qv">${edCell(x,soon?`<span class="p2 soon" title="Expires ${fmt(x.exp)}">Expires in ${dd} ${dd===1?"day":"days"}</span>`:gone?`<span class="p2 gone" title="Expired ${fmt(x.exp)}">Expired</span>`:"")}
+      ${qvb(x)}</td></tr>`; })())).join("")
     /* empty: point to the other tab when the search finds something there */
     :`<tr><td colspan="${COLS_.length}" class="qlxempty"><b>No ${tName} match${X.q?` “${esc(X.q)}”`:""}.</b><span>${X.tab==="quotes"&&nHid?`${nHid} lost or archived ${nHid===1?"quote matches":"quotes match"}. <button type="button" data-qlx="showhidden">Show ${nHid===1?"it":"them"}</button>`:nOther?`${nOther.toLocaleString("en-US")} ${nOther===1?TABS[other].one:oName} ${nOther===1?"matches":"match"}. <button type="button" data-qlxtab="${other}">Show ${oName}</button>`
       :X.who!=="all"?`They may belong to someone else. <button type="button" data-qlx="everyone">Search everyone's ${tName}</button>`:`Check the number or spelling, or <button type="button" data-qlx="clear">clear filters</button>.`}</span></td></tr>`;
@@ -530,7 +595,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
         ${fact("Quoted",fmt(x.date)+(x.from?`<small>Duplicated from ${esc(x.from)}</small>`:""))}
         ${fact("Pipeline status",`<span class="qlxpipe ${d[2]}"><i aria-hidden="true"></i>${x.lost?esc(x.lost):x.pipe}${d[1]?` <small>${d[1]}</small>`:""}</span>`)}
         ${fact("Est. conversion",cv?fmt(cv)+(isStale(x)?`<small class="stale">${IC.clock}Date passed. Update it or the status.</small>`:isSoon(x)?`<small>${IC.cal}In ${daysTo(cv)} ${daysTo(cv)===1?"day":"days"}</small>`:""):"—")}
-        ${x.arch?fact("Archived",`${fmt(x.arch.date)}<small>${x.arch.reason===(x.lost||x.pipe)||x.arch.reason==="Duplicate Quote"?"":esc(x.arch.reason)+". "}Opens read-only.</small>`):fact("Expires",fmt(x.exp)+(isExp(x)?`<small class="gone">Expired</small>`:""))+fact("Last edited",x.edited?fmt(x.edited)+", "+x.editedT:"—")}
+        ${x.arch?fact("Archived",`${fmt(x.arch.date)}<small>${x.arch.reason===(x.lost||x.pipe)||x.arch.reason==="Duplicate Quote"?"":esc(x.arch.reason)+". "}Opens read-only.</small>`):fact("Expires",fmt(x.exp)+(isExp(x)?`<small class="gone">Expired</small>`:""))+fact("Last edited",x.edited?fmt(x.edited)+", "+x.editedT+`<small>by ${lastByOf(x)===QL.ME?"you":esc(lastByOf(x))}</small>`:"—")+(lastByOf(x)!==QL.ME?fact("Your last edit",(m_=>m_?fmt(m_.d)+(m_.t?", "+m_.t:""):"You haven't edited it")(myEdOf(x))):"")}
         ${fact("Order",x.ord?esc(x.ord)+(x.m3?`<small>Project ${esc(x.m3)}</small>`:""):payOf(x)?(p=>p.st==="held"?`Not created<small class="paidq held">${IC.cash}Deposit paid ${fmtS(p.date)}. M3 rejected the order; it's on hold until someone releases it.</small>`:`Being created<small class="paidq">${IC.cash}Deposit paid ${fmtS(p.date)}, ${p.time}. M3 is creating the order.</small>`)(payOf(x)):isSent(x)?`Not converted<small class="sentq">${IC.send}Sent ${fmtS(x.sent.date)} with a payment link. Deposit ${usd0(rowTotal(x)*x.sent.depR)} not paid yet.</small>`:"Not converted")}
       </dl>
       <h3>${nl?`${nl} ${nl===1?"line":"lines"} in ${rooms.length} ${rooms.length===1?"room":"rooms"}`:"No products yet"}</h3>
@@ -760,6 +825,8 @@ const syncQx=()=>{ q("#qlxQx").hidden=!q("#qlxQ").value; };
 function clearQ(){ const i=q("#qlxQ"); i.value=""; clearTimeout(tq); syncQx(); search(""); i.focus(); }
 q("#qlxQ").addEventListener("input",syncQx);
 q("#qlxQx").addEventListener("click",clearQ);
+q("#qlxSpecQ").addEventListener("input",ev=>{ X.specQ=ev.target.value; renderSpecList(); });
+q("#qlxSpecQ").addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&ev.target.value){ ev.preventDefault(); ev.stopPropagation(); ev.target.value=""; X.specQ=""; renderSpecList(); } });
 /* a click anywhere on the search box puts the cursor in it (PostHog, Nov 2026: today's list had 389 dead clicks from 95 people on the
    empty part of its search row, around and below today's thin underlined field, which is only 27px tall) */
 root.querySelector(".qlxsearch").addEventListener("mousedown",ev=>{ if(ev.target.closest("input,button")) return; ev.preventDefault(); q("#qlxQ").focus(); });
@@ -768,23 +835,28 @@ root.querySelector(".qlxtabs").addEventListener("keydown",ev=>{ if(!["ArrowLeft"
   const ks=Object.keys(TABS), i=ks.indexOf(X.tab); setTab(ev.key==="Home"?ks[0]:ev.key==="End"?ks[ks.length-1]:ks[(i+(ev.key==="ArrowRight"?1:ks.length-1))%ks.length],true); });
 /* rows per page: a listbox like the filter pills' popovers, opening upward; arrows move, Enter or a click picks, Esc closes.
    The Sort menu (Dec 1) works the same way, opening downward */
-["#qlxSizePop","#qlxSortPop"].forEach(s=>q(s).addEventListener("keydown",ev=>{ const o=[...q(s).children], i=o.indexOf(document.activeElement);
+["#qlxSizePop"].forEach(s=>q(s).addEventListener("keydown",ev=>{ const o=[...q(s).children], i=o.indexOf(document.activeElement);
   if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ ev.preventDefault(); o[(i+(ev.key==="ArrowDown"?1:o.length-1))%o.length].focus(); }
   else if(ev.key==="Home"||ev.key==="End"){ ev.preventDefault(); o[ev.key==="Home"?0:o.length-1].focus(); }
   else if(ev.key==="Tab") closePops(); }));
 root.addEventListener("change",ev=>{ const d=ev.target.dataset;
   if(d.qlxlost){ ev.target.checked?X.lostX.delete(d.qlxlost):X.lostX.add(d.qlxlost); if(X.lostX.size===LOST.length){ X.pipes.delete("Lost"); X.lostX.clear(); } X.page=1; render(); q(`[data-qlxlost="${d.qlxlost}"]`)?.focus(); return; }
   if(d.qlxpipe){ ev.target.checked?X.pipes.add(d.qlxpipe):X.pipes.delete(d.qlxpipe); if(d.qlxpipe==="Lost") X.lostX.clear(); X.page=1; render(); q(`[data-qlxpipe="${d.qlxpipe}"]`)?.focus(); return; }
+  if(d.qlxspec!==undefined){ ev.target.checked?X.specs.add(d.qlxspec):X.specs.delete(d.qlxspec); X.page=1; render(); q(`[data-qlxspec="${CSS.escape(d.qlxspec)}"]`)?.focus(); return; }
+  if(d.qlxdtf){ X.dt.f=d.qlxdtf; X.page=1; render(); q(`[data-qlxdtf="${d.qlxdtf}"]`)?.focus(); return; }
+  if(ev.target.id==="qlxDtMonth"){ const v=ev.target.value; if(v){ const [a,b]=monthRange(+v.slice(0,4),+v.slice(5,7)-1); Object.assign(X.dt,{from:a,to:b,pre:""}); } X.page=1; render(); q("#qlxDtMonth")?.focus(); return; }
+  if(ev.target.id==="qlxDtFrom"||ev.target.id==="qlxDtTo"){ X.dt[ev.target.id==="qlxDtFrom"?"from":"to"]=ev.target.value; X.dt.pre=""; X.page=1; render(); q("#"+ev.target.id)?.focus(); return; }
   if(d.qlxatt){ X[d.qlxatt]=ev.target.checked; X.page=1; render(); q(`[data-qlxatt="${d.qlxatt}"]`)?.focus(); return; }
   if(d.qlxstale){ X.stale=ev.target.checked; X.page=1; render(); q("[data-qlxstale]")?.focus(); return; }
   if(d.qlxtype!==undefined){ X.type=d.qlxtype; X.page=1; render(); q(`[data-qlxtype="${d.qlxtype}"]`)?.focus(); return; }
   if(d.qlxval!==undefined){ X.val=+d.qlxval; X.page=1; render(); q(`[data-qlxval="${d.qlxval}"]`)?.focus(); return; } });
-const POPS={type:"#qlxTypePop",pipe:"#qlxPipePop",val:"#qlxValPop",size:"#qlxSizePop",att:"#qlxAttPop",sort:"#qlxSortPop"};
+const POPS={pipe:"#qlxPipePop",size:"#qlxSizePop",att:"#qlxAttPop",spec:"#qlxSpecPop",date:"#qlxDatePop"};
 root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const d=b?b.dataset:{};
   if(d.hmq){ openQuote(d.hmq); return; }
   if(d.qlxproj!==undefined){ ev.stopPropagation(); openProject(d.qlxproj); return; }
   if(d.qlx==="projects"){ closeProject(true); return; }
   if(d.qlx==="noproj"){ closeProject(false); q("#qlxQ").focus(); return; }
+  if(d.qlxdtp){ const p_=DTPRE.find(z=>z[0]===d.qlxdtp); if(X.dt.pre===d.qlxdtp) Object.assign(X.dt,{from:"",to:"",pre:""}); else { const [a,b]=p_[2](); Object.assign(X.dt,{from:a,to:b,pre:d.qlxdtp}); } X.page=1; render(); q(`[data-qlxdtp="${d.qlxdtp}"]`)?.focus(); return; }
   if(d.qlx==="attall"){ window.qlxShowAttention(); q("#qlxAttW .qlxpb")?.focus(); return; }
   if(d.qlxcopy){ ev.stopPropagation(); navigator.clipboard?.writeText(d.qlxcopy).catch(()=>{}); showToast("Copied "+d.qlxcopy,"ok"); return; }
   if(d.qlxqv){ ev.stopPropagation(); qvOpen(d.qlxqv,b); return; }
@@ -794,7 +866,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlxtab){ setTab(d.qlxtab,true); return; }
   /* quick filters are work queues, one at a time (Sam, Nov 25): two of them can never both be true (awaiting payment vs paid;
      date passed vs closing soon), so combining them only ever made an empty list. Picking the current one again turns it off */
-  if(d.qlxclr){ ev.stopPropagation(); const k=d.qlxclr; if(k==="type") X.type=""; else if(k==="pipe"){ X.pipes.clear(); X.lostX.clear(); } else if(k==="att") QUEUES.forEach(q_=>{ X[q_]=false; }); else X.val=0; X.page=1; closePops(); render(); q({type:"#qlxTypeW",pipe:"#qlxPipeW",val:"#qlxValW",att:"#qlxAttW"}[k]+" .qlxpb")?.focus(); return; }
+  if(d.qlxclr){ ev.stopPropagation(); const k=d.qlxclr; if(k==="type") X.type=""; else if(k==="pipe"){ X.pipes.clear(); X.lostX.clear(); } else if(k==="att") QUEUES.forEach(q_=>{ X[q_]=false; }); else if(k==="spec") X.specs.clear(); else if(k==="date") Object.assign(X.dt,{from:"",to:"",pre:""}); else X.val=0; X.page=1; closePops(); render(); q({type:"#qlxTypeW",pipe:"#qlxPipeW",val:"#qlxValW",att:"#qlxAttW",spec:"#qlxSpecW",date:"#qlxDateW"}[k]+" .qlxpb")?.focus(); return; }
   if(d.qlxquick){ const was=X[d.qlxquick]; QUEUES.forEach(k=>{ X[k]=false; }); X[d.qlxquick]=!was; X.page=1; render(); root.querySelector(`[data-qlxquick="${d.qlxquick}"]`).focus(); return; }
   if(d.qlxwho!==undefined){ X.who=d.qlxwho; X.page=1; render(); return; }
   if(d.qlxsort){ setSort(d.qlxsort); render(); q(`[data-qlxsort="${d.qlxsort}"]`).focus(); return; }
@@ -806,7 +878,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlx==="showhidden"){ X.arch=true; X.expd=true; X.page=1; render(); return; }
   if(d.qlx==="retry"){ LD.err=false; LD.errSig=null; LD.retried=true; render(); q("#qlxQ").focus(); return; }
   if(d.qlx==="everyone"){ X.who="all"; X.page=1; render(); return; }
-  if(d.qlx==="clear"){ X.proj=""; X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type=""; X.who="me"; X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
+  if(d.qlx==="clear"){ X.proj=""; X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type=""; X.who="me"; X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
   if(b) return;
   /* anywhere else on a row opens the quote or order (Annie, Dec 1: opening it is what a click on a row should do; the side preview
      confused her). It opened Quick view from Nov 25; the eye at the row's end still does. PostHog (Nov 2026): only 3% of quotes

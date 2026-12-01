@@ -438,8 +438,6 @@ html:not(#a) .qdopt input{margin-top:2px}
 .qlxat.info b,.qlxat.info svg{color:var(--info,#1d4ed8)}
 .qlxat-act{font-size:13px;color:var(--ink-2);text-align:right}
 .hm-attn .hm-row:hover .hm-rp b,.qlxatn .hm-row:hover .hm-rp b{text-decoration:underline;text-underline-offset:3px}
-#homePage .qlxat-row{grid-template-columns:96px minmax(0,1fr) minmax(0,1.3fr) 16px !important}
-#homePage .qlxat-act{display:none}
 .hm-recent[hidden]{display:none}
 @media (width < 1024px){ /* lg */
   .qlxat-row{grid-template-columns:84px minmax(0,1fr) minmax(0,1.2fr) 16px !important}
@@ -500,4 +498,45 @@ html:not(#a) .qdopt input{margin-top:2px}
   .qlxtab{flex:none;padding:0 10px;gap:6px}
   .qlxtab svg{display:none}
   #scenario{max-width:calc(100vw - 120px)}
+}
+/* ---- Specifier and Date filters (Dec 1, SC feedback) ---- */
+.qlxspecpop{width:320px}
+.qlxpopq{position:relative;margin:2px 2px 6px}
+.qlxpopq svg{position:absolute;left:10px;top:50%;transform:translateY(-50%);width:16px;height:16px;color:var(--ink-2);pointer-events:none}
+.qlxpopq input{width:100%;height:var(--control-h,36px);padding:0 10px 0 34px;border:1px solid var(--control-line,#8a8a8a);border-radius:var(--r-sm,4px);background:var(--bg);font:inherit;font-size:14px}
+.qlxpopq input::-webkit-search-cancel-button{-webkit-appearance:none;display:none}
+.qlxspecl{max-height:280px;overflow:auto}
+.qlxspecl .qlxopt span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qlxpopnone{margin:8px 10px;font-size:13px;color:var(--ink-2)}
+.qlxdatepop{width:340px;padding:10px}
+.qlxpoph{margin:4px 4px 4px;font-size:12px;font-weight:500;color:var(--ink-2)}
+.qlxdtf{margin-bottom:6px}
+.qlxdtpre{display:flex;flex-wrap:wrap;gap:6px;margin:0 2px 10px}
+.qlxdtpre button{height:var(--control-h-sm,32px);padding:0 10px;border:1px solid var(--line,#e5e5e5);border-radius:999px;background:var(--bg);font:inherit;font-size:13px;color:var(--ink);cursor:pointer}
+.qlxdtpre button:hover{border-color:var(--control-line,#8a8a8a)}
+.qlxdtpre button[aria-pressed="true"]{border-color:var(--ink);background:var(--surface,#f3f3f3);font-weight:500}
+html.warm .qlxdtpre button:hover{background:var(--navy-wash,#eef1f6)}
+html.warm .qlxdtpre button[aria-pressed="true"]{border-color:var(--navy,#001e52);background:var(--navy-wash,#eef1f6);color:var(--navy,#001e52)}
+.qlxdtm,.qlxdtr label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--ink-2)}
+.qlxdtm{margin:0 2px 10px}
+.qlxdtm select,.qlxdtr input{height:var(--control-h,36px);padding:0 8px;border:1px solid var(--control-line,#8a8a8a);border-radius:var(--r-sm,4px);background:var(--bg);font:inherit;font-size:14px;color:var(--ink)}
+.qlxdtr{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0 2px 4px}
+/* Your last edit (Dec 1): a quote you've never edited shows its last edit in grey, with who made it */
+.qlxt .qlxnotme{color:var(--ink-2)}
+.qlxt .c-mine{white-space:nowrap}
+.qlxt tr.qlxgrp td{padding:14px 12px 6px;border-bottom:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);cursor:default}
+.qlxt tr.qlxgrp:hover td{background:var(--bg)}
+/* ---- Needs your attention on the right (Sam, Dec 1): from xl up it floats into a right-hand column beside the search, tabs and
+   filters, four compact rows (no "what to do" column), so the table starts higher; the search and the filter row narrow around it,
+   and the count row and table clear it. Below xl it stays above the search ---- */
+@media (width >= 1280px){ /* xl */
+  .qlx .qlxatn{float:right;width:440px;max-width:none;margin:0 0 16px 32px}
+  .qlx .qlxsearch{display:flow-root} /* a block of its own, so it narrows beside the column instead of running under it */
+  .qlx .qlxatn .qlxat-row{grid-template-columns:88px minmax(0,1fr) minmax(0,1.3fr) 16px !important;min-height:46px;gap:10px}
+  .qlx .qlxatn :is(.qlxat-act,.hm-rp small){display:none}
+  .qlx .qlxatn li:nth-child(n+5){display:none}
+  .qlx :is(.qlxmeta,.qlxwrap){clear:both}
+}
+@media (width >= 1536px){ /* 2xl */
+  .qlx .qlxatn{width:520px}
 }
