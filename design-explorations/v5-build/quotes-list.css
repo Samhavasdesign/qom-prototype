@@ -540,3 +540,7 @@ html.warm .qlxdtpre button[aria-pressed="true"]{border-color:var(--navy,#001e52)
 @media (width >= 1536px){ /* 2xl */
   .qlx .qlxatn{width:520px}
 }
+/* the expiry note beside the quote date (Dec 1) */
+.qlxt .qlxexpn.soon{color:var(--amber);font-weight:500}
+.qlxt .qlxexpn.gone{color:var(--block);font-weight:500}
+.qlxt .c-id .p2{white-space:nowrap}

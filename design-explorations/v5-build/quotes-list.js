@@ -545,14 +545,14 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   const grp=`<tr class="qlxgrp"><td colspan="${COLS_.length}">Quotes you haven't edited · by their last edit</td></tr>`;
   q("#qlxBody").innerHTML=rows.length?rows.map((x,i_)=>(i_===gAt?grp:"")+(X.tab==="orders"?orderRow(x):(()=>{ const dd=x.exp&&!x.arch&&!payOf(x)?daysTo(x.exp):NaN, soon=dd>=0&&dd<=14, gone=dd<0, ad=rowAddr(x), tot=rowTotal(x);
     return `<tr data-qlxrow="${K(x)}" class="${x.built?"built":""}${x.oo?" oo":""}${x.arch?" arch":""}">
-    <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)}">${fmtS(x.date)} · ${x.type==="Commercial"?"Com.":"Resi."}</span></td>
+    <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)}${x.exp?` · ${gone?"Expired":"Expires"} ${fmt(x.exp)}`:""}">${fmtS(x.date)} · ${x.type==="Commercial"?"Com.":"Resi."}${''/* the expiry note sits with the quote's date (Sam, Dec 1); it was under the last column, which stopped being Expires */}${soon?` · <span class="qlxexpn soon">Expires in ${dd} ${dd===1?"day":"days"}</span>`:gone?` · <span class="qlxexpn gone">Expired</span>`:""}</span></td>
     ${projCell(x)}
     <td class="c-desc"><span class="p1" title="${esc(x.desc)}">${hl(x.desc,ws)}</span></td>
     ${custCell(x)}
     <td class="c-pipe">${pipeCell(x)}</td>
     ${X.tot?`<td class="c-tot">${tot?usd0(tot):`<span class="none">$0</span>`}</td>`:""}
     ${showSC()?`<td class="c-sc">${x.sc?hl(x.sc,ws):`<span class="none">—</span>`}</td>`:""}
-    <td class="c-exp c-edited c-mine c-qv">${edCell(x,soon?`<span class="p2 soon" title="Expires ${fmt(x.exp)}">Expires in ${dd} ${dd===1?"day":"days"}</span>`:gone?`<span class="p2 gone" title="Expired ${fmt(x.exp)}">Expired</span>`:"")}
+    <td class="c-exp c-edited c-mine c-qv">${edCell(x,"")}
       ${qvb(x)}</td></tr>`; })())).join("")
     /* empty: point to the other tab when the search finds something there */
     :`<tr><td colspan="${COLS_.length}" class="qlxempty"><b>No ${tName} match${X.q?` “${esc(X.q)}”`:""}.</b><span>${X.tab==="quotes"&&nHid?`${nHid} lost or archived ${nHid===1?"quote matches":"quotes match"}. <button type="button" data-qlx="showhidden">Show ${nHid===1?"it":"them"}</button>`:nOther?`${nOther.toLocaleString("en-US")} ${nOther===1?TABS[other].one:oName} ${nOther===1?"matches":"match"}. <button type="button" data-qlxtab="${other}">Show ${oName}</button>`
