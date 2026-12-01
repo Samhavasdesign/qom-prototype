@@ -39,5 +39,8 @@ s=s[:i]+'<style>'+open(D+'color.css').read()+'</style>\n'+open(D+'color.js').rea
 # How a quote becomes an order (Nov 25, backend research): Convert to order for no-charge quotes, and paid, order pending. Its demo controls are added by orders.js
 i=s.rindex('</body>')
 s=s[:i]+'<style>'+open(D+'orders.css').read()+'</style>\n'+open(D+'orders.js').read()+s[i:]
+# Opening a quote, slow and failed (Dec 1): the demo bar's Quote load control; last, so its setPage wrapper sees every page change
+i=s.rindex('</body>')
+s=s[:i]+'<style>'+open(D+'quoteload.css').read()+'</style>\n'+open(D+'quoteload.js').read()+s[i:]
 open('qom-product-search-prototype-v5.html','w').write(s)
 print('ok',len(s))

@@ -22,6 +22,7 @@ const page=document.createElement("section"); page.id="homePage"; page.setAttrib
 page.innerHTML=`<div class="hm-main">
     <div class="hm-hello"><img class="hm-avatar" src="images/samantha-headshot.webp" alt=""><h1 id="hmTitle" tabindex="-1">Welcome, Samantha</h1></div>
     <ul class="hm-tiles">${TILES.map(([l,i,k])=>`<li><button type="button" class="hm-tile" data-hm="${k||l}"><span class="hm-ic">${svg(IC[i])}</span><span class="hm-l">${l}${k?"<small>Quotes and orders</small>":""}</span>${k?"":`<span class="hm-ext" title="Opens in the Sales Portal">${svg(IC.ext,14)}</span>`}</button></li>`).join("")}</ul>
+    <section class="hm-recent hm-attn" id="hmAttnS" aria-labelledby="hmAttnT"><div class="hm-rh"><h2 id="hmAttnT">Needs your attention</h2><button type="button" class="hm-all" data-hm="attn">See them all</button></div><ul class="hm-rlist" id="hmAttn"></ul></section>
     <section class="hm-recent" aria-labelledby="hmRecentT"><div class="hm-rh"><h2 id="hmRecentT">Pick up where you left off</h2><button type="button" class="hm-all" data-hm="mine">See all your quotes</button></div><ul class="hm-rlist" id="hmRecent"></ul></section>
     <p class="hm-note">The other tiles open the Sales Portal’s modules; only QOM is built in the prototype.</p>
   </div>
@@ -37,7 +38,10 @@ const usd=n=>"$"+Math.round(n).toLocaleString("en-US");
 /* one list of recent quotes for Home, and the top bar's Quotes & orders dropdown (topnav.js), so the two agree */
 window.qomRecent=()=>{ if(typeof QL==="undefined") return []; const built=QL.rows.find(r=>r.built), mine=QL.rows.filter(r=>!r.built&&r.sc===QL.ME&&!r.ord&&r.id).slice(0,2);
   return [built,...mine].filter(Boolean).map((r,i)=>({id:r.id,proj:r.proj||r.project||"",cust:tcase(r.cust),when:WHEN[i]||"",built:!!r.built})); };
-function renderRecent(){ const L=q("#hmRecent"); if(!L||typeof QL==="undefined") return; L.innerHTML=recentRows(); }
+window.qomRecentHTML=()=>recentRows(); /* the Quotes & orders list shows the same rows (SCs, Dec 1) */
+function renderRecent(){ const L=q("#hmRecent"); if(!L||typeof QL==="undefined") return; L.innerHTML=recentRows();
+  /* Needs your attention first (SCs, Dec 1: what to follow up today; then what you worked on last). Rows from quotes-list.js */
+  const A=window.qomAttention, n=A?A.list().length:0; q("#hmAttnS").hidden=!n; if(n){ q("#hmAttn").innerHTML=A.html(4); q("#hmAttnT").textContent=`Needs your attention · ${n}`; } }
 function recentRows(){
   const built=QL.rows.find(r=>r.built), mine=QL.rows.filter(r=>!r.built&&r.sc===QL.ME&&!r.ord&&r.id).slice(0,2);
   const tot=r=>r.built?S.quote.rooms.reduce((a,x)=>a+x.lines.reduce((b,l)=>b+l.qty*l.unit,0),0):(r.rooms||[]).reduce((a,x)=>a+x.lines.reduce((b,l)=>b+l.qty*l.unit,0),0);
@@ -74,6 +78,7 @@ page.addEventListener("click",ev=>{ const r=ev.target.closest("[data-hmq]");
   if(r){ if(r.dataset.hmq==="6000024967") setPage("quote"); else showToast("Only quote 6000024967 is built in the prototype."); return; }
   const b=ev.target.closest("[data-hm]"); if(!b) return;
   if(b.dataset.hm==="qom"){ setPage("quotes"); return; }
+  if(b.dataset.hm==="attn"){ window.qlxShowAttention?.(); return; }
   if(b.dataset.hm==="mine"){ setPage("quotes"); window.qlxShowTab?.("quotes"); q('[data-qlxwho="me"]')?.click(); return; }
   showToast(`Opens ${b.dataset.hm} in the Sales Portal (not built in the prototype).`); });
 /* global search: opening the built quote from Home goes to the quote (proposal.js decides by the page classes) */
@@ -84,9 +89,8 @@ document.addEventListener("keydown",ev=>{ if(ev.target.closest&&ev.target.closes
 /* New quote (top bar, demo bar or Quotes list) opens the create form, so Home steps aside */
 document.addEventListener("click",ev=>{ if(ev.target.closest('#propNew,#qlNew,[data-tn="new"]')) leaveHome(); },true);
 const oSetPage=setPage; setPage=function(){ leaveHome(); return oSetPage.apply(this,arguments); };
-/* Quotes & orders had its own copy of "Pick up where you left off" (Nov 25) until Sam removed it the same day: the same three
-   quotes were already on Home, in the top bar's Recent menu and in ⌘K's Recent, and on the list page it competed with the
-   search and the table. Home keeps it */
+/* Quotes & orders had its own copy of "Pick up where you left off" (Nov 25) until Sam removed it the same day. It's back (Dec 1):
+   both SCs liked it on the list page, where they start looking for a quote. quotes-list.js draws it with qomRecentHTML */
 addEventListener("resize",()=>{ if(document.body.classList.contains("page-home")) document.documentElement.style.setProperty("--home-top",Math.round(page.getBoundingClientRect().top+scrollY)+"px"); });
 })();
 </script>

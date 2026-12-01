@@ -1,0 +1,44 @@
+/* ==== v5 (Dec 1): opening a quote, slow and failed (quoteload.js) ==== */
+#quotePane{position:relative}
+.qld-sk,.qld-note,.qld-hsk{display:none}
+/* the status line at the top of the quote pane while anything is still loading */
+body.qld:not(.qld-failed) .qld-note{display:flex;align-items:center;gap:8px;position:relative;z-index:3;margin:0 0 8px;padding:8px 12px;border-radius:var(--r-md,6px);background:var(--surface,#f3f3f3);font-size:13px;color:var(--ink-2,#666)}
+body.qld.qld-slow .qld-note{color:var(--ink,#121212)}
+.qld-spin{flex:none;animation:qld-spin 1s linear infinite}
+@keyframes qld-spin{to{transform:rotate(360deg)}}
+/* stage 1: rooms and lines not here yet, so the quote pane is a skeleton */
+body.qld:not(.qld-lines) #quotePane > :not(.qld-sk):not(.qld-note){visibility:hidden}
+body.qld:not(.qld-lines):not(.qld-failed) .qld-sk{display:block;position:absolute;inset:52px 0 0;z-index:2;padding:0 4px;background:var(--bg,#fff);overflow:hidden}
+.qld-room{display:flex;align-items:center;height:44px;margin:12px 0 4px;padding:0 14px;border-radius:var(--r-md,6px);background:var(--surface-header,#ebebeb)}
+.qld-line{display:flex;align-items:center;gap:14px;height:56px;padding:0 10px;border-bottom:1px solid var(--border,#e5e5e5)}
+.qld-lt{flex:1;display:flex;flex-direction:column;gap:6px;min-width:0}
+.qld-sq{flex:none;width:40px;height:40px;border-radius:4px}
+.qld-amt{flex:none;width:72px}
+.qld-sk .sk,.qld-hsk .sk{display:block;height:12px;border-radius:4px;background:linear-gradient(90deg,#ececec 0%,#f6f6f6 50%,#ececec 100%);background-size:200% 100%;animation:qld-sh 1.4s ease-in-out infinite}
+.qld-sk .sk.sm{height:9px}
+.qld-room .sk{background:linear-gradient(90deg,#dcdcdc 0%,#e6e6e6 50%,#dcdcdc 100%);background-size:200% 100%}
+@keyframes qld-sh{0%{background-position:100% 0}100%{background-position:-100% 0}}
+/* stage 2: rooms and lines are in; prices, stock and dates aren't, so amounts and the footer total shimmer */
+body.qld #quotePane .amt,body.qld #pbTotal{color:transparent !important;border-radius:4px;background:linear-gradient(90deg,#ececec 0%,#f6f6f6 50%,#ececec 100%);background-size:200% 100%;animation:qld-sh 1.4s ease-in-out infinite}
+body.qld #quotePane .amt *,body.qld #pbTotal *{visibility:hidden}
+/* stock, late-date and room warnings come with stock and dates, so they wait too; their space is kept so nothing jumps */
+body.qld :is(#quotePane,#ptView) :is(.rb,.cddnote,.rwarn){visibility:hidden}
+/* opened from a link: no list data, so the title and facts load too */
+body.qld-nohead #quoteTitle,body.qld-nohead .pghead > .sub,body.qld-nohead .pfacts,body.qld-nohead .ptitle :is(.pnc,.ptype){display:none}
+body.qld-nohead .ptitle :is(.pnc,.ptype){display:none !important}
+.ptitle .qld-hsk{flex:1 1 auto;min-width:0} /* the title row is a flex row (proposal.js) */
+body.qld-nohead .qld-hsk{display:flex;flex-direction:column;gap:12px;margin:6px 0 18px}
+.qld-hsk .qld-h1{width:min(420px,70%);height:30px}
+.qld-hrow{display:flex;gap:16px}
+.qld-hrow .sk{height:14px}
+/* failed: the facts the list knew stay; the work area gives way to the error */
+body.qld-failed #work,body.qld-failed #pbar{display:none !important}
+.qld-err{max-width:520px;margin:56px auto 80px;text-align:center}
+.qld-err[hidden]{display:none}
+.qld-erri{display:inline-flex;color:var(--destructive,#c62828)}
+.qld-err h2{margin:10px 0 6px;font-family:var(--serif);font-weight:400;font-size:24px;line-height:32px}
+.qld-err p{margin:0 0 20px;color:var(--ink-2,#666)}
+.qld-errb{display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+@media (prefers-reduced-motion: reduce){
+  .qld-spin,.qld-sk .sk,.qld-hsk .sk,body.qld #quotePane .amt,body.qld #pbTotal{animation:none}
+}

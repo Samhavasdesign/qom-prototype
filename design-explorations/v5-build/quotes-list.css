@@ -353,3 +353,151 @@ body:not(.qlx-on) .qlxhead .qlxnew{display:none}
 /* with the top bar on, its New quote is the one (Sam, Nov 25): it's on every page, so the list's own copy only doubled it.
    With the side nav there's no other, so the title row keeps it */
 html.topnav .qlxhead .qlxnew,html.tnav .qlxhead .qlxnew{display:none !important}
+/* ---- SC feedback, Dec 1 ---- */
+/* ---- Archive and Duplicate (Dec 1): Quick view's foot and head, the two dialogs, the Undo toast and the new-row wash ---- */
+/* Quick view: Copy quote # is a small icon by the number (as in the table), so the foot holds Archive on the left and
+   Duplicate beside Open quote, the one filled button. All 36px (--control-h) */
+.qvcp{flex:none;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin-left:-6px;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--ink-2);cursor:pointer}
+.qvcp:hover{background:var(--surface);color:var(--ink)}
+.qvfoot .btn svg{flex:none}
+/* the dialogs open over Quick view (z-index 300), and toasts rise above it while it's open, so Undo can be clicked */
+.dlgwrap.qlxdlg{z-index:340}
+body.qlx-qv :is(.ctoast,.toast){z-index:320}
+.qlxdlg .dlg{max-height:calc(100vh - 40px);overflow-y:auto;text-align:left}
+html:not(#a) .qlxdlg .dlg h2{margin:0 0 8px;outline:none} /* title and description 8px apart, as Spartan's dialog header */
+.qlxdlg .dlgwhat{margin:0 0 20px;font-size:14px;line-height:20px;color:var(--muted-foreground,var(--ink-2))}
+.qlxdlg .ocfacts{margin:0 0 20px}
+.qlxdlg .qdform{display:grid;gap:20px;margin:0 0 24px}
+.qlxdlg .pf-box.bad{border-color:var(--destructive,#c62828)}
+.qlxdlg .nclist{max-height:240px}
+.qlxdlg .dlgbtns{align-items:center}
+.qlxdlg .dlgbtns .btn{flex:none}
+/* a quote out with a payment link: a risk, so amber, with its icon and words */
+.qanote{display:flex;align-items:flex-start;gap:8px;margin:-4px 0 20px;font-size:13px;line-height:18px;color:var(--caution,#b45309)}
+.qanote svg{flex:none;margin-top:2px}
+/* Duplicate: what to copy, as two radio cards; the chosen one takes a black edge (neutral: bronze is for links and selected rows) */
+.qdcopy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;margin:0;padding:0;border:0}
+.qdcopy legend{padding:0;margin-bottom:8px;font-size:14px;font-weight:500;color:var(--ink)}
+.qdopt{display:flex;align-items:flex-start;gap:10px;padding:12px;border:1px solid var(--line);border-radius:var(--r-md);cursor:pointer}
+.qdopt:hover{background:var(--surface)}
+.qdopt:has(input:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+html:not(#a) .qdopt input{margin-top:2px}
+.qdopt b{display:block;font-size:14px;line-height:20px;font-weight:500}
+.qdopt small{display:block;margin-top:2px;font-size:12px;line-height:16px;color:var(--muted-foreground,var(--ink-2))}
+.qlxdlg .pf-hint .qlxarchb{padding:0;font-size:12px}
+@media (width < 640px){ /* sm */ .qdcopy{grid-template-columns:1fr} }
+/* a row that just came back (Undo) or was just made (Duplicate): the pale bronze highlight, fading out */
+.qlxt tbody tr.qlxjust td{animation:qlxjust 2.4s ease-out}
+@keyframes qlxjust{0%,55%{background:var(--bronze-tint,var(--surface,#f3f3f3))}100%{background:transparent}} /* grey with Bronze accent off */
+@media (prefers-reduced-motion:reduce){ .qlxt tbody tr.qlxjust td{animation:none;background:var(--bronze-tint,var(--surface,#f3f3f3))} }
+/* Pick up where you left off, back above the search (both SCs liked it here); same rows as Home */
+.qlx .qlxrec{max-width:720px;margin:0 0 24px}
+.qlx .qlxrec[hidden]{display:none}
+.qlx .qlxrec .hm-row{min-height:44px}
+/* Quick view: the subtotal up top, under the address */
+.qvsum{display:flex;align-items:baseline;gap:10px;margin:4px 0 16px}
+.qvsum b{font-family:var(--serif);font-weight:400;font-size:24px;line-height:32px;font-variant-numeric:tabular-nums}
+.qvsum span{font-size:13px;color:var(--ink-2)}
+.qvfoot .qvsp{margin-right:auto}
+.qvfacts small.gone{color:var(--destructive,#c62828)}
+/* the search box is one target: a click on its padding focuses the field */
+.qlxsearch{cursor:text}
+/* Needs attention options carry their icon */
+.qlxatt{display:inline-flex;align-items:center;gap:6px}
+.qlxatt svg{flex:none;color:var(--ink-2)}
+/* the whole row opens the quote */
+.qlxt tbody tr[data-qlxrow]{cursor:pointer}
+/* ---- More sorting (Dec 1) ---- */
+/* Project, Description and Specifier headers sort now (Leslie Petty); the Sort menu at the count row's right lists every sort,
+   including the ones with no column (Customer, Expiration date, Est. conversion date). A compact filter-pill button, the table
+   toolbar's 32px (--control-h-sm); the row keeps that height on every tab, so the table doesn't move when Projects hides it */
+.qlxmeta{min-height:var(--control-h-sm,32px)}
+.qlxsortw{margin-left:auto}
+.qlx-projs .qlxsortw{display:none}
+.qlxsortb{height:var(--control-h-sm,32px);padding:0 10px;font-size:13px}
+.qlxsortb[aria-expanded="true"] svg{transform:rotate(180deg)}
+.qlxsortpop{left:auto;right:0;min-width:300px}
+.qlxsortpop .qlxopt{width:100%;border:0;background:none;font:inherit;font-size:14px;color:var(--ink);text-align:left;white-space:nowrap}
+.qlxsortpop .qlxopt em{font-size:13px}
+.qlxsortpop .qlxopt svg{flex:none;visibility:hidden}
+.qlxsortpop .qlxopt[aria-selected="true"]{font-weight:500}
+.qlxsortpop .qlxopt[aria-selected="true"] svg{visibility:visible}
+.qlxsortpop .qlxopt:focus-visible{outline:none;background:var(--surface)}
+/* sortable name headers keep their width: the arrow is 18px, less than the names under them, and headers never wrap */
+.qlxt th:is(.c-proj,.c-desc,.c-spec) button{white-space:nowrap}
+/* ---- Needs your attention (Dec 1): the list's block above the search, and Home's. Rows from quotes-list.js ---- */
+.qlx .qlxatn{max-width:1040px}
+.qlxat-row{grid-template-columns:96px minmax(0,.9fr) minmax(0,1.4fr) minmax(0,.8fr) 16px !important;min-height:56px}
+.qlxat{display:flex;align-items:flex-start;gap:8px;min-width:0;font-size:13px}
+.qlxat svg{flex:none;margin-top:3px}
+.qlxat>span{min-width:0}
+.qlxat b{display:block;font-weight:500}
+.qlxat small{display:block;font-size:12px;line-height:16px;color:var(--muted-foreground,var(--ink-2));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qlxat.red b,.qlxat.red svg{color:var(--destructive,#c62828)}
+.qlxat.amber b,.qlxat.amber svg{color:var(--caution,#b45309)}
+.qlxat.info b,.qlxat.info svg{color:var(--info,#1d4ed8)}
+.qlxat-act{font-size:13px;color:var(--ink-2);text-align:right}
+.hm-attn .hm-row:hover .hm-rp b,.qlxatn .hm-row:hover .hm-rp b{text-decoration:underline;text-underline-offset:3px}
+#homePage .qlxat-row{grid-template-columns:96px minmax(0,1fr) minmax(0,1.3fr) 16px !important}
+#homePage .qlxat-act{display:none}
+.hm-recent[hidden]{display:none}
+@media (width < 1024px){ /* lg */
+  .qlxat-row{grid-template-columns:84px minmax(0,1fr) minmax(0,1.2fr) 16px !important}
+  .qlxat-act{display:none}
+}
+@media (width < 640px){ /* sm: the project over the reason, so each row still says which quote */
+  .qlxat-row{grid-template-columns:minmax(0,1fr) 16px !important;grid-template-areas:"p c" "a c";row-gap:4px}
+  .qlxat-row .hm-rq{display:none}
+  .qlxat-row .hm-rp{grid-area:p}
+  .qlxat-row .hm-rp small{display:none}
+  .qlxat-row .qlxat{grid-area:a}
+  .qlxat-row .hm-rc{grid-area:c}
+}
+/* ---- Projects (Dec 1): the Projects tab, the project you're in, and a project matched by search ---- */
+.qlxplink{display:block;max-width:100%;padding:0;border:0;background:none;font:inherit;font-weight:500;color:inherit;text-align:left;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qlxplink:hover{text-decoration:underline;text-underline-offset:3px}
+.qlxplink:focus-visible{outline:none;box-shadow:0 0 0 3px rgb(18 18 18 / .5);border-radius:2px}
+.qlxpname{display:flex;align-items:center;gap:6px;font-weight:500}
+.qlxpname svg{flex:none;color:var(--ink-2)}
+.qlxt tbody tr[data-qlxprow]{cursor:pointer}
+.qlxt tbody tr[data-qlxprow]:hover td,.qlxt tbody tr[data-qlxprow]:focus-visible td{background:var(--surface)}
+.qlxt tbody tr[data-qlxprow]:focus-visible{outline:none;box-shadow:inset 0 0 0 3px rgb(18 18 18 / .5)}
+.qlx-projs .qlxt :is(.c-nq,.c-no,.c-buy,.c-edited){white-space:nowrap}
+.qlx-projs .qlxt .c-buy .p2{max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.qlxph{max-width:1040px;margin:0 0 20px;padding:16px 20px;border:1px solid var(--border,#e5e5e5);border-radius:var(--r-md,6px);background:var(--bg,#fff)}
+.qlxph[hidden]{display:none}
+.qlxph-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px}
+.qlxback{display:inline-flex;align-items:center;gap:4px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--bronze,var(--brand,#8c704e));cursor:pointer}
+.qlxback:hover{text-decoration:underline;text-underline-offset:3px}
+.qlxph-eye{display:flex;align-items:center;gap:6px;margin:0;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+.qlxph h2{margin:2px 0 4px;font-family:var(--serif);font-weight:400;font-size:24px;line-height:32px;outline:none}
+.qlxph-meta{margin:0 0 12px;font-size:13px;color:var(--ink-2)}
+.qlxph-meta b{font-weight:500;color:var(--ink)}
+.qlxph-stats{display:flex;flex-wrap:wrap;gap:8px 32px;margin:0}
+.qlxph-stats div{min-width:0}
+.qlxph-stats dt{font-size:12px;color:var(--ink-2)}
+.qlxph-stats dd{margin:0;font-size:16px;font-weight:500;font-variant-numeric:tabular-nums}
+.qlxph-stats .buy{max-width:380px}
+.qlxph-stats small{display:block;font-size:12px;font-weight:400;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qlxphits{max-width:720px;margin:-12px 0 16px}
+.qlxphits[hidden]{display:none}
+.qlxphit{display:flex;align-items:center;gap:8px;padding:8px 12px;border:1px solid var(--border,#e5e5e5);border-radius:var(--r-md,6px);font-size:13px}
+.qlxphit+.qlxphit{margin-top:6px}
+.qlxphit>span{flex:1;min-width:0}
+.qlxphit b{font-weight:500}
+.qlxphit svg{flex:none;color:var(--ink-2)}
+.qvproj{display:inline-flex;align-items:center;gap:6px;margin:-2px 0 6px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--bronze,var(--brand,#8c704e));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.qvproj:hover{color:var(--brand-hover,#5f4b34)}
+.qlx-projs .qlxt .c-proj :is(.p1,.p2){max-width:300px}
+.qlxt .qlxpname{display:flex !important;align-items:center;gap:6px}
+.qlxt .qlxpname>span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qlx .qlxatn{margin-top:8px}
+.qlx .qlxseg[hidden]{display:none}
+/* ---- Phone widths (Dec 1): three tabs and the demo bar's long Scenario select made the page 493px wide at 375 ---- */
+@media (width < 640px){ /* sm */
+  .qlxtabs{overflow-x:auto;scrollbar-width:none}
+  .qlxtabs::-webkit-scrollbar{display:none}
+  .qlxtab{flex:none;padding:0 10px;gap:6px}
+  .qlxtab svg{display:none}
+  #scenario{max-width:calc(100vw - 120px)}
+}
