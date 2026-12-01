@@ -51,7 +51,7 @@ const STALE_OK=p=>!["Lost","Duplicate","Crossover Order"].includes(p); /* a pass
    project) is who SCs search and sort by; the sold-to customer is secondary and is usually the payer too. A project keeps one
    specifier across quotes, whoever is bidding, so the mock ties the specifier to the project. Last edited: SCs want what they
    touched last on top, as Q2O did. QOM can't read when a quote was last saved yet (QOM-3571), so this needs that first. Mock only */
-const SPECS=[["Whitfield Design Studio","Dana Whitfield"],["Pfeiffer Trode Interiors","Ana Pfeiffer"],["Hollis & Vane Architects","Marcus Hollis"],["Juniper House Design","Priya Raman"],
+const SPECS=[["Whitfield Design Studio","Dana Whitfield"],["Larkspur Interiors","Ana Lark"],["Hollis & Vane Architects","Marcus Hollis"],["Juniper House Design","Priya Raman"],
   ["North Fork Interiors","Elena Brandt"],["Studio Calder","Jonah Calder"],["Ashby Lane Design","Ruth Ashby"],["Meridian Architecture","Theo Mendes"],["Bellwood Interiors","Claire Bellwood"],
   ["Okafor Mills Studio","Ada Okafor"],["Greystone Design Group","Victor Hale"],["Linden & Rowe","Sasha Rowe"]];
 (function seedSpec(){ let s=41; const rnd=n=>{ s=(s*9301+49297)%233280; return Math.floor(s/233280*n); };

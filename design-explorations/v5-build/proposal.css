@@ -353,3 +353,6 @@ html:not(#x) .dnav{padding-top:12px} /* 12px, like the search card's padding, so
 /* search results' Details tray (Sam, Nov 25: thinner): the four facts (unit, weight, collection, finish) run in two columns
    instead of four stacked lines, with less padding, so the open tray is about half as tall. The markup is v2's (lines split by <br>) */
 html:not(#x) table.res tr.tray td{column-count:2;column-gap:24px;padding:6px 12px 8px 0;font-size:12px;line-height:18px}
+/* New quote (Dec 1, SC feedback): Pipeline status is a short select, not a full-width field */
+#ncPage .ncstat .pf-box{max-width:280px}
+#ncPage .ncstat select{width:100%}

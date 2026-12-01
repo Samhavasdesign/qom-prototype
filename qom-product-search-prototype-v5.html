@@ -4591,6 +4591,9 @@ html:not(#x) .dnav{padding-top:12px} /* 12px, like the search card's padding, so
 /* search results' Details tray (Sam, Nov 25: thinner): the four facts (unit, weight, collection, finish) run in two columns
    instead of four stacked lines, with less padding, so the open tray is about half as tall. The markup is v2's (lines split by <br>) */
 html:not(#x) table.res tr.tray td{column-count:2;column-gap:24px;padding:6px 12px 8px 0;font-size:12px;line-height:18px}
+/* New quote (Dec 1, SC feedback): Pipeline status is a short select, not a full-width field */
+#ncPage .ncstat .pf-box{max-width:280px}
+#ncPage .ncstat select{width:100%}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
@@ -4631,7 +4634,7 @@ function renderFacts(){
   const cust=(TF.cust||"").split(" - ").pop();
   const f=(k,l,v)=>`<button type="button" data-pgo="${k}" title="${l} · edit in Details" aria-label="${l}: ${e_(v)}"><b>${e_(v)}</b></button>`;
   const ex=days>7?"":`<button type="button" class="pexp${days<0?" past":""}" data-pgo="exp" title="Expiration date · ${fmtDate(QI.expires)}">${IC.warn||""}${days>1?"Expires in "+days+" days":days===1?"Expires tomorrow":days===0?"Expires today":"Expired "+fmtDate(QI.expires)}</button>`;
-  facts.innerHTML=f("cust","Customer",title(cust)+" (USC)")+(TF.proj?`<span class="psep" aria-hidden="true">·</span>`+f("proj","Project",TF.proj):"")+ex;
+  facts.innerHTML=f("cust","Customer",title(cust)+" ("+(TF.wh||"USC")+")")+(TF.proj?`<span class="psep" aria-hidden="true">·</span>`+f("proj","Project",TF.proj):"")+ex;
   const ot=S.view==="commercial"?"Commercial":S.view==="residential"?"Residential":(TF.otype||""); ptype.textContent=ot; ptype.hidden=!ot; /* follows the View switch, like the expiry */
 }
 
@@ -4785,7 +4788,13 @@ const nc=document.createElement("section"); nc.id="ncPage"; nc.setAttribute("ari
    (USR/UKR Residential, USC/UKC Commercial), as production fills and locks it, so it shows in the customer summary, not as a field.
    Subtype is always that country's Domestic or Export, with nothing preset (a wrong pick changes tax; ask Kelli before presetting).
    RDD: at least 3 business days from today (weekends skipped, not holidays), at most 5 years out. Est. Conv. Date: today or later and
-   on or before the RDD. Customers are made up. */
+   on or before the RDD. Customers are made up.
+   SC feedback (Dec 1, Leslie Petty and Annie Walsh) adds three fields and reorders the dates: Specifier, a search over firms and their
+   contacts that shows city and state (one firm can have several offices: "I need to pick the one in Deer Valley, not in Denver");
+   Project name / quote description (Leslie: keep "project name" in the label so it matters once projects are on); Pipeline status
+   (Predictable unless changed); and Est. Conv. Date before the Requested Delivery Date (a quote converts before it's delivered).
+   This reverses the Nov 25 call to leave Specifier off: the create request still sends only the fields above, so the build would save
+   Specifier, description and status right after create (a question for Pauline). Customer and Order Subtype stay: M3 needs both. */
 const NC_CUST=[
   {id:"10000418",name:"QUALITY FINISHES",wh:"USR",city:"New York, NY",sc:"Samantha Havas"},
   {id:"10000389",name:"QUALITY BUILDERS CO",wh:"USR",city:"Dallas, TX",sc:"Jordan Lee"},
@@ -4795,6 +4804,23 @@ const NC_CUST=[
   {id:"10000845",name:"NORTHFIELD DEVELOPMENT",wh:"USC",city:"Atlanta, GA",sc:"Samantha Havas"},
   {id:"20000114",name:"ASHWORTH & REID",wh:"UKR",city:"London",sc:"Samantha Havas"},
   {id:"20000267",name:"KENSINGTON RESIDENCES",wh:"UKC",city:"London",sc:"Jordan Lee"}];
+/* specifiers: made-up firms and contacts (the same firms as the Quotes list's mock); Hollis & Vane has three offices */
+const NC_SPEC=[
+  {firm:"Whitfield Design Studio",name:"Dana Whitfield",city:"New York, NY"},
+  {firm:"Hollis & Vane Architects",name:"Marcus Hollis",city:"Boston, MA"},
+  {firm:"Hollis & Vane Architects",name:"Erin Vane",city:"Denver, CO"},
+  {firm:"Hollis & Vane Architects",name:"Theo Park",city:"Park City, UT"},
+  {firm:"Juniper House Design",name:"Priya Raman",city:"Greenwich, CT"},
+  {firm:"Larkspur Interiors",name:"Ana Lark",city:"Chicago, IL"},
+  {firm:"North Fork Interiors",name:"Elena Brandt",city:"Southold, NY"},
+  {firm:"Studio Calder",name:"Jonah Calder",city:"Los Angeles, CA"},
+  {firm:"Ashby Lane Design",name:"Ruth Ashby",city:"Atlanta, GA"},
+  {firm:"Meridian Architecture",name:"Theo Mendes",city:"Dallas, TX"},
+  {firm:"Bellwood Interiors",name:"Claire Bellwood",city:"Houston, TX"},
+  {firm:"Okafor Mills Studio",name:"Ada Okafor",city:"Washington, DC"},
+  {firm:"Greystone Design Group",name:"Victor Hale",city:"Denver, CO"},
+  {firm:"Linden & Rowe",name:"Sasha Rowe",city:"London"}];
+const NC_STAT=["Predictable (>95%)","Feasible (75% - 95%)","Possible (<75%)","Lead","On Hold"]; /* sp-fe PROJECT_STATUS, less Duplicate and the Lost reasons, which don't fit a new quote */
 const ncType=c=>c.wh.endsWith("C")?"Commercial":"Residential", ncCountry=c=>c.wh.startsWith("US")?"US":"UK";
 const ncD=d=>{ const x=new Date(d); x.setHours(0,0,0,0); return x; };
 const ncIso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
@@ -4806,12 +4832,17 @@ let NC={};
 const ncCom=()=>{ const c=q("#qlxCom"); return !c||c.checked; };
 function ncMatches(t){ const w=t.toLowerCase().split(/\s+/).filter(Boolean); if(!w.length) return [];
   return NC_CUST.filter(c=>(ncCom()||ncType(c)==="Residential")&&w.every(x=>`${c.id} ${c.name} ${c.city} ${c.wh}`.toLowerCase().split(/[\s,&]+/).some(p=>p.startsWith(x)))).slice(0,8); }
+function ncSMatches(t){ const w=t.toLowerCase().split(/\s+/).filter(Boolean); if(!w.length) return [];
+  return NC_SPEC.filter(s=>w.every(x=>`${s.firm} ${s.name} ${s.city}`.toLowerCase().split(/[\s,&]+/).some(p=>p.startsWith(x)))).slice(0,8); }
+/* errors in the order the fields appear, so Create focuses the first one */
 function ncErrors(){ const e={}, c=NC.cust, today=ncD(new Date());
   if(!c) e.cust="Pick a customer";
   if(!NC.sub) e.sub=c?"Choose "+ncCountry(c)+" Domestic or "+ncCountry(c)+" Export":"Pick a customer first, then choose Domestic or Export";
+  if(!NC.spec) e.spec="Pick the specifier: the designer or architect";
+  if(!NC.desc.trim()) e.desc="Add a project name or quote description";
   const r=NC.rdd?ncD(NC.rdd+"T00:00"):null, v=NC.conv?ncD(NC.conv+"T00:00"):null;
-  if(!r) e.rdd="Add a requested delivery date"; else if(r<ncMinRdd()) e.rdd="Pick "+ncLong(ncMinRdd())+" or later: at least 3 business days from today"; else if(r>ncMaxRdd()) e.rdd="Pick a date within 5 years";
   if(!v) e.conv="Add an estimated conversion date"; else if(v<today) e.conv="Pick today or later"; else if(r&&v>r) e.conv="Pick a date on or before the Requested Delivery Date ("+ncLong(r)+")";
+  if(!r) e.rdd="Add a requested delivery date"; else if(r<ncMinRdd()) e.rdd="Pick "+ncLong(ncMinRdd())+" or later: at least 3 business days from today"; else if(r>ncMaxRdd()) e.rdd="Pick a date within 5 years";
   return e; }
 const ncErr=(k,e)=>NC.tried&&e[k]?`<span class="ncerr" id="nc-${k}-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>${e[k]}</span>`:"";
 const ncDesc=(k,e,hint)=>[hint?`nc-${k}-hint`:"",NC.tried&&e[k]?`nc-${k}-err`:""].filter(Boolean).join(" ");
@@ -4829,14 +4860,28 @@ function ncSubHtml(e){ const c=NC.cust, opts=c?[ncCountry(c)+" Domestic",ncCount
     ${c||!bad?`<span class="pf-hint" id="nc-sub-hint">${c?"Domestic or Export, for a customer in the "+ncCountry(c)+".":"Pick a customer first."}</span>`:""}${ncErr("sub",e)}</fieldset>`; }
 function ncDateHtml(k,l,hint,min,max,e){ const bad=NC.tried&&e[k];
   return `<div class="pf"><div class="pf-l"><label for="nc-${k}">${l}</label></div><div class="pf-box${bad?" bad":""}"><input type="date" id="nc-${k}" value="${NC[k]}" min="${ncIso(min)}"${max?` max="${ncIso(max)}"`:""} required aria-invalid="${!!bad}" aria-describedby="${ncDesc(k,e,1)}"></div><span class="pf-hint" id="nc-${k}-hint">${hint}</span>${ncErr(k,e)}</div>`; }
+/* specifier combobox: firm, contact, and city so offices of one firm can be told apart */
+function ncSpecHtml(e){ const s=NC.spec, bad=NC.tried&&e.spec;
+  if(s) return `<div class="pf-l"><label for="nc-spec">Specifier</label></div>
+    <div class="pf-box ncpicked"><input id="nc-spec" value="${e_(s.firm+" – "+s.name)}" readonly aria-readonly="true" aria-describedby="nc-ssum"><button type="button" class="ncchg" id="ncSChg">Change</button></div>
+    <div class="ncsum" id="nc-ssum"><span>${e_(s.city)}</span></div>`;
+  return `<div class="pf-l"><label for="nc-spec" id="nc-spec-l">Specifier</label></div>
+    <div class="ncwrap"><div class="pf-box nccombo${bad?" bad":""}">${IC.search}<input id="nc-spec" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ncSList" autocomplete="off" placeholder="Search by firm, contact or city" value="${e_(NC.squery)}" aria-invalid="${!!bad}" aria-describedby="${ncDesc("spec",e,1)}"></div><ul class="nclist" id="ncSList" role="listbox" aria-labelledby="nc-spec-l" hidden></ul></div>
+    <span class="pf-hint" id="nc-spec-hint">The designer or architect whose project this is. Saved as the Primary Specifier Contact.</span>${ncErr("spec",e)}`; }
+function ncDescHtml(e){ const bad=NC.tried&&e.desc;
+  return `<div class="pf"><div class="pf-l"><label for="nc-desc">Project name / quote description</label></div><div class="pf-box${bad?" bad":""}"><input id="nc-desc" value="${e_(NC.desc)}" autocomplete="off" placeholder="Like Smith residence or 1240 Lakeshore Drive" aria-invalid="${!!bad}" aria-describedby="${ncDesc("desc",e,1)}"></div><span class="pf-hint" id="nc-desc-hint">How you'll find it in Quotes &amp; orders.</span>${ncErr("desc",e)}</div>`; }
+function ncStatHtml(){ return `<div class="pf ncstat"><div class="pf-l"><label for="nc-stat">Pipeline status</label></div><div class="pf-box"><select id="nc-stat">${NC_STAT.map(s=>`<option${NC.stat===s?" selected":""}>${e_(s)}</option>`).join("")}</select></div><span class="pf-hint" id="nc-stat-hint">How likely it is to become an order.</span></div>`; }
 function ncDefHtml(){ const c=NC.cust;
-  return `<div><b>Filled in for you:</b> Responsible <b>Samantha Havas (you)</b> · Status <b>Predictable (&gt;95%)</b> · Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days, or 18 months if Commercial"}</b></div>
+  return `<div><b>Filled in for you:</b> Responsible <b>Samantha Havas (you)</b> · Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days, or 18 months if Commercial"}</b></div>
     <div class="ncnote">Payer and Cost Center come from M3 once the quote is created. Change any of these later in Details, except the expiry.</div>`; }
 function renderNc(busy){ const e=ncErrors(), n=Object.keys(e).length;
-  nc.innerHTML=`<form class="nccard" id="ncForm" aria-labelledby="ncT" novalidate><h1 id="ncT" tabindex="-1">New quote</h1><p class="ncsub">All four are needed to create the quote. Add the rest later in Details.</p>
+  nc.innerHTML=`<form class="nccard" id="ncForm" aria-labelledby="ncT" novalidate><h1 id="ncT" tabindex="-1">New quote</h1><p class="ncsub">All of these are needed to create the quote. Add the rest later in Details.</p>
   <div class="pf nccust" id="ncCust">${ncCustHtml(e)}</div>
   <div id="ncSubW">${ncSubHtml(e)}</div>
-  <div class="ncrow">${ncDateHtml("rdd","Requested Delivery Date","At least 3 business days from today.",ncMinRdd(),ncMaxRdd(),e)}${ncDateHtml("conv","Est. Conv. Date","When you expect it to become an order. On or before the Requested Delivery Date.",ncD(new Date()),NC.rdd?ncD(NC.rdd+"T00:00"):null,e)}</div>
+  <div class="pf nccust" id="ncSpec">${ncSpecHtml(e)}</div>
+  ${ncDescHtml(e)}
+  <div class="ncrow">${ncDateHtml("conv","Est. Conv. Date","When you expect it to become an order.",ncD(new Date()),NC.rdd?ncD(NC.rdd+"T00:00"):null,e)}${ncDateHtml("rdd","Requested Delivery Date","When the client needs it. At least 3 business days from today.",ncMinRdd(),ncMaxRdd(),e)}</div>
+  ${ncStatHtml()}
   <div class="ncdef">${ncDefHtml()}</div>
   <div class="ncacts"><span class="nclive" role="status" aria-live="polite">${NC.tried&&n?n===1?"1 field needs attention":n+" fields need attention":""}</span><button type="button" class="btn ghost" id="ncDiscard"${busy?" disabled":""}>Cancel</button><button type="submit" class="btn" id="ncCreate"${busy?' aria-disabled="true"':""}>${busy?'<span class="ncspin" aria-hidden="true"></span>Creating the quote in M3…':"Create quote"}</button></div></form>`;
   if(busy) nc.querySelectorAll("input,button:not(#ncCreate)").forEach(x=>x.disabled=true); }
@@ -4848,10 +4893,29 @@ function ncList(){ const inp=q("#nc-cust"), ul=q("#ncList"); if(!ul) return; con
   ul.innerHTML=m.length?m.map((c,i)=>`<li role="option" id="ncO${i}" data-nci="${i}" aria-selected="${i===NC.act}"><b>${e_(c.name)}</b><span>${c.id} · ${c.wh} · ${e_(c.city)} · ${ncType(c)}</span></li>`).join(""):`<li class="ncnone" role="option" aria-disabled="true">No customer matches “${e_(t)}”. Try the number or another spelling.</li>`;
   ul.hidden=false; inp.setAttribute("aria-expanded","true"); if(m.length) inp.setAttribute("aria-activedescendant","ncO"+NC.act); else inp.removeAttribute("aria-activedescendant");
   q("#ncO"+NC.act)?.scrollIntoView({block:"nearest"}); }
-function ncPick(c){ const keep=NC.cust&&ncCountry(NC.cust)===ncCountry(c); NC.cust=c; NC.query=""; if(!keep) NC.sub=""; ncRefresh(NC.sub?"#nc-rdd":'input[name="ncsub"]'); }
+function ncPick(c){ const keep=NC.cust&&ncCountry(NC.cust)===ncCountry(c); NC.cust=c; NC.query=""; if(!keep) NC.sub=""; ncRefresh(NC.sub?(NC.spec?"#nc-desc":"#nc-spec"):'input[name="ncsub"]'); }
+/* specifier combobox: the same pattern as the customer's */
+function ncSList(){ const inp=q("#nc-spec"), ul=q("#ncSList"); if(!ul) return; const t=NC.squery.trim(), m=ncSMatches(t); NC.sres=m;
+  if(!t){ ul.hidden=true; inp.setAttribute("aria-expanded","false"); inp.removeAttribute("aria-activedescendant"); return; }
+  NC.sact=Math.min(Math.max(NC.sact,0),m.length-1);
+  ul.innerHTML=m.length?m.map((s,i)=>`<li role="option" id="ncS${i}" data-ncs="${i}" aria-selected="${i===NC.sact}"><b>${e_(s.firm)}</b><span>${e_(s.name)} · ${e_(s.city)}</span></li>`).join(""):`<li class="ncnone" role="option" aria-disabled="true">No specifier matches “${e_(t)}”. Try the contact's name or the city.</li>`;
+  ul.hidden=false; inp.setAttribute("aria-expanded","true"); if(m.length) inp.setAttribute("aria-activedescendant","ncS"+NC.sact); else inp.removeAttribute("aria-activedescendant");
+  q("#ncS"+NC.sact)?.scrollIntoView({block:"nearest"}); }
+function ncSPick(s){ NC.spec=s; NC.squery=""; ncRefresh("#nc-desc"); }
 nc.addEventListener("input",ev=>{ const t=ev.target;
-  if(t.id==="nc-cust"){ NC.query=t.value; NC.act=0; ncList(); } });
+  if(t.id==="nc-cust"){ NC.query=t.value; NC.act=0; ncList(); }
+  else if(t.id==="nc-spec"){ NC.squery=t.value; NC.sact=0; ncSList(); }
+  else if(t.id==="nc-desc"){ NC.desc=t.value; } });
+nc.addEventListener("keydown",ev=>{ if(ev.target.id!=="nc-spec"||NC.spec) return; const ul=q("#ncSList"), open=ul&&!ul.hidden, m=NC.sres||[];
+  if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ ev.preventDefault(); if(!open){ ncSList(); return; } if(m.length){ NC.sact=(NC.sact+(ev.key==="ArrowDown"?1:-1)+m.length)%m.length; ncSList(); } }
+  else if(ev.key==="Enter"){ if(open&&m[NC.sact]){ ev.preventDefault(); ncSPick(m[NC.sact]); } else if(open) ev.preventDefault(); }
+  else if(ev.key==="Escape"&&open){ ev.preventDefault(); ev.stopPropagation(); ul.hidden=true; ev.target.setAttribute("aria-expanded","false"); } });
+nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-ncs]"); if(o){ ev.preventDefault(); ncSPick(NC.sres[+o.dataset.ncs]); } });
+nc.addEventListener("focusout",ev=>{ if(ev.target.id==="nc-spec") setTimeout(()=>{ const ul=q("#ncSList"); if(ul&&document.activeElement?.id!=="nc-spec"){ ul.hidden=true; q("#nc-spec")?.setAttribute("aria-expanded","false"); } },0); });
+nc.addEventListener("focusin",ev=>{ if(ev.target.id==="nc-spec"&&!NC.spec&&NC.squery) ncSList(); });
 nc.addEventListener("change",ev=>{ const t=ev.target; if(t.id==="nc-rdd"||t.id==="nc-conv"){ NC[t.id.slice(3)]=t.value; ncRefresh("#"+t.id); return; }
+  if(t.id==="nc-stat"){ NC.stat=t.value; return; }
+  if(t.id==="nc-desc"){ NC.desc=t.value; if(NC.tried) ncRefresh("#nc-desc"); return; }
   if(ev.target.name==="ncsub"){ NC.sub=ev.target.value; ncRefresh(`input[name="ncsub"][value="${NC.sub}"]`); } });
 nc.addEventListener("keydown",ev=>{ if(ev.target.id!=="nc-cust"||NC.cust) return; const ul=q("#ncList"), open=ul&&!ul.hidden, m=NC.res||[];
   if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ ev.preventDefault(); if(!open){ ncList(); return; } if(m.length){ NC.act=(NC.act+(ev.key==="ArrowDown"?1:-1)+m.length)%m.length; ncList(); } }
@@ -4860,15 +4924,21 @@ nc.addEventListener("keydown",ev=>{ if(ev.target.id!=="nc-cust"||NC.cust) return
 nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-nci]"); if(o){ ev.preventDefault(); ncPick(NC.res[+o.dataset.nci]); } });
 nc.addEventListener("focusout",ev=>{ if(ev.target.id==="nc-cust") setTimeout(()=>{ const ul=q("#ncList"); if(ul&&document.activeElement?.id!=="nc-cust"){ ul.hidden=true; q("#nc-cust")?.setAttribute("aria-expanded","false"); } },0); });
 nc.addEventListener("focusin",ev=>{ if(ev.target.id==="nc-cust"&&!NC.cust&&NC.query) ncList(); });
-function openCreate(){ NC={cust:null,query:"",act:0,res:[],sub:"",rdd:"",conv:"",tried:false}; renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
+function openCreate(){ NC={cust:null,query:"",act:0,res:[],sub:"",rdd:"",conv:"",spec:null,squery:"",sact:0,sres:[],desc:"",stat:NC_STAT[0],tried:false}; renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
 function leaveCreate(){ document.body.classList.remove("page-create"); }
 nc.addEventListener("click",ev=>{ if(ev.target.closest("#ncDiscard")){ leaveCreate(); setPage("quotes"); return; }
-  if(ev.target.closest("#ncChg")){ NC.query=""; NC.cust=null; ncRefresh("#nc-cust"); } });
+  if(ev.target.closest("#ncChg")){ NC.query=""; NC.cust=null; ncRefresh("#nc-cust"); }
+  if(ev.target.closest("#ncSChg")){ NC.squery=""; NC.spec=null; ncRefresh("#nc-spec"); } });
 nc.addEventListener("submit",ev=>{ ev.preventDefault(); if(q("#ncCreate").getAttribute("aria-disabled")==="true") return;
-  const e=ncErrors(); if(Object.keys(e).length){ NC.tried=true; ncRefresh({cust:"#nc-cust",sub:'input[name="ncsub"]',rdd:"#nc-rdd",conv:"#nc-conv"}[Object.keys(e)[0]]); return; }
-  const c=NC.cust, type=ncType(c); renderNc(true);
+  const e=ncErrors(); if(Object.keys(e).length){ NC.tried=true; ncRefresh({cust:"#nc-cust",sub:'input[name="ncsub"]',spec:"#nc-spec",desc:"#nc-desc",rdd:"#nc-rdd",conv:"#nc-conv"}[Object.keys(e)[0]]); return; }
+  const c=NC.cust, type=ncType(c), sp=NC.spec, desc=NC.desc.trim(), stat=NC.stat; renderNc(true);
   setTimeout(()=>{ leaveCreate(); const vw=q("#view"), want=type.toLowerCase(); if(vw&&vw.value!==want){ vw.value=want; vw.dispatchEvent(new Event("change",{bubbles:true})); }
-    const sc=q("#scenario"); sc.value="fresh"; sc.dispatchEvent(new Event("change",{bubbles:true})); setPage("quote"); setPTab(4); q("#q")?.focus();
+    const sc=q("#scenario"); sc.value="fresh"; sc.dispatchEvent(new Event("change",{bubbles:true}));
+    /* what was picked lands on the new quote, saved (the build would save specifier, description and status right after create) */
+    if(TF){ const md=v=>v?v.slice(5,7)+"/"+v.slice(8,10)+"/"+v.slice(0,4):"";
+      Object.assign(TF,{cust:c.id+" - "+c.name,payer:c.id+" - "+c.name,wh:c.wh,spec:sp.name+" · "+sp.firm,aspec:sp.name+" · "+sp.firm,desc,proj:desc,status:stat,osub:NC.sub,rdd:md(NC.rdd)||TF.rdd,conv:md(NC.conv)||TF.conv});
+      TF_BASE={...TF}; renderFacts(); }
+    setPage("quote"); setPTab(4); q("#q")?.focus();
     barToast("Quote 6000024967 created",`${c.name} · ${type}. Add a room, then products. Details marks what's needed before you send.`); },1400); }); // M3 confirms over a websocket a moment after Create
 document.addEventListener("click",ev=>{ if(ev.target.closest("#propNew")){ ev.preventDefault(); if(!P.on){ P.on=true; const w=q("#propOn"); if(w) w.checked=true; try{ localStorage.setItem("qom-v5-proposal","on"); }catch(e){} apply(); } openCreate(); return; } if(P.on&&ev.target.closest("#qlNew")){ ev.preventDefault(); ev.stopPropagation(); openCreate(); } },true);
 const oSetPage=setPage; setPage=function(p){ leaveCreate(); return oSetPage.apply(this,arguments); };
@@ -5565,7 +5635,7 @@ const STALE_OK=p=>!["Lost","Duplicate","Crossover Order"].includes(p); /* a pass
    project) is who SCs search and sort by; the sold-to customer is secondary and is usually the payer too. A project keeps one
    specifier across quotes, whoever is bidding, so the mock ties the specifier to the project. Last edited: SCs want what they
    touched last on top, as Q2O did. QOM can't read when a quote was last saved yet (QOM-3571), so this needs that first. Mock only */
-const SPECS=[["Whitfield Design Studio","Dana Whitfield"],["Pfeiffer Trode Interiors","Ana Pfeiffer"],["Hollis & Vane Architects","Marcus Hollis"],["Juniper House Design","Priya Raman"],
+const SPECS=[["Whitfield Design Studio","Dana Whitfield"],["Larkspur Interiors","Ana Lark"],["Hollis & Vane Architects","Marcus Hollis"],["Juniper House Design","Priya Raman"],
   ["North Fork Interiors","Elena Brandt"],["Studio Calder","Jonah Calder"],["Ashby Lane Design","Ruth Ashby"],["Meridian Architecture","Theo Mendes"],["Bellwood Interiors","Claire Bellwood"],
   ["Okafor Mills Studio","Ada Okafor"],["Greystone Design Group","Victor Hale"],["Linden & Rowe","Sasha Rowe"]];
 (function seedSpec(){ let s=41; const rnd=n=>{ s=(s*9301+49297)%233280; return Math.floor(s/233280*n); };
