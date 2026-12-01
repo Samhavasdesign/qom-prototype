@@ -6427,6 +6427,13 @@ function navLabels(){ const t=X.on?NAME:"Quotes";
   document.querySelectorAll('.rail a.rlink[data-nav="quotes"], #tnBar .tnlinks a[data-nav="quotes"]').forEach(a=>setText(a,t));
   [...document.querySelectorAll(".rail a.rlink, #tnBar .tnlinks a")].filter(a=>["Orders","Projects"].includes(a.textContent.trim())).forEach(a=>{ a.hidden=X.on; }); /* both fold into Quotes & orders (Projects: Dec 1, Leslie Petty) */
   const h=q("#qlTitle"); if(h) h.textContent=t; setText(q("#qlCrumb")," "+t);
+  /* the breadcrumbs drop "Projects ›" with the redesign on (Sam, Dec 1: Projects is off the nav, folded into Quotes & orders);
+     they show with the side nav and on phones. Off restores today's "Projects › Quotes" */
+  const qc=q("#qlCrumb"), pc=q("#qCrumb");
+  [qc,pc].forEach(c=>{ if(c&&!c.dataset.orig) c.dataset.orig=c.innerHTML; });
+  if(X.on){ const ic=(qc?.querySelector("svg")?.outerHTML)||"";
+    if(qc) qc.innerHTML=ic+NAME; if(pc) pc.innerHTML=ic+`<a href="#" class="crumblink" data-nav="quotes">${NAME}</a> <span>›</span> # 6000024967`; }
+  else [qc,pc].forEach(c=>{ if(c&&c.dataset.orig) c.innerHTML=c.dataset.orig; });
   if(document.body.classList.contains("page-quotes")) document.title=t+" · QOM"; }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",navLabels); else setTimeout(navLabels,0);
 function apply(){ document.body.classList.toggle("qlx-on",X.on); if(!X.on&&!qv.hidden) qvClose(); if(X.on) render(); navLabels(); }
