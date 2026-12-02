@@ -22,7 +22,7 @@
   /* Status: red blocks or destroys, amber is a risk, green is done, blue informs */
   --destructive: var(--block);         /* #c62828, 5.6:1 */
   --warning: var(--block);             /* the same red: one red, two roles */
-  --caution: var(--amber);             /* #b45309, 5.0:1 */
+  --caution: var(--amber);             /* #a94e08: 5.6:1 on white, 4.8:1 on its 10% tint (Dec 2; was #b45309, 4.4:1 on the tint) */
   --success: var(--ok);                /* #047857, 5.5:1 */
   --info: var(--prog);                 /* #1d4ed8, 6.7:1 */
 

@@ -10,7 +10,7 @@ A clickable, wireframe-level prototype of the Product Selection step in QOM (Wat
 - `qom-product-search-prototype-v2.html`: the base prototype. One file, vanilla JS and CSS, no build step, no dependencies except Google Fonts (Libre Caslon Text, Figtree). v4 and v5 are built from it. `qom-product-search-prototype.html` is v1, kept for reference.
 - v3 (the step-track footer: 1 Save, 2 Freight, 3 Send) was deleted on Nov 25 (Sam); the one-row footer in v2 won. It's in git history (last commit a68f74f, Nov 16), and "What changed in v3" below is kept as a record. Where this file says "v2 and v3", only v2 now applies.
 - `qom-product-search-prototype-v4.html` (Nov 20): a copy of v2 with the Spartan theme v1 values (`~/waterworks/sp-fe/audit/theme.css` and `design.md`), to see the theme on a real screen. It's built from v2 by a script; nothing else differs. The changes:
-  - Colours: ink #121212; secondary text #666; borders #e5e5e5; field edges #8a8a8a; fills #f3f3f3. Status: caution #b45309, success #047857, info #1d4ed8, and the red stays #c62828.
+  - Colours: ink #121212; secondary text #666; borders #e5e5e5; field edges #8a8a8a; fills #f3f3f3. Status: caution #a94e08 (Dec 2; it was #b45309, which is 4.4:1 on its 10% tint, under AA; Imogen found it in Storybook), success #047857, info #1d4ed8, and the red stays #c62828.
   - Corners: `--radius` 4px, with the steps sm 2.4px (controls), md 3.2px (menus, toasts) and lg 4px (dialogs).
   - Focus: a 3px ring at 50%.
   - Type: body 14/20 and `font-synthesis: none`. Weight 600 becomes 500, since Gotham Narrow has no 600; 700 stays as the Gotham heading stand-in. Fonts are still Figtree and Libre Caslon, loaded at 400/500/700 and 400 only.

@@ -10,7 +10,7 @@ rep('<title>QOM product search prototype</title>','<title>QOM product search pro
 rep('family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&family=Figtree:wght@400;500;600','family=Libre+Caslon+Text:ital,wght@0,400;1,400&family=Figtree:wght@400;500;700')
 # root tokens -> theme v1 (sp-fe/audit/theme.css)
 for a,b in [
- ('--amber:#8a5200;--amber-bg:#fdf1d6;--surface:#f5f5f5;--surface-2:#ebebeb;','--amber:#b45309;--amber-bg:#f8eee6;--surface:#f3f3f3;--surface-2:#e5e5e5;'),
+ ('--amber:#8a5200;--amber-bg:#fdf1d6;--surface:#f5f5f5;--surface-2:#ebebeb;','--amber:#a94e08;--amber-bg:#f6ede6;--surface:#f3f3f3;--surface-2:#e5e5e5;'),
  ('--ink:#111111;--ink-2:#4a4a4a;--ink-3:#6f6f6f;','--ink:#121212;--ink-2:#666666;--ink-3:#666666;'),
  ('--line:#dcdcdc;--line-2:#ebebeb;','--line:#e5e5e5;--line-2:#e5e5e5;'),
  ('--rail-2:#262626;','--rail-2:#2a2a2a;'),
