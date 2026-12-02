@@ -1481,9 +1481,11 @@ body{padding-bottom:var(--bar-h,0px)} /* the page and both sides end above it */
 .rpdlg .fc-head{padding:24px 32px 16px;border-bottom:1px solid var(--line)}
 .rp-body{padding:18px 32px 8px;overflow:auto;min-height:0}
 .rp-h{margin:0 0 10px;font-size:13px;color:var(--ink-2)} .rp-h b{margin-right:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
-.rp-multi,.rp-err{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:8px 12px;font-size:13px;background:var(--surface);color:var(--ink)}
-.rp-multi svg,.rp-err svg{flex:none;margin-top:2px}
+.rp-multi,.rp-err,.rp-chgm{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:8px 12px;font-size:13px;background:var(--surface);color:var(--ink)}
+.rp-multi svg,.rp-err svg,.rp-chgm svg{flex:none;margin-top:2px}
 .rp-err{background:var(--block-bg);color:var(--block)}
+.rp-chgm{background:var(--amber-bg);color:var(--amber)} .rp-t tr td.rp-chg,.rp-t tr.on td.rp-chg{background:var(--amber-bg);color:var(--amber);font-weight:500} /* beats the selected row's fill */
+.rp-t tr.off td{color:var(--ink-3)} .rp-t tr.off .rp-st{opacity:.6} .rp-why{display:block;margin-top:2px;font-size:12px;color:var(--ink-3)}
 .rp-tw{overflow-x:auto}
 .rp-t{width:100%;border-collapse:collapse;font-size:14px}
 .rp-t th{padding:8px 10px;text-align:left;font-size:12px;font-weight:500;color:var(--ink-2);border-bottom:1px solid var(--line);white-space:nowrap}
@@ -2196,46 +2198,63 @@ const crOnQuote=sku=>quoteLines().reduce((n,{l})=>n+(crBase(l.sku)===sku?l.qty:0
 const crAtp=(sku,withPick=true)=>{ const p=CAT.find(x=>x.sku===sku), d=CR.dlg, now=d?.atpNow?.[sku];
   if(now==null&&(p.atp==="nolimit"||p.atp==="noanswer")) return p.atp; if(now==null&&p.atp==="norow") return 0;
   return Math.max(0,(now??p.stock)-crOnQuote(sku)-(withPick&&d&&d.pick.includes(sku)?d.short:0)); };
-const crAtpCell=sku=>{ const a=crAtp(sku), on=crOnQuote(sku), pk=CR.dlg.pick.includes(sku);
-  const counts=[on?`${on} already on this quote`:"",pk?`the ${CR.dlg.short} picked here`:""].filter(Boolean).join(" and ");
-  const tip=a==="nolimit"?"No limit: M3 doesn't limit stock for this item, so any quantity can be promised."
-    :a==="noanswer"?"No answer: M3's stock read failed or came back late. You can still add it; the line reads stock again."
-    :CAT.find(x=>x.sku===sku).atp==="norow"&&CR.dlg.atpNow[sku]==null?`0: M3 has no stock row for this item in ${LINE_WH}.`
+// Short labels and tooltips as in Kelley's dialog (sp-fe QOM-3371, Dec 2): "No limit", "Couldn't check" (the read failed or came back late;
+// not "No answer", which the grid uses for M3 having nothing on the item), and 0 with the grid's ATP tooltip when M3 has no stock row.
+// A figure keeps the prototype's tooltip: whether the dialog's ATP counts units on the quote and picked here is open with Kelley.
+const CR_TIP={nolimit:"M3 sets no quantity limit for this item, so its availability is a delivery date rather than a stock figure; the quote line shows that date once it's added.",
+  noanswer:"QOM couldn't get this item's stock from M3 just now; you can still add it, and its stock is checked again when you do.",
+  norow:"The quantity M3 can promise today. Available to promise (ATP) is the quantity M3 will commit to a new order."};
+const crAtpCell=sku=>{ const d=CR.dlg, a=crAtp(sku), on=crOnQuote(sku), pk=d.pick.includes(sku);
+  const counts=[on?`${on} already on this quote`:"",pk?`the ${d.short} picked here`:""].filter(Boolean).join(" and ");
+  const tip=a==="nolimit"?CR_TIP.nolimit:a==="noanswer"?CR_TIP.noanswer
+    :CAT.find(x=>x.sku===sku).atp==="norow"&&d.atpNow[sku]==null?CR_TIP.norow
     :`Available to Promise in ${LINE_WH}: ${a}, the same figure the line shows${counts?`. It counts ${counts}`:""}.`;
-  return `<td class="rp-num" title="${esc(tip)}">${a==="nolimit"?"No limit":a==="noanswer"?"No answer":a}<span class="sr"> (${esc(tip)})</span></td>`; };
+  return `<td class="rp-num${d.chg[sku]?" rp-chg":""}" title="${esc(tip)}">${a==="nolimit"?"No limit":a==="noanswer"?"Couldn't check":a}<span class="sr"> (${esc(tip)})</span></td>`; };
 const crStatus=v=>`<span class="rp-st s${v}">${v}</span>`;
 function crOpen(key,from){ if(freightLock("add")) return; const [room,sku]=key.split("|"), r=S.quote.rooms.find(x=>x.name===room), l=r?.lines.find(x=>x.sku===sku); if(!l) return;
   const p=CAT.find(x=>x.sku===sku), short=crShort(r,l)||l.qty;
-  // QOM-2561 req. 2: one option is pre-ticked; with several, the only status 20 one is pre-selected and listed first; otherwise none
-  const o=crOpts(p), s20=o.filter(s=>CAT.find(x=>x.sku===s).st===20), pre=o.length===1?o[0]:s20.length===1?s20[0]:null;
-  CR.dlg={room,sku,short,pick:pre?[pre]:[],order:pre?[pre,...o.filter(s=>s!==pre)]:o,price:{},atpNow:{},err:null,busy:false,changed:false,multi:crMulti(p),from:from||"add"};
+  // QOM-2561 req. 2, as Kelley built it: a single option is pre-ticked; with several, the only status 20 one is pre-selected; status 20 options
+  // are listed first. Modes: "single" (one option, a checkbox), "choose" (radios, choose one), "several" (checkboxes, may need more than one)
+  const o=crOpts(p), s20=o.filter(s=>CAT.find(x=>x.sku===s).st===20), pre=o.length===1?o[0]:s20.length===1?s20[0]:null, multi=crMulti(p);
+  CR.dlg={room,sku,short,demand:l.qty,pick:pre?[pre]:[],order:[...s20,...o.filter(s=>!s20.includes(s))],price:{},atpNow:{},chg:{},blocked:{},banner:null,busy:false,changed:false,
+    multi,mode:o.length===1?"single":multi?"several":"choose",from:from||"add"};
   S.lmenu=null; S.confirm={kind:"rp"}; dlgReturn=document.activeElement===document.body?null:document.activeElement; $("#rmDialog").hidden=false; crRender(); $("#rmDialog input")?.focus();
   crOpts(p).forEach(s=>{ const o=CAT.find(x=>x.sku===s); setTimeout(()=>{ if(CR.dlg&&CR.dlg.sku===sku){ CR.dlg.price[s]=o.slowPrice?"none":"ok"; crRender(); } },o.slowPrice?2500:400+Math.random()*700); }); } // mock: "not priced within 10 seconds" arrives after 2.5 s here
 function crRender(){ const d=CR.dlg; if(!d) return; const box=$("#rmDialog"), fk=box.contains(document.activeElement)?document.activeElement.dataset.rpk||document.activeElement.id:null;
-  const p=CAT.find(x=>x.sku===d.sku), o=d.order||crOpts(p)||[], ty=d.multi?"checkbox":"radio";
-  const rows=o.map(s=>{ const x=CAT.find(y=>y.sku===s), on=d.pick.includes(s), pr=d.price[s];
-    return `<tr class="${on?"on":""}"><td class="rp-pick"><input type="${ty}" name="rpPick" id="rp_${esc(s)}" data-rpk="${esc(s)}"${on?" checked":""} aria-label="${esc(s)}, ${esc(x.name)}"></td><td><label for="rp_${esc(s)}"><b>${esc(s)}</b><small>${esc(x.name)}</small></label></td><td class="rp-num">${x.st}</td><td>${crStatus(crWhst(x))}</td>${crAtpCell(s)}<td class="rp-num">${d.short}</td><td class="rp-num">${pr==="ok"?"$"+x.price.toFixed(2):pr==="none"?`<span class="rp-np" title="Not priced within 10 seconds. You can still add it; the line gets its price from M3.">No price</span>`:'<span class="rp-spin" role="img" aria-label="Pricing"></span>'}</td></tr>`; }).join("");
+  const p=CAT.find(x=>x.sku===d.sku), o=d.order||crOpts(p)||[], ty=d.mode==="choose"?"radio":"checkbox";
+  const supply=d.demand-crShortNow(d), why=d.demand>1?`${d.demand} items in this room need this plumbing and ${supply} ${supply===1?"is":"are"} on the quote.`:"This item needs plumbing behind the wall to install.";
+  const hint=d.mode==="single"?"Needed to install this item":d.mode==="several"?"Choose one or more":"Choose one";
+  const rows=o.map(s=>{ const x=CAT.find(y=>y.sku===s), on=d.pick.includes(s), pr=d.price[s], off=d.blocked[s];
+    return `<tr class="${on?"on":""}${off?" off":""}"><td class="rp-pick"><input type="${ty}" name="rpPick" id="rp_${esc(s)}" data-rpk="${esc(s)}"${on?" checked":""}${off?" disabled":""} aria-label="${esc(s)}, ${esc(x.name)}"></td><td><label for="rp_${esc(s)}"><b>${esc(s)}</b><small>${esc(x.name)}</small></label>${off?`<span class="rp-why">${esc(off)}</span>`:""}</td><td class="rp-num">${x.st}</td><td>${crStatus(crWhst(x))}</td>${crAtpCell(s)}<td class="rp-num">${d.short}</td><td class="rp-num">${pr==="ok"?"$"+x.price.toFixed(2):pr==="none"?`<span class="rp-np">Price unavailable</span>`:'<span class="rp-spin" role="img" aria-label="Pricing"></span>'}</td></tr>`; }).join("");
   box.innerHTML=`<div class="dlg rpdlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="rpSub">
-  <div class="fc-head has-sub"><span class="fc-ic" aria-hidden="true">${crIcon(26)}</span><div><h2 id="dlgTitle" tabindex="-1">Required plumbing for ${esc(p.sku)}</h2><p class="fc-sub" id="rpSub">${esc(p.name)} · ${esc(d.room)}. This item needs plumbing behind the wall to install.</p></div><button type="button" class="fc-x" id="rpX" aria-label="Close, add nothing">${FC_X}</button></div>
-  <div class="rp-body"><p class="rp-h"><b>Required plumbing</b> <span>${d.multi?"Choose one or more":"Choose one"}</span></p>
+  <div class="fc-head has-sub"><span class="fc-ic" aria-hidden="true">${crIcon(26)}</span><div><h2 id="dlgTitle" tabindex="-1">Required plumbing for ${esc(p.sku)}</h2><p class="fc-sub" id="rpSub">${esc(p.name)} · ${esc(d.room)}. ${why}</p></div><button type="button" class="fc-x" id="rpX" aria-label="Close, add nothing">${FC_X}</button></div>
+  <div class="rp-body"><p class="rp-h"><b>Required plumbing</b> <span>${hint}</span></p>
   ${d.multi?`<p class="rp-multi">${INFO_ICON}<span>This item may need more than one of these. Check the item's specs.</span></p>`:""}
+  ${d.banner?`<p class="rp-err" role="alert">${RI.bad}<span>${esc(d.banner)}</span></p>`:""}
+  ${d.changed===true&&Object.keys(d.chg).length?`<p class="rp-chgm" role="status">${RI.bad}<span>Stock changed since you opened this. Check and add again.</span></p>`:""}
   <div class="rp-tw"><table class="rp-t"><thead><tr><th><span class="sr">Pick</span></th><th>Item</th><th class="rp-num">Item status</th><th>Whse status</th><th class="rp-num">ATP</th><th class="rp-num">Qty</th><th class="rp-num">Price</th></tr></thead><tbody>${rows}</tbody></table></div>
-  ${d.err?`<p class="rp-err" role="alert">${RI.bad}<span>${d.err}</span></p>`:""}</div>
+</div>
   <div class="dlgbtns rp-foot"><button type="button" class="dbtn cancel" id="rpSkip">Skip</button><button type="button" class="dbtn yes" id="rpAdd"${d.pick.length&&!d.busy?"":" disabled"}${d.busy?' aria-busy="true"':""}>${d.busy?"Checking stock…":"Add to quote"}</button></div></div>`;
   if(fk) (box.querySelector(`[data-rpk="${CSS.escape(fk)}"]`)||box.querySelector("#"+CSS.escape(fk)))?.focus(); }
 function crClose(said){ const d=CR.dlg; if(!d) return; const key=d.room+"|"+d.sku; CR.dlg=null; closeRemoveDialog(false); renderQuote();
   if(said) crSay(said); (document.querySelector(`.line [data-cropen="${CSS.escape(key)}"]`)||(dlgReturn&&document.body.contains(dlgReturn)?dlgReturn:null)||document.querySelector(`[data-more="${CSS.escape(key)}"]`))?.focus(); }
 function crSkip(){ const d=CR.dlg; if(!d) return; crClose(`Required plumbing not added for ${d.sku}. It's marked on the line and listed under To check.`); }
-// Add reads stock again. A change refreshes the prompt and keeps it open; Add stops only when the line would fail Send
-// (warehouse status 80 or 90, or status 50 short of allocatable stock). Low ATP on status 20 never blocks.
-function crAddPicked(){ const d=CR.dlg; if(!d||!d.pick.length||d.busy) return; if(freightLock("add")) return; d.busy=true; d.err=null; crRender();
+// Add reads stock again, as Kelley's dialog does, and says everything inside the dialog, never in a toast. A changed figure turns its cell
+// amber with "Stock changed since you opened this. Check and add again."; an option that would fail Send (warehouse status 80 or 90, or
+// status 50 short of stock) is greyed with its reason and unticked, and if that leaves nothing ticked the one remaining status 20 option is
+// ticked. A failed read or add shows "Couldn't add <SKU>. Nothing was added. Try again." Low ATP on status 20 never blocks.
+const crShortNow=d=>{ const r=S.quote.rooms.find(x=>x.name===d.room), l=r?.lines.find(x=>x.sku===d.sku); return r&&l?crShort(r,l):d.short; };
+function crAddPicked(){ const d=CR.dlg; if(!d||!d.pick.length||d.busy) return; if(freightLock("add")) return; d.busy=true; d.banner=null; d.chg={}; crRender();
   setTimeout(()=>{ if(CR.dlg!==d) return; d.busy=false;
-    if(CR.sim==="fail"){ crRender(); barToast("Plumbing wasn't added","QOM didn't answer. Nothing was added. Try again, or Skip.",true); $("#rpAdd")?.focus(); return; }
-    if(CR.sim==="change"&&!d.changed){ d.changed=true; const s=d.pick[0], x=CAT.find(y=>y.sku===s); d.atpNow[s]=Math.min(4,typeof x.stock==="number"?x.stock:4)+crOnQuote(s);
-      crRender(); barToast("Stock changed since this opened",`${s}: ATP is now ${crAtp(s)}. Check the options, then add again.`,true); $("#rpAdd")?.focus(); return; }
-    const stop=d.pick.map(s=>CAT.find(y=>y.sku===s)).find(x=>[80,90].includes(crWhst(x))||((x.st===50||crWhst(x)===50)&&typeof crAtp(x.sku,false)==="number"&&crAtp(x.sku,false)<d.short));
-    if(stop){ d.err=[80,90].includes(crWhst(stop))?`${esc(stop.sku)} can't be added: its warehouse status is ${crWhst(stop)} in ${LINE_WH}, so the quote couldn't be sent. Pick another option or Skip.`
-      :`${esc(stop.sku)} can't be added: it's status 50, so it needs ${d.short} in stock to allocate, and ATP is ${crAtp(stop.sku,false)}. Pick another option or Skip.`; crRender(); $("#rpAdd")?.focus(); return; }
+    if(CR.sim==="fail"){ d.banner=`Couldn't add ${d.pick.join(", ")}. Nothing was added. Try again.`; crRender(); $("#rpAdd")?.focus(); return; }
+    if(CR.sim==="change"&&!d.changed){ d.changed=true; const s=d.pick[0], x=CAT.find(y=>y.sku===s); d.atpNow[s]=Math.min(4,typeof x.stock==="number"?x.stock:4)+crOnQuote(s); d.chg[s]=true;
+      crRender(); $("#rpAdd")?.focus(); return; }
+    const blk={}; d.pick.forEach(s=>{ const x=CAT.find(y=>y.sku===s);
+      if([80,90].includes(crWhst(x))) blk[s]=`No longer stocked at ${LINE_WH}`;
+      else if((x.st===50||crWhst(x)===50)&&typeof crAtp(s,false)==="number"&&crAtp(s,false)<d.short) blk[s]=`Not enough stock at ${LINE_WH} for this quote`; });
+    if(Object.keys(blk).length){ Object.assign(d.blocked,blk); d.pick=d.pick.filter(s=>!blk[s]);
+      if(!d.pick.length){ const left=d.order.filter(s=>CAT.find(x=>x.sku===s).st===20&&!d.blocked[s]); if(left.length===1) d.pick=[left[0]]; }
+      crRender(); $("#rpAdd:not(:disabled)")?.focus(); return; }
     crPlace(d); },700); }
 // new valves go directly under the trim (after any valves already attached to it). From the marker, an attached valve of the same item gets
 // the shortfall added to its quantity instead of a second line. The valve's quantity is whatever is set here; it never follows the trim's later.
@@ -2246,7 +2265,7 @@ function crPlace(d){ const r=S.quote.rooms.find(x=>x.name===d.room), t=r?.lines.
     r.lines.splice(at,0,{sku,qty:d.short,unit:S.view==="commercial"?listOf(cp):cp.price}); names.push(s); });
   S.dirty=true; renderRoomMenu(); crClose(`Added ${names.join(" and ")} under ${d.sku}.`); showToast(`✓ Added ${names.join(" and ")} under ${d.sku}`,"ok"); }
 document.addEventListener("change",e=>{ const t=e.target; if(!CR.dlg||!t.dataset?.rpk||!t.closest("#rmDialog")) return; const d=CR.dlg, s=t.dataset.rpk;
-  d.pick=d.multi?(t.checked?[...d.pick,s]:d.pick.filter(x=>x!==s)):[s]; d.err=null; crRender(); });
+  if(d.blocked[s]) return; d.pick=d.mode==="several"?(t.checked?[...d.pick,s]:d.pick.filter(x=>x!==s)):d.mode==="single"?(t.checked?[s]:[]):[s]; crRender(); });
 // QOM-2561 scenario: Primary Shower shows each state. HGPB10-NWH with GUPB01 attached ("for:"); HNTVC-N (2) with HNTRV-34 (1) right under it,
 // loaded with a quantity that doesn't match, so it's loose ("Provides…") and the trim is short by 1; HNTDV-N with nothing ("not added", may need
 // more than one); a loose GUPB81-UF the room doesn't need ("Not needed…"); and a loose HNWRV-L no trim on the quote lists (no label).
