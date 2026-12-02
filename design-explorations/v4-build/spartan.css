@@ -50,7 +50,7 @@ html.sp .addpill .add{border-radius:0}
 
 /* Checkbox and radio: size-4, border-input, rounded 4px, black when checked (not the demo bar's own) */
 html.sp :is(input[type=checkbox]:not([role=switch]),input[type=radio]):not(.proto *,.devpanel *){appearance:none;-webkit-appearance:none;flex:none;display:inline-grid;place-content:center;width:16px;height:16px;margin:0;border:1px solid var(--control-line);border-radius:4px;background:var(--bg) no-repeat center/12px;box-shadow:var(--sp-xs);cursor:pointer;vertical-align:middle}
-html.sp input[type=radio]:not(.proto *,.devpanel *){border-radius:50%}
+html.sp input[type=radio]:not([role=switch]):not(.proto *,.devpanel *){border-radius:50%} /* :not([role=switch]) matches the shared rule above, which otherwise wins and squares the radios */
 html.sp input[type=checkbox]:not([role=switch],.proto *,.devpanel *):checked{background-color:var(--ink);border-color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")}
 html.sp input[type=checkbox]:not([role=switch],.proto *,.devpanel *):indeterminate{background-color:var(--ink);border-color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='white' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E")}
 html.sp input[type=radio]:not(.proto *,.devpanel *):checked{border-color:var(--ink);background-image:radial-gradient(circle,var(--ink) 0 4px,transparent 4.5px);background-size:auto}
@@ -97,7 +97,7 @@ html.sp .dlg .fc-head h2{font-size:18px}
 
 /* Badge: h-5, rounded-full, px-2, text-xs font-medium; status variants at 10% */
 html.sp .tag{height:20px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;line-height:1}
-html.sp .tag.ntag{border-color:var(--line);color:var(--ink)}
+html.sp .tag.ntag{border-color:transparent;color:var(--ink)}
 html.sp .fcount,html.sp .fnsel,html.sp .pb-badge{font-weight:500}
 
 /* Alert: rounded-lg, status border at 30% (QOM's compact size is kept; Spartan's own is px-4 py-3 text-sm) */
@@ -134,4 +134,4 @@ html.sp .empty-quote.none .btn:focus-visible{box-shadow:0 0 0 3px rgb(255 255 25
 html.sp .pb-act:is(:disabled,[aria-disabled="true"]){opacity:1;color:rgb(18 18 18 / .5);border-color:rgb(229 229 229 / .6);box-shadow:none}
 html.sp .tag{display:inline-block;line-height:18px;border:1px solid transparent}
 html.sp table.res .stk{display:table} /* v2: the stock tag on its own line */
-html.sp .tag.ntag{border-color:var(--line)}
+html.sp .tag.ntag{border-color:transparent}

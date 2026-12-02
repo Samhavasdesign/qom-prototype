@@ -315,7 +315,7 @@ table.res .name .pn{font-size:14px;line-height:1.3} /* product names in results 
 .tag.note{background:var(--note-bg);color:var(--note)}
 /* neutral tags under a result's product name: grey text, light outline (orange is kept for warnings) */
 .ntags{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
-.tag.ntag{margin-top:0;background:transparent;border:1px solid var(--line);color:var(--ink-3);padding:1px 6px}
+.tag.ntag svg{margin:-2px 4px -2px -2px;vertical-align:-2px} .tag.ntag{margin-top:0;background:var(--surface);border:1px solid transparent;color:var(--ink-2);padding:1px 6px} /* fact badge: Spartan secondary, a soft grey fill with no edge, beside the stock tag's green fill; outline only on a grey or tinted surface (Design Audit, Dec 2) */
 .reason{display:block;color:var(--warn);font-size:13px;margin-top:4px}
 .addcell{display:flex;flex-direction:column;align-items:flex-start;gap:5px}
 .addpill{display:inline-flex;align-items:stretch;height:30px;border:1px solid var(--ink-3);border-radius:999px;background:var(--bg);overflow:hidden}
@@ -423,6 +423,7 @@ table.res .name .pn{font-size:14px;line-height:1.3} /* product names in results 
 .rb.risk{background:var(--amber-bg);color:var(--amber);border-color:#ecd9a4}
 .rb.unk{background:var(--surface);color:var(--ink-2);border-color:var(--line)}
 .rb b{font-weight:600}
+.rb .rb-link{display:inline-flex;align-items:center;min-height:24px;margin:-4px 0;padding:0 2px;border:0;background:none;color:inherit;font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:2px;cursor:pointer} /* an action inside an alert keeps the alert's colour */
 /* quote line alerts are smaller and tighter (Sam, Nov 16): 11px text, 12px icon, less padding */
 .line .rb{font-size:11px;line-height:1.4;padding:4px 8px;gap:6px}
 .line .rb svg{width:12px;height:12px;margin-top:1px}
@@ -1465,22 +1466,38 @@ body{padding-bottom:var(--bar-h,0px)} /* the page and both sides end above it */
 #linesEnd{height:1px;margin-top:-1px} /* marks the end of the quote lines (auto-open variant B) */
 /* narrow Selected Products side: the buttons start on the left when they wrap under the totals */
 .proto .pbtn{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:4px 8px;font-size:13px}
-/* Concept QOM-2561: required parts on add. Only drawn while the demo toggle is on. */
-.rpp{background:var(--surface);border:1px solid var(--panel-line);border-top:0;padding:8px 12px 10px 40px;font-size:14px}
-.rpp-lbl{margin:0 0 2px;font-size:11px;color:var(--ink-3);letter-spacing:.04em}
-.rpp h4{margin:8px 0 2px;font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--ink-2)}
-.rpp-row{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;min-height:48px}
-.rpp-nm{flex:1 1 180px;min-width:0}
-.rpp-size{display:inline-flex;border:1px solid var(--control-line)}
-.rpp-size button{min-width:52px;min-height:44px;padding:0 10px;border:0;background:var(--bg);color:var(--ink);font:inherit;font-size:13px}
-.rpp-size button+button{border-left:1px solid var(--control-line)}
-.rpp-size button[aria-pressed="true"]{background:var(--ink);color:var(--bg);font-weight:600}
-.rpp-add{min-height:44px;min-width:64px;padding:0 14px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase}
-.rpp-add:disabled{border-color:var(--line);color:var(--ink-3);cursor:not-allowed}
-.rpp-done{min-width:64px;font-size:13px;color:var(--ink-3);text-align:center}
-.rpp .tolink,.rpn .tolink{min-height:44px;padding:0 2px}
+/* Required plumbing (QOM-2561, rebuilt Dec 2). Only drawn while the demo toggle is on. */
+.rplbl{display:flex;align-items:center;gap:5px;margin-top:2px;font-size:12px;color:var(--ink-2)}
+.rplbl svg{flex:none;color:var(--ink-3)}
+.rplbl.none{color:var(--ink-3)}
+.line.rpatt{box-shadow:inset 3px 0 0 var(--line)} /* attached plumbing: a rule down its left edge, and no handle or move arrows */
 .rpn{display:flex;align-items:center;gap:6px;background:var(--bg);border:1px solid var(--panel-line);border-top:0;padding:0 12px 0 40px;font-size:13px;color:var(--ink-2)}
+.rpn .tolink{min-height:44px;padding:0 2px}
 .rpn svg,.spi.warn .spi-ic{color:var(--ink-2)}
+.dlg.rpdlg{width:min(860px,100%);max-height:calc(100vh - 40px);padding:0;text-align:left;display:flex;flex-direction:column}
+.rpdlg .fc-head{padding:24px 32px 16px;border-bottom:1px solid var(--line)}
+.rp-body{padding:18px 32px 8px;overflow:auto;min-height:0}
+.rp-h{margin:0 0 10px;font-size:13px;color:var(--ink-2)} .rp-h b{margin-right:8px;font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.rp-multi,.rp-err{display:flex;gap:8px;align-items:flex-start;margin:0 0 12px;padding:8px 12px;font-size:13px;background:var(--surface);color:var(--ink)}
+.rp-multi svg,.rp-err svg{flex:none;margin-top:2px}
+.rp-err{background:var(--block-bg);color:var(--block)}
+.rp-tw{overflow-x:auto}
+.rp-t{width:100%;border-collapse:collapse;font-size:14px}
+.rp-t th{padding:8px 10px;text-align:left;font-size:12px;font-weight:600;color:var(--ink-2);border-bottom:1px solid var(--line);white-space:nowrap}
+.rp-t td{padding:10px;border-bottom:1px solid var(--line);vertical-align:middle}
+.rp-t tr.on td{background:var(--surface)}
+.rp-t label{display:block;cursor:pointer} .rp-t label b{font-weight:600} .rp-t label small{display:block;color:var(--ink-3);font-size:12px}
+.rp-t .rp-num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.rp-t .rp-pick{width:44px;text-align:center} .rp-t .rp-pick input{width:18px;height:18px;margin:0;accent-color:var(--ink)}
+.rp-st{display:inline-block;min-width:32px;padding:1px 8px;border-radius:999px;text-align:center;font-size:12px;background:var(--surface)}
+.rp-st.s20{background:#e8f2ec;color:var(--done)} .rp-st.s50{background:var(--amber-bg);color:var(--amber)} .rp-st.s80,.rp-st.s90{background:var(--block-bg);color:var(--block)}
+.rp-np{color:var(--ink-3);text-decoration:underline dotted;text-underline-offset:3px;cursor:help}
+.rp-spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--ink-2);border-radius:50%;animation:rpspin .8s linear infinite}
+@keyframes rpspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){ .rp-spin{animation:none} }
+.rp-foot{justify-content:flex-end;padding:16px 32px 24px}
+.rpdel{margin:-12px 0 24px;text-align:center}
+@media (width < 640px){ /* sm */ .rpdlg .fc-head,.rp-body,.rp-foot{padding-left:16px;padding-right:16px} }
 .pb-chk{min-height:44px;margin:-12px 0;display:inline-flex;align-items:center;gap:6px;padding:0;border:0;background:none;color:var(--ink-2);font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 /* ---------- the other quote tabs (same as v3) (Essential Quote Info, Header Information, Shipping Information, Associations), mocked from QOM staging.
    A two-column form on the left, the Preview drawer on the right. No Save or Discard here: the footer bar is the only Save. ---------- */
@@ -1548,6 +1565,7 @@ window.NAV=(function(){ var d=document.documentElement, cs=getComputedStyle(d), 
     <select id="scenario">
       <option value="normal">Normal</option>
       <option value="qom2926">QOM-2926 · ATP, delivery date and sourcing warehouse</option>
+      <option value="plumb">QOM-2561 · Required plumbing</option>
       <option value="fresh" selected>Fresh quote, no lines</option>
       <option value="finish">Change finish · demo quote (5 rooms, one per state)</option>
       <option value="finishcom">Change finish · commercial demo quote (2 rooms, custom margins)</option>
@@ -1580,7 +1598,8 @@ window.NAV=(function(){ var d=document.documentElement, cs=getComputedStyle(d), 
   <label><input type="checkbox" id="showDisc" checked> Show discontinued and in-development</label>
   <label><input type="checkbox" id="showStock" checked autocomplete="off"> Stock in results</label>
   <label><input type="checkbox" id="showPrice" autocomplete="off"> Price in results (needs an M3 call per item)</label>
-  <label><input type="checkbox" id="conceptRP" autocomplete="off"> Concept: Required parts on add (QOM-2561)</label>
+  <label><input type="checkbox" id="conceptRP" autocomplete="off"> Required plumbing (QOM-2561)</label>
+  <label>Adding plumbing <select id="crSim" autocomplete="off"><option value="ok">Works</option><option value="change">Stock changes on Add</option><option value="fail">Add fails</option></select></label>
   <button type="button" class="protohide" id="protoHide" aria-controls="protoBar">Hide prototype controls</button>
 </div>
 <button type="button" class="protoshow" id="protoShow" aria-controls="protoBar">Show prototype controls</button>
@@ -1884,73 +1903,147 @@ CAT.push(
   {sku:"HNPTR-N",   name:"Henry P-Trap", sec:"1.25 inch, with wall flange", col:"Henry", series:"Classic", cat:"Fittings", fin:"Nickel", st:20, stock:12, price:395},
   {sku:"HNSUP-N",   name:"Henry Lavatory Supply Kit", sec:"Two 12 inch supplies with stops", col:"Henry", series:"Classic", cat:"Fittings", fin:"Nickel", st:20, stock:8, price:310},
   {sku:"ESTRAY-N",  name:"Easton Countertop Tray", sec:"Rectangular, 10 x 6 inch", col:"Easton", series:"Classic", cat:"Furnishings", fin:"Nickel", st:20, stock:6, price:240});
-// mock products for the requiredParts map below: a wall-mounted lavatory faucet, the rough valves and the parts often added with it.
-// Rough valves have no finish; "Unfinished" follows the existing HNCART mock. Prices are mock.
+// ---- Required plumbing (QOM-2561), mock data. Rebuilt Dec 2 from engineering's constraints (Kelley Sharp owns the feature; Confluence
+// "Required Plumbing: Discovery and Decisions" and qom-meta openspec/changes/qom-2561-required-plumbing/ are the source of truth).
+// Trims and the plumbing M3 lists for them. Item numbers follow engineering's example (HGPB10-NWH); prices and the other items are mock.
+// Rough valves have no finish; "Unfinished" follows the existing HNCART mock.
 CAT.push(
   {sku:"HNWLAV-N",   name:"Henry Wall Mounted Lavatory Faucet with Lever Handles", sec:"Wall-mount, lever handles", col:"Henry", series:"Classic", cat:"Fittings", fin:"Nickel", st:20, stock:5, price:1890},
   {sku:"HNWLAV-CP",  name:"Henry Wall Mounted Lavatory Faucet with Lever Handles", sec:"Wall-mount, lever handles", col:"Henry", series:"Classic", cat:"Fittings", fin:"Chrome", st:20, stock:7, price:1890},
   {sku:"HNWLAV-BUN", name:"Henry Wall Mounted Lavatory Faucet with Lever Handles", sec:"Wall-mount, lever handles", col:"Henry", series:"Classic", cat:"Fittings", fin:"Burnished Brass", st:20, stock:0, lead:"about 8 weeks", price:1890},
   {sku:"HNWLAV-MN",  name:"Henry Wall Mounted Lavatory Faucet with Lever Handles", sec:"Wall-mount, lever handles", col:"Henry", series:"Classic", cat:"Fittings", fin:"Matte Nickel", st:20, stock:3, price:1890},
+  {sku:"HGPB10-NWH", style:"HGPB10", name:"Highgate Pressure Balance Control Valve Trim with White Porcelain Lever Handle", sec:"Wall-mount trim, lever handle", col:"Highgate", series:"Classic", cat:"Fittings", fin:"Nickel", st:20, stock:241, price:820},
+  {sku:"HNTDV-N",    style:"HNTDV", name:"Henry Thermostatic Trim with Diverter", sec:"Wall-mount trim, two lever handles", col:"Henry", series:"Classic", cat:"Fittings", fin:"Nickel", st:20, stock:6, price:1960},
+  {sku:"GUPB01",     style:"GUPB01", name:'ViaWorks 1/2" Pressure Balance Valve', sec:"Rough-in valve body, 1/2 inch connections", col:"ViaWorks", series:"Classic", cat:"Fittings", fin:"Unfinished", st:20, whst:20, stock:656, price:340},
+  {sku:"GUPB81-UF",  style:"GUPB81", name:'ViaWorks 1/2" Pressure Balance Valve', sec:"Rough-in valve body, 1/2 inch connections", col:"ViaWorks", series:"Classic", cat:"Fittings", fin:"Unfinished", st:50, whst:50, stock:0, price:295},
+  {sku:"GUPB09",     style:"GUPB09", name:'ViaWorks 3/4" Pressure Balance Valve', sec:"Rough-in valve body, 3/4 inch connections", col:"ViaWorks", series:"Classic", cat:"Fittings", fin:"Unfinished", st:20, whst:80, stock:0, price:390}, // warehouse status 80 in USC: never offered
   {sku:"HNTRV-12",   style:"HNTRV", name:"Thermostatic Rough Valve 1/2 inch", sec:"Rough-in valve body, 1/2 inch connections", col:"Henry", series:"Classic", cat:"Fittings", fin:"Unfinished", st:20, stock:22, price:640},
-  {sku:"HNTRV-34",   style:"HNTRV", name:"Thermostatic Rough Valve 3/4 inch", sec:"Rough-in valve body, 3/4 inch connections", col:"Henry", series:"Classic", cat:"Fittings", fin:"Unfinished", st:20, stock:9, price:720},
-  {sku:"HNWRV-L",    style:"HNWRV-L", name:"Wall Mounted Lavatory Rough Valve for Lever Handles", sec:"Rough-in valve body", col:"Henry", series:"Classic", cat:"Fittings", fin:"Unfinished", st:20, stock:14, price:415},
-  {sku:"UNPT-N",     name:"Universal Lavatory P-Trap", sec:"1.25 inch, with wall flange", col:"Universal", series:"Classic", cat:"Fittings", fin:"Nickel", st:20, stock:18, price:365},
-  {sku:"UNSK-N",     name:"Universal Lavatory Supply Kit", sec:"Two 12 inch supplies with stops", col:"Universal", series:"Classic", cat:"Fittings", fin:"Nickel", st:20, stock:11, price:290});
-// MOCK DATA: parts a style needs (required) or is often sold with (often), keyed by style, so it applies to any finish.
-// Stand-in until the real mapping source is known (QOM-2561). Drives the "Needs rough-in" tag on result rows.
-// required: each entry is one part the SC must add; when it has more than one option, the SC must choose one (here, a size).
-const requiredParts={
-  HNTVC:{
-    required:[{name:"Thermostatic Rough Valve", choose:"size", options:[{sku:"HNTRV-12", size:'1/2"'},{sku:"HNTRV-34", size:'3/4"'}]}],
-    often:[]
-  },
-  HNWLAV:{
-    required:[{name:"Wall Mounted Lavatory Rough Valve for lever handles", options:[{sku:"HNWRV-L"}]}],
-    often:[{name:"Lavatory P-trap", sku:"UNPT-N"},{name:"Lavatory Supply Kit", sku:"UNSK-N"}]
-  }
-};
-// ---- CONCEPT (QOM-2561), mock data: offer required parts as soon as a line is added. Off unless the demo toggle (or #concept-required-parts) is on ----
-const CR={on:/(^#|&)concept-required-parts(&|$)/.test(location.hash), open:null /* "room|sku" of the line whose panel is open */, size:{} /* "room|sku|i" -> chosen option sku */};
+  {sku:"HNTRV-34",   style:"HNTRV", name:"Thermostatic Rough Valve 3/4 inch", sec:"Rough-in valve body, 3/4 inch connections", col:"Henry", series:"Classic", cat:"Fittings", fin:"Unfinished", st:20, stock:9, atp:"noanswer", price:720},
+  {sku:"HNDRV-12",   style:"HNDRV", name:"Diverter Rough Valve 1/2 inch", sec:"Rough-in diverter body, 1/2 inch connections", col:"Henry", series:"Classic", cat:"Fittings", fin:"Unfinished", st:20, stock:0, atp:"norow", price:455, slowPrice:true},
+  {sku:"HNWRV-L",    style:"HNWRV-L", name:"Wall Mounted Lavatory Rough Valve for Lever Handles", sec:"Rough-in valve body", col:"Henry", series:"Classic", cat:"Fittings", fin:"Unfinished", st:20, stock:14, atp:"nolimit", price:415});
+// MOCK of M3's type 7 item relation, keyed by style so it applies to any finish. It's a "pick any one" list: M3 can't say "one of each".
+// Options with warehouse status 10, 80 or 90 in the quote's warehouse are left out, as product search would leave them out (GUPB09 here).
+const PLUMB={ HNTVC:["HNTRV-12","HNTRV-34"], HNWLAV:["HNWRV-L"], HGPB10:["GUPB01","GUPB81-UF","GUPB09"], HNTDV:["HNTRV-12","HNDRV-12"] };
+const CR={on:/(^#|&)concept-required-parts(&|$)/.test(location.hash), dlg:null /* the open prompt */, sim:"ok" /* demo: ok | change | fail */};
 const crHash=on=>{ const h=location.hash.replace(/^#/,"").split("&").filter(x=>x&&x!=="concept-required-parts"); if(on) h.push("concept-required-parts"); try{ history.replaceState(null,"",location.pathname+location.search+(h.length?"#"+h.join("&"):"")); }catch(_){ /* a sandboxed preview can't change its address; the toggle still works */ } };
-const crMap=p=>CR.on&&requiredParts[p.style]?.required?.length?requiredParts[p.style]:null;
-const crPartsOf=m=>[...m.required.flatMap(x=>x.options.map(o=>o.sku)),...(m.often||[]).map(o=>o.sku)];
-// "for:" label: derived at run time from the map, never stored. The parent is the nearest line above in the same room that lists this part
-const crParentLine=(r,l)=>{ if(!CR.on) return null; const i=r.lines.indexOf(l);
-  for(let j=i-1;j>=0;j--){ const m=crMap(CAT.find(x=>x.sku===r.lines[j].sku)); if(m&&crPartsOf(m).includes(l.sku)) return r.lines[j]; } return null; };
-const crFor=(r,l)=>{ const pl=crParentLine(r,l); return pl?`<small class="rpfor">for: ${esc(CAT.find(x=>x.sku===pl.sku).name)}</small>`:""; };
-// required parts still short for one line, counted across the whole quote: a part placed under its parent counts for that parent first;
-// any other quantity (loose lines, or more than the parent needs) is shared out to parents in quote order
-const crMissing=(r,l)=>{ if(!CR.on) return []; const parents=[], pool={};
-  S.quote.rooms.forEach(x=>x.lines.forEach(y=>{ const m=crMap(CAT.find(z=>z.sku===y.sku)); if(m) parents.push({l:y,m,got:m.required.map(()=>0)}); }));
-  S.quote.rooms.forEach(x=>x.lines.forEach(y=>{ const pl=crParentLine(x,y), P=pl&&parents.find(z=>z.l===pl); let left=y.qty;
-    if(P) P.m.required.forEach((q,i)=>{ if(left>0&&q.options.some(o=>o.sku===y.sku)){ const t=Math.min(left,P.l.qty-P.got[i]); if(t>0){ P.got[i]+=t; left-=t; } } });
-    if(left>0) pool[y.sku]=(pool[y.sku]||0)+left; }));
-  parents.forEach(P=>P.m.required.forEach((q,i)=>q.options.forEach(o=>{ const t=Math.min(pool[o.sku]||0,P.l.qty-P.got[i]); if(t>0){ P.got[i]+=t; pool[o.sku]-=t; } })));
-  const me=parents.find(z=>z.l===l); return me?me.m.required.map((x,i)=>({...x,i})).filter(x=>me.got[x.i]<l.qty):[]; };
-// lines with required parts still missing whose panel isn't open: each is one "to check" warning (never a blocker)
-const crWarn=()=>CR.on?quoteLines().filter(({r,l})=>CR.open!==r.name+"|"+l.sku&&crMissing(r,l).length):[];
+const crBase=sku=>{ const p=CAT.find(x=>x.sku===sku); return p?.same||sku; }; // a second line of one item in a room is a twin ("GUPB01~2")
+const crWhst=p=>p.whst==null?20:p.whst;
+const crOffer=sku=>{ const p=CAT.find(x=>x.sku===sku); return p&&![10,80,90].includes(crWhst(p)); };
+// the plumbing a trim needs, as offered on this quote; null when it needs none (or M3 lists none we'd offer, as for about 37% of UK items)
+const crOpts=p=>{ if(!CR.on||!p) return null; const o=(PLUMB[p.style]||[]).filter(crOffer); return o.length?o:null; };
+const crAllOpts=p=>CR.on&&p?PLUMB[p.style]||[]:[];
+// "This item may need more than one of these": the options don't all share one name once sizes are taken out (about 627 items)
+const crNoSize=n=>n.replace(/\b\d+(\/\d+)?\s*("|inch\b|in\b)/gi,"").replace(/\s+/g," ").trim().toLowerCase();
+const crMulti=p=>{ const o=crOpts(p)||[]; return new Set(o.map(s=>crNoSize(CAT.find(x=>x.sku===s).name))).size>1; };
+// attaching works by position only: a valve directly under a trim that lists it (or under that trim's other attached valves) is attached.
+// A line loaded with the quote only attaches if its quantity already matched the trim's (l.pa===false, set by crLoad); moving it clears that.
+function crAttach(r){ const out=new Map(); if(!CR.on) return out; let cur=null;
+  r.lines.forEach(l=>{ const p=CAT.find(x=>x.sku===l.sku);
+    if(cur&&l.pa!==false&&crAllOpts(CAT.find(x=>x.sku===cur.sku)).includes(crBase(l.sku))){ out.set(l,cur); return; }
+    cur=crOpts(p)?l:null; });
+  return out; }
+function crLoad(q){ (q||S.quote).rooms.forEach(r=>{ const a=crAttach(r); a.forEach((t,l)=>{ if(l.qty!==t.qty) l.pa=false; }); }); }
+// coverage, per room, worked out fresh on every change: an attached valve counts only for its own trim (even if its quantity is higher);
+// loose valves are a shared pool for the room, assigned to trims with swaps allowed (a small max flow), so the order things were added doesn't matter
+function crCover(r){ const att=crAttach(r), trims=r.lines.filter(l=>crOpts(CAT.find(x=>x.sku===l.sku)));
+  const need=new Map(trims.map(t=>[t,t.qty])); att.forEach((t,l)=>need.set(t,Math.max(0,need.get(t)-l.qty)));
+  const pool={}; r.lines.forEach(l=>{ if(!att.has(l)&&!need.has(l)) pool[crBase(l.sku)]=(pool[crBase(l.sku)]||0)+l.qty; });
+  const skus=Object.keys(pool), cap=new Map(), k=(a,b)=>a+">"+b, flow={}; // nodes: "s", "v:<sku>", "t:<index>", "z"
+  skus.forEach(s=>cap.set(k("s","v:"+s),pool[s])); trims.forEach((t,i)=>{ cap.set(k("t:"+i,"z"),need.get(t)); crAllOpts(CAT.find(x=>x.sku===t.sku)).forEach(s=>{ if(pool[s]) cap.set(k("v:"+s,"t:"+i),1e9); }); });
+  const adj=n=>[...cap.keys()].filter(e=>e.startsWith(n+">")||e.endsWith(">"+n)).map(e=>e.startsWith(n+">")?e.split(">")[1]:e.split(">")[0]);
+  const res=(a,b)=>(cap.get(k(a,b))||0)-(flow[k(a,b)]||0)+(flow[k(b,a)]||0);
+  for(;;){ const prev={s:null}, q=["s"]; while(q.length&&!("z" in prev)){ const n=q.shift(); adj(n).forEach(m=>{ if(!(m in prev)&&res(n,m)>0){ prev[m]=n; q.push(m); } }); }
+    if(!("z" in prev)) break; let f=Infinity; for(let v="z";v!=="s";v=prev[v]) f=Math.min(f,res(prev[v],v));
+    for(let v="z";v!=="s";v=prev[v]){ const u=prev[v], back=Math.min(flow[k(v,u)]||0,f); flow[k(v,u)]=(flow[k(v,u)]||0)-back; flow[k(u,v)]=(flow[k(u,v)]||0)+f-back; } }
+  const short=new Map(trims.map((t,i)=>[t,need.get(t)-(flow[k("t:"+i,"z")]||0)]));
+  const used={}; skus.forEach(s=>used[s]=flow[k("s","v:"+s)]||0);
+  return {att,short,used}; }
+const crShort=(r,l)=>{ if(!CR.on||!crOpts(CAT.find(x=>x.sku===l.sku))) return 0; return crCover(r).short.get(l)||0; };
+// trims left short, across the quote: each is one "to check" item (never a blocker) and counts in its room's "needs attention"
+const crWarn=()=>CR.on?quoteLines().filter(({r,l})=>crShort(r,l)>0):[];
 const crSay=t=>{ const el=$("#crLive"); el.textContent=""; setTimeout(()=>{ el.textContent=t; },30); };
-// under a line: the open panel, or one line saying the rough-in wasn't added
-const crAfter=(r,l,p)=>{ const miss=crMissing(r,l); if(!miss.length) return ""; const key=r.name+"|"+l.sku, k=esc(key);
-  if(CR.open!==key) return `<div class="rpn">${INFO_ICON}<span>Rough-in not added ·</span><button type="button" class="tolink" data-cropen="${k}" aria-label="Add rough-in for ${esc(p.name)}">Add</button></div>`;
-  const m=requiredParts[p.style];
-  const req=miss.map(x=>{ const multi=x.options.length>1, ch=CR.size[key+"|"+x.i];
-    return `<div class="rpp-row"><span class="rpp-nm">${esc(x.name)}</span>${multi?`<span class="rpp-size" role="group" aria-label="Size of ${esc(x.name)}">${x.options.map(o=>`<button type="button" data-crsize="${k}|${x.i}|${esc(o.sku)}" aria-pressed="${ch===o.sku}">${esc(o.size)}</button>`).join("")}</span>`:""}<button type="button" class="rpp-add" data-cradd="${k}|${x.i}"${multi&&!ch?" disabled":""} aria-label="Add ${esc(x.name)}${multi?(ch?" "+esc(x.options.find(o=>o.sku===ch).size):", choose a size first"):""}">Add</button></div>`; }).join("");
-  const oft=(m.often||[]).map((o,j)=>{ const has=r.lines.some(y=>y.sku===o.sku);
-    return `<div class="rpp-row"><span class="rpp-nm">${esc(o.name)}</span>${has?`<span class="rpp-done">✓ Added</span>`:`<button type="button" class="rpp-add" data-croft="${k}|${j}" aria-label="Add ${esc(o.name)}">Add</button>`}</div>`; }).join("");
-  return `<div class="rpp" role="group" aria-label="Parts for ${esc(p.name)}"><p class="rpp-lbl">Concept · QOM-2561 · Mock data</p><h4>Needed to install</h4>${req}${oft?`<h4>Often added</h4>${oft}`:""}<button type="button" class="tolink" data-crskip="${k}">Skip</button></div>`; };
-// add a part in the parent's room, at the parent's quantity, directly below the parent (after any parts already added for it)
-function crAdd(key,sku){ if(freightLock("add")) return; const [room,psku]=key.split("|"), r=S.quote.rooms.find(x=>x.name===room); if(!r) return; const pi=r.lines.findIndex(x=>x.sku===psku); if(pi<0) return;
-  const pl=r.lines[pi], pp=CAT.find(x=>x.sku===psku), cp=CAT.find(x=>x.sku===sku), ex=r.lines.find(x=>x.sku===sku);
-  if(ex) ex.qty+=pl.qty;
-  else { let at=pi+1; while(at<r.lines.length&&crParentLine(r,r.lines[at])===pl) at++; r.lines.splice(at,0,{sku,qty:pl.qty,unit:S.view==="commercial"?listOf(cp):cp.price}); }
-  S.dirty=true; const left=crMissing(r,pl).length; if(!left) CR.open=null;
-  renderQuote();
-  crSay(`Added ${cp.name}${left?`. ${left} more part${left===1?"":"s"} needed`:`. Every part needed to install ${pp.name} is on the quote`}.`);
-  const nxt=document.querySelector(".rpp .rpp-add:not(:disabled), .rpp .rpp-size button")||document.querySelector(`.line[data-lroom="${CSS.escape(room)}"][data-lsku="${CSS.escape(sku)}"] .more`); nxt?.focus();
-}
-function crOpen(key){ const [room]=key.split("|"); CR.open=key; renderQuote();
-  const p=document.querySelector(".rpp"); if(!p) return; p.scrollIntoView({block:"nearest"}); p.querySelector("button:not(:disabled)")?.focus(); }
+const crIcon=z=>`<svg width="${z}" height="${z}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 9h7a3 3 0 0 1 3 3v8"/><path d="M4 6v6"/><path d="M11 20h6"/><circle cx="18.5" cy="6.5" r="3.5"/></svg>`, RP_ICON=crIcon(14); // Kelley's plain plumbing icon, as in sp-fe's required-plumbing-icon.component.ts (QOM-2561). Her marker and connector icons aren't used: the amber line alert and the "for:" subtitle do their jobs
+// a valve's label. It only shows while a trim on the quote lists that valve; otherwise the valve is an ordinary line
+function crLabel(r,l){ if(!CR.on) return ""; const b=crBase(l.sku);
+  if(!quoteLines().some(({l:y})=>crAllOpts(CAT.find(x=>x.sku===y.sku)).includes(b))) return "";
+  const c=crCover(r), t=c.att.get(l);
+  if(t) return `<small class="rplbl att">${RP_ICON}for: ${esc(CAT.find(x=>x.sku===t.sku).name)}</small>`;
+  if(c.short.has(l)) return ""; // a trim is never a valve
+  // loose: "provides" while it covers a trim in this room (units shared out to the room's loose lines of that item in order)
+  const same=r.lines.filter(y=>!c.att.has(y)&&crBase(y.sku)===b); let left=c.used[b]||0, mine=0; for(const y of same){ const t2=Math.min(left,y.qty); if(y===l){ mine=t2; break; } left-=t2; }
+  return mine>0?`<small class="rplbl">${RP_ICON}Provides required plumbing for an item in this room</small>`:`<small class="rplbl none">${RP_ICON}Not needed by any item in this room</small>`; }
+// a trim left short: an amber line alert, like "Later than requested" (Dec 2: a risk to the job on site, never a blocker), shown whether
+// Show details is on or off. Its Add opens the prompt with the shortfall
+const crAlert=(r,l,p)=>{ const n=crShort(r,l); if(!n) return null; const k=esc(r.name+"|"+l.sku);
+  return {lvl:"risk", html:`${RI.bad}<span><b>${n>=l.qty?"Required plumbing not added.":`Required plumbing short by ${n}.`}</b> Needed to install this item. <button type="button" class="rb-link" data-cropen="${k}" aria-label="Add required plumbing for ${esc(p.name)}">Add plumbing</button></span>`}; };
+const crAfter=()=>"";
+// a trim and its attached valves move as one; attached valves have no handle and no Move up / Move down
+const crUnits=r=>{ const a=crAttach(r), u=[]; r.lines.forEach(l=>a.has(l)?u[u.length-1].push(l):u.push([l])); return u; };
+const crIsAtt=(r,l)=>crAttach(r).has(l);
+function crMoveUnit(r,sku,toSku,after){ const u=crUnits(r), i=u.findIndex(x=>x[0].sku===sku); if(i<0) return false; const [m]=u.splice(i,1); let j=u.findIndex(x=>x.some(y=>y.sku===toSku));
+  if(j<0){ u.splice(i,0,m); return false; } if(after) j++; u.splice(j,0,m); const was=r.lines.slice(); r.lines=u.flat(); m.forEach(l=>{ if(l.pa===false) delete l.pa; }); return was.some((y,n)=>y!==r.lines[n]); }
+// ---- the prompt: a table, one row per option ----
+const crOnQuote=sku=>quoteLines().reduce((n,{l})=>n+(crBase(l.sku)===sku?l.qty:0),0);
+const crAtp=(sku,withPick=true)=>{ const p=CAT.find(x=>x.sku===sku), d=CR.dlg, now=d?.atpNow?.[sku];
+  if(now==null&&(p.atp==="nolimit"||p.atp==="noanswer")) return p.atp; if(now==null&&p.atp==="norow") return 0;
+  return Math.max(0,(now??p.stock)-crOnQuote(sku)-(withPick&&d&&d.pick.includes(sku)?d.short:0)); };
+const crAtpCell=sku=>{ const a=crAtp(sku), on=crOnQuote(sku), pk=CR.dlg.pick.includes(sku);
+  const counts=[on?`${on} already on this quote`:"",pk?`the ${CR.dlg.short} picked here`:""].filter(Boolean).join(" and ");
+  const tip=a==="nolimit"?"No limit: M3 doesn't limit stock for this item, so any quantity can be promised."
+    :a==="noanswer"?"No answer: M3's stock read failed or came back late. You can still add it; the line reads stock again."
+    :CAT.find(x=>x.sku===sku).atp==="norow"&&CR.dlg.atpNow[sku]==null?`0: M3 has no stock row for this item in ${LINE_WH}.`
+    :`Available to Promise in ${LINE_WH}: ${a}, the same figure the line shows${counts?`. It counts ${counts}`:""}.`;
+  return `<td class="rp-num" title="${esc(tip)}">${a==="nolimit"?"No limit":a==="noanswer"?"No answer":a}<span class="sr"> (${esc(tip)})</span></td>`; };
+const crStatus=v=>`<span class="rp-st s${v}">${v}</span>`;
+function crOpen(key,from){ if(freightLock("add")) return; const [room,sku]=key.split("|"), r=S.quote.rooms.find(x=>x.name===room), l=r?.lines.find(x=>x.sku===sku); if(!l) return;
+  const p=CAT.find(x=>x.sku===sku), short=crShort(r,l)||l.qty;
+  // QOM-2561 req. 2: one option is pre-ticked; with several, the only status 20 one is pre-selected and listed first; otherwise none
+  const o=crOpts(p), s20=o.filter(s=>CAT.find(x=>x.sku===s).st===20), pre=o.length===1?o[0]:s20.length===1?s20[0]:null;
+  CR.dlg={room,sku,short,pick:pre?[pre]:[],order:pre?[pre,...o.filter(s=>s!==pre)]:o,price:{},atpNow:{},err:null,busy:false,changed:false,multi:crMulti(p),from:from||"add"};
+  S.lmenu=null; S.confirm={kind:"rp"}; dlgReturn=document.activeElement===document.body?null:document.activeElement; $("#rmDialog").hidden=false; crRender(); $("#rmDialog input")?.focus();
+  crOpts(p).forEach(s=>{ const o=CAT.find(x=>x.sku===s); setTimeout(()=>{ if(CR.dlg&&CR.dlg.sku===sku){ CR.dlg.price[s]=o.slowPrice?"none":"ok"; crRender(); } },o.slowPrice?2500:400+Math.random()*700); }); } // mock: "not priced within 10 seconds" arrives after 2.5 s here
+function crRender(){ const d=CR.dlg; if(!d) return; const box=$("#rmDialog"), fk=box.contains(document.activeElement)?document.activeElement.dataset.rpk||document.activeElement.id:null;
+  const p=CAT.find(x=>x.sku===d.sku), o=d.order||crOpts(p)||[], ty=d.multi?"checkbox":"radio";
+  const rows=o.map(s=>{ const x=CAT.find(y=>y.sku===s), on=d.pick.includes(s), pr=d.price[s];
+    return `<tr class="${on?"on":""}"><td class="rp-pick"><input type="${ty}" name="rpPick" id="rp_${esc(s)}" data-rpk="${esc(s)}"${on?" checked":""} aria-label="${esc(s)}, ${esc(x.name)}"></td><td><label for="rp_${esc(s)}"><b>${esc(s)}</b><small>${esc(x.name)}</small></label></td><td class="rp-num">${x.st}</td><td>${crStatus(crWhst(x))}</td>${crAtpCell(s)}<td class="rp-num">${d.short}</td><td class="rp-num">${pr==="ok"?"$"+x.price.toFixed(2):pr==="none"?`<span class="rp-np" title="Not priced within 10 seconds. You can still add it; the line gets its price from M3.">No price</span>`:'<span class="rp-spin" role="img" aria-label="Pricing"></span>'}</td></tr>`; }).join("");
+  box.innerHTML=`<div class="dlg rpdlg" role="dialog" aria-modal="true" aria-labelledby="dlgTitle" aria-describedby="rpSub">
+  <div class="fc-head has-sub"><span class="fc-ic" aria-hidden="true">${crIcon(26)}</span><div><h2 id="dlgTitle" tabindex="-1">Required plumbing for ${esc(p.sku)}</h2><p class="fc-sub" id="rpSub">${esc(p.name)} · ${esc(d.room)}. This item needs plumbing behind the wall to install.</p></div><button type="button" class="fc-x" id="rpX" aria-label="Close, add nothing">${FC_X}</button></div>
+  <div class="rp-body"><p class="rp-h"><b>Required plumbing</b> <span>${d.multi?"Choose one or more":"Choose one"}</span></p>
+  ${d.multi?`<p class="rp-multi">${INFO_ICON}<span>This item may need more than one of these. Check the item's specs.</span></p>`:""}
+  <div class="rp-tw"><table class="rp-t"><thead><tr><th><span class="sr">Pick</span></th><th>Item</th><th class="rp-num">Item status</th><th>Whse status</th><th class="rp-num">ATP</th><th class="rp-num">Qty</th><th class="rp-num">Price</th></tr></thead><tbody>${rows}</tbody></table></div>
+  ${d.err?`<p class="rp-err" role="alert">${RI.bad}<span>${d.err}</span></p>`:""}</div>
+  <div class="dlgbtns rp-foot"><button type="button" class="dbtn cancel" id="rpSkip">Skip</button><button type="button" class="dbtn yes" id="rpAdd"${d.pick.length&&!d.busy?"":" disabled"}${d.busy?' aria-busy="true"':""}>${d.busy?"Checking stock…":"Add to quote"}</button></div></div>`;
+  if(fk) (box.querySelector(`[data-rpk="${CSS.escape(fk)}"]`)||box.querySelector("#"+CSS.escape(fk)))?.focus(); }
+function crClose(said){ const d=CR.dlg; if(!d) return; const key=d.room+"|"+d.sku; CR.dlg=null; closeRemoveDialog(false); renderQuote();
+  if(said) crSay(said); (document.querySelector(`.line [data-cropen="${CSS.escape(key)}"]`)||(dlgReturn&&document.body.contains(dlgReturn)?dlgReturn:null)||document.querySelector(`[data-more="${CSS.escape(key)}"]`))?.focus(); }
+function crSkip(){ const d=CR.dlg; if(!d) return; crClose(`Required plumbing not added for ${d.sku}. It's marked on the line and listed under To check.`); }
+// Add reads stock again. A change refreshes the prompt and keeps it open; Add stops only when the line would fail Send
+// (warehouse status 80 or 90, or status 50 short of allocatable stock). Low ATP on status 20 never blocks.
+function crAddPicked(){ const d=CR.dlg; if(!d||!d.pick.length||d.busy) return; if(freightLock("add")) return; d.busy=true; d.err=null; crRender();
+  setTimeout(()=>{ if(CR.dlg!==d) return; d.busy=false;
+    if(CR.sim==="fail"){ crRender(); barToast("Plumbing wasn't added","QOM didn't answer. Nothing was added. Try again, or Skip.",true); $("#rpAdd")?.focus(); return; }
+    if(CR.sim==="change"&&!d.changed){ d.changed=true; const s=d.pick[0], x=CAT.find(y=>y.sku===s); d.atpNow[s]=Math.min(4,typeof x.stock==="number"?x.stock:4)+crOnQuote(s);
+      crRender(); barToast("Stock changed since this opened",`${s}: ATP is now ${crAtp(s)}. Check the options, then add again.`,true); $("#rpAdd")?.focus(); return; }
+    const stop=d.pick.map(s=>CAT.find(y=>y.sku===s)).find(x=>[80,90].includes(crWhst(x))||((x.st===50||crWhst(x)===50)&&typeof crAtp(x.sku,false)==="number"&&crAtp(x.sku,false)<d.short));
+    if(stop){ d.err=[80,90].includes(crWhst(stop))?`${esc(stop.sku)} can't be added: its warehouse status is ${crWhst(stop)} in ${LINE_WH}, so the quote couldn't be sent. Pick another option or Skip.`
+      :`${esc(stop.sku)} can't be added: it's status 50, so it needs ${d.short} in stock to allocate, and ATP is ${crAtp(stop.sku,false)}. Pick another option or Skip.`; crRender(); $("#rpAdd")?.focus(); return; }
+    crPlace(d); },700); }
+// new valves go directly under the trim (after any valves already attached to it). From the marker, an attached valve of the same item gets
+// the shortfall added to its quantity instead of a second line. The valve's quantity is whatever is set here; it never follows the trim's later.
+function crPlace(d){ const r=S.quote.rooms.find(x=>x.name===d.room), t=r?.lines.find(x=>x.sku===d.sku); if(!t){ crClose(); return; } const att=crAttach(r), mine=r.lines.filter(l=>att.get(l)===t), names=[];
+  d.pick.forEach(s=>{ const ex=mine.find(l=>crBase(l.sku)===s); if(ex){ ex.qty+=d.short; names.push(`${s} (quantity now ${ex.qty})`); return; }
+    let sku=s, n=2; while(r.lines.some(l=>l.sku===sku)){ sku=`${s}~${n++}`; } if(sku!==s&&!CAT.some(x=>x.sku===sku)) CAT.push({...CAT.find(x=>x.sku===s),sku,same:s,alias:true});
+    const cp=CAT.find(x=>x.sku===sku), at=r.lines.indexOf(t)+1+crUnits(r).find(u=>u[0]===t).length-1;
+    r.lines.splice(at,0,{sku,qty:d.short,unit:S.view==="commercial"?listOf(cp):cp.price}); names.push(s); });
+  S.dirty=true; renderRoomMenu(); crClose(`Added ${names.join(" and ")} under ${d.sku}.`); showToast(`✓ Added ${names.join(" and ")} under ${d.sku}`,"ok"); }
+document.addEventListener("change",e=>{ const t=e.target; if(!CR.dlg||!t.dataset?.rpk||!t.closest("#rmDialog")) return; const d=CR.dlg, s=t.dataset.rpk;
+  d.pick=d.multi?(t.checked?[...d.pick,s]:d.pick.filter(x=>x!==s)):[s]; d.err=null; crRender(); });
+// QOM-2561 scenario: Primary Shower shows each state. HGPB10-NWH with GUPB01 attached ("for:"); HNTVC-N (2) with HNTRV-34 (1) right under it,
+// loaded with a quantity that doesn't match, so it's loose ("Provides…") and the trim is short by 1; HNTDV-N with nothing ("not added", may need
+// more than one); a loose GUPB81-UF the room doesn't need ("Not needed…"); and a loose HNWRV-L no trim on the quote lists (no label).
+const PLUMB_QUOTE=q=>{ const c=structuredClone(q); c.rooms.push({name:"Primary Shower",type:"Primary Bath",lines:[
+  {sku:"HGPB10-NWH",qty:1},{sku:"GUPB01",qty:1},{sku:"HNTVC-N",qty:2},{sku:"HNTRV-34",qty:1},{sku:"UNRSH10-N",qty:1},{sku:"HNTDV-N",qty:1},{sku:"GUPB81-UF",qty:1},{sku:"HNWRV-L",qty:1}
+].map(l=>({...l,unit:CAT.find(x=>x.sku===l.sku).price,rdd:"12/19/2026"}))}); return c; };
 // a second line of the same item in one room: the prototype keys lines by room and item number, so this twin stands in for it.
 // It never shows in search (alias) and shows the real item number; "same item" checks use same||sku
 CAT.push({sku:"HNBAR-N~2", same:"HNBAR-N", alias:true, name:"Henry Handshower on Bar", sec:"Wall-mount bar with 1.75 GPM handshower", col:"Henry", series:"Classic", cat:"Fittings", fin:"Nickel", st:20, stock:4, price:2110});
@@ -2323,7 +2416,7 @@ const stockTag=p=> !S.stock||p.st!==20 ? "" : (p.stock>0 ? ` <span class="tag ok
 // neutral tags under the product name (grey text, light outline); orange stays for warnings
 const rowTags=p=>{ const t=[];
   if(p.part||p.col==="Service Parts") t.push(`<span class="tag ntag" title="Item group ${esc(p.ig)}">Service part</span>`);
-  if(crMap(p)) t.push(`<span class="tag ntag" title="Needs ${esc(requiredParts[p.style].required.map(x=>x.name).join(", "))}">Needs rough-in</span>`);
+  if(crOpts(p)) t.push(`<span class="tag ntag" title="Needs required plumbing: ${esc(crOpts(p).join(crMulti(p)?", ":" or "))}">${RP_ICON}Needs plumbing</span>`);
   return t.length?`<div class="ntags">${t.join("")}</div>`:""; };
 function renderRoomMenu(){
   const own=S.quote.rooms;
@@ -2333,7 +2426,7 @@ function renderRoomMenu(){
 // The arrows are greyed out at the top and bottom of the room; the stack is centred on the quantity stepper.
 const ARR_UP='<svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 5l4-4 4 4"/></svg>';
 const ARR_DN='<svg width="10" height="6" viewBox="0 0 10 6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1l4 4 4-4"/></svg>';
-const lineMove=(r,l,p)=>{ const n=r.lines.length, i=r.lines.indexOf(l); if(n<2) return '<span class="lmove"></span>'; const k=esc(r.name)+"|"+esc(l.sku);
+const lineMove=(r,l,p)=>{ const U=crUnits(r), n=U.length, i=U.findIndex(u=>u[0]===l); if(n<2||i<0) return '<span class="lmove"></span>'; const k=esc(r.name)+"|"+esc(l.sku); // QOM-2561: a trim moves with its attached plumbing, which has no handle of its own
   return `<div class="lmove"><button type="button" class="lmv" data-lmove="up" data-key="${k}" aria-label="Move ${esc(p.name)} up"${i===0?" disabled":""}>${ARR_UP}</button>${grip("line",r.name,l.sku,p.name)}<button type="button" class="lmv" data-lmove="down" data-key="${k}" aria-label="Move ${esc(p.name)} down"${i===n-1?" disabled":""}>${ARR_DN}</button></div>`; };
 const grip=(type,room,sku,label)=>`<button type="button" class="grip" data-grip="${type}" data-groom="${esc(room)}" data-gsku="${esc(sku)}" aria-label="Reorder ${esc(label)}. Drag, or press arrow up or down." title="Drag to reorder">⠿</button>`;
 // room name, then its type in grey unless the name is just the type ("sams kitchen · Kitchen", but "Bar", not "Bar · Bar").
@@ -2380,11 +2473,11 @@ function duplicateRoom(name){
 }
 // Move up and Move down sit first in the line's "…" menu, so mouse users can reorder without dragging (Nick, Nov 5); greyed at the top and bottom of the room
 const MOVE_ICON={up:MI('<path d="M12 19V5M6 11l6-6 6 6"/>'),down:MI('<path d="M12 5v14M6 13l6 6 6-6"/>')};
-const moveItems=(r,l)=>{ const i=r.lines.indexOf(l), n=r.lines.length; if(n<2) return "";
+const moveItems=(r,l)=>{ const U=crUnits(r), n=U.length, i=U.findIndex(u=>u[0]===l); if(n<2||i<0) return "";
   return [["up","Move up",i===0],["down","Move down",i===n-1]].map(([id,label,off])=>`<button type="button" role="menuitem" data-act="${id}" data-key="${esc(r.name)}|${esc(l.sku)}"${off?' aria-disabled="true"':""}>${MOVE_ICON[id]}<span>${label}</span></button>`).join("")+'<hr class="lmsep" aria-hidden="true">'; };
-function moveLine(room,sku,dir){ const rm=S.quote.rooms.find(r=>r.name===room); if(!rm) return; const i=rm.lines.findIndex(l=>l.sku===sku), j=i+dir; if(i<0||j<0||j>=rm.lines.length) return;
-  [rm.lines[i],rm.lines[j]]=[rm.lines[j],rm.lines[i]]; S.dirty=true; renderQuote(); renderRoomMenu();
-  const p=CAT.find(x=>x.sku===sku); $("#moveMsg").textContent=`${p.name} moved ${dir<0?"up":"down"}, now ${j+1} of ${rm.lines.length} in ${room}`;
+function moveLine(room,sku,dir){ const rm=S.quote.rooms.find(r=>r.name===room); if(!rm) return; const U=crUnits(rm), i=U.findIndex(u=>u[0].sku===sku), j=i+dir; if(i<0||j<0||j>=U.length) return;
+  [U[i],U[j]]=[U[j],U[i]]; rm.lines=U.flat(); U[j].forEach(l=>{ if(l.pa===false) delete l.pa; }); S.dirty=true; renderQuote(); renderRoomMenu(); // a trim and its attached plumbing move as one, one place at a time
+  const p=CAT.find(x=>x.sku===sku); $("#moveMsg").textContent=`${p.name}${U[j].length>1?" and its required plumbing":""} moved ${dir<0?"up":"down"}, now ${j+1} of ${U.length} in ${room}`;
   const el=document.querySelector(`.line[data-lroom="${CSS.escape(room)}"][data-lsku="${CSS.escape(sku)}"]`); if(el){ el.scrollIntoView({block:"nearest"}); el.classList.add("justadded"); setTimeout(()=>el.classList.remove("justadded"),1200); }
   document.querySelector(`[data-more="${CSS.escape(room+"|"+sku)}"]`)?.focus(); }
 const lineMenu=(r,l,p)=>`<div class="lmenu" role="menu" aria-label="Actions for ${esc(p.name)}">${moveItems(r,l)}${MENU_ITEMS.map(([id,label,icon])=>`<button type="button" role="menuitem" data-act="${id}" data-key="${esc(r.name)}|${esc(l.sku)}">${icon}<span>${label}</span></button>`).join("")}<hr class="lmsep">${(w=>`<button type="button" role="menuitem" class="lm-new" data-act="finish" data-key="${esc(r.name)}|${esc(l.sku)}"${w?' aria-disabled="true"':""}>${ROLLER_ICON}<span class="lm-txt">Change finish${w?`<small>${esc(w)}</small>`:""}</span><span class="newpill">New</span></button>`)(fcLineBlock(l))}</div>`;
@@ -2395,7 +2488,7 @@ let dlgReturn=null;
 function openRemoveDialog(room,sku,ret){ // every way of removing a line asks first: "Remove Product" in its "…" menu, and the stepper's trash at the minimum
   const p=CAT.find(x=>x.sku===sku), ln=S.quote.rooms.find(r=>r.name===room)?.lines.find(x=>x.sku===sku); S.confirm={room,sku}; dlgReturn=ret||document.querySelector(`[data-more="${CSS.escape(room+"|"+sku)}"]`);
   const d=$("#rmDialog"); d.hidden=false;
-  d.innerHTML=`<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle"><div class="dlgicon" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v2h5v2H4V4h5zM5.5 8h13l-.9 13.1a1 1 0 0 1-1 .9H7.4a1 1 0 0 1-1-.9zM9.5 11v8h2v-8zm3 0v8h2v-8z"/></svg></div><h2 id="dlgTitle">Are you sure you want to remove this product?</h2><div class="dlgcard">${thumbHtml(p)}<div>${esc(p.name)} in ${esc(p.fin)}<small>${esc(p.sku)}${ln?` · quantity ${ln.qty}${esc(unitWord(p))} · ${esc(room)}`:""}</small></div></div><div class="dlgbtns"><button type="button" class="dbtn cancel" id="rmCancel">Cancel</button><button type="button" class="dbtn yes" id="rmYes">Yes, delete</button></div></div>`;
+  d.innerHTML=`<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="dlgTitle"><div class="dlgicon" aria-hidden="true"><svg width="34" height="34" viewBox="0 0 24 24" fill="currentColor"><path d="M9 2h6v2h5v2H4V4h5zM5.5 8h13l-.9 13.1a1 1 0 0 1-1 .9H7.4a1 1 0 0 1-1-.9zM9.5 11v8h2v-8zm3 0v8h2v-8z"/></svg></div><h2 id="dlgTitle">Are you sure you want to remove this product?</h2><div class="dlgcard">${thumbHtml(p)}<div>${esc(p.name)} in ${esc(p.fin)}<small>${esc(p.sku)}${ln?` · quantity ${ln.qty}${esc(unitWord(p))} · ${esc(room)}`:""}</small></div></div>${(rmA=>rmA.length?`<p class="dlgtx rpdel">Its required plumbing, ${esc(rmA.join(" and "))}, is removed too.</p>`:"")((rm=>{ const u=rm&&ln?crUnits(rm).find(x=>x[0]===ln):null; return u?u.slice(1).map(x=>crBase(x.sku)):[]; })(S.quote.rooms.find(r=>r.name===room)))}<div class="dlgbtns"><button type="button" class="dbtn cancel" id="rmCancel">Cancel</button><button type="button" class="dbtn yes" id="rmYes">Yes, delete</button></div></div>`;
   $("#rmCancel").focus();
 }
 // the last saved copy of the quote; "Discard changes" goes back to it
@@ -2432,9 +2525,10 @@ function discardChanges(){
 }
 // removes a line; taking out a room's last item removes the room as well, and Undo brings both back
 function dropLine(rm,idx,name){
-  const [l]=rm.lines.splice(idx,1); S.dirty=true;
-  if(rm.lines.length){ S.undo={room:rm.name,line:l,idx,name}; renderQuote(); renderRoomMenu(); $("#undoBtn")?.focus(); return; }
-  rm.lines.push(l); removeRoom(rm.name,name);
+  const l0=rm.lines[idx], U=crUnits(rm), blk=U.find(u=>u[0]===l0)||[l0], also=blk.slice(1).map(x=>crBase(x.sku)); // QOM-2561: a trim's attached plumbing goes with it
+  const ls=rm.lines.splice(idx,blk.length); S.dirty=true; const nm=also.length?`${name} and its required plumbing ${also.join(" and ")}`:name;
+  if(rm.lines.length){ S.undo={room:rm.name,line:ls[0],lines:ls,idx,name:nm}; renderQuote(); renderRoomMenu(); $("#undoBtn")?.focus(); return; }
+  rm.lines.push(...ls); removeRoom(rm.name,nm);
 }
 // removes a room; if it was the active room, products go to the first room left (or none)
 function removeRoom(name,lastItem){
@@ -2683,7 +2777,7 @@ const FIN_COM_QUOTE=()=>({rooms:[
   {name:"Lobby Restroom",type:"Public Areas",lines:[{sku:"AVLAV-PNP",qty:2,m:32},{sku:"AVTB24-PNP",qty:2,m:30},{sku:"AVRH-PNP",qty:2},{sku:"AVTH-PN",qty:1}]},
   {name:"Hotel Guestroom 1",type:"Hotel Guestroom",lines:[{sku:"AVLAV-PNP",qty:2,m:32},{sku:"AVTP-PNP",qty:2,m:28},{sku:"AVTR-PNP",qty:2},{sku:"AVHS18-PNP",qty:1}]}
 ].map(r=>({...r,lines:r.lines.map(({m,...l})=>{ const p=fcProd(l.sku); return {...l,unit:m?Math.round(estCost(p)/(1-m/100)*100)/100:listOf(p),rdd:"01/15/2027"}; })}))});
-function closeRemoveDialog(restore=true){ $("#rmDialog").hidden=true; $("#rmDialog").innerHTML=""; S.confirm=null; if(restore) (dlgReturn&&document.body.contains(dlgReturn)?dlgReturn:null)?.focus(); }
+function closeRemoveDialog(restore=true){ if(S.confirm?.kind==="rp"&&CR.dlg){ crSkip(); return; } $("#rmDialog").hidden=true; $("#rmDialog").innerHTML=""; S.confirm=null; if(restore) (dlgReturn&&document.body.contains(dlgReturn)?dlgReturn:null)?.focus(); }
 function confirmRemove(){
   const c=S.confirm; if(!c) return; if(c.kind==="logout"){ closeRemoveDialog(); showToast("Signs you out of Sales Portal and Microsoft (not built in the prototype)."); return; } if(c.kind==="discard"){ closeRemoveDialog(); discardChanges(); return; } const rm=S.quote.rooms.find(r=>r.name===c.room); const idx=rm?rm.lines.findIndex(l=>l.sku===c.sku):-1; const p=CAT.find(x=>x.sku===c.sku);
   closeRemoveDialog(false);
@@ -2823,7 +2917,7 @@ function computeRisk(){
     if(res.level==="blocking"||res.level==="unknown") blockers.push({n,sku:l.sku,label:res.reason==="discontinued"?"discontinued":res.reason==="stock"?"insufficient inventory":"status unavailable"}); }));
   return {by,blockers}; }
 // how many lines in a room need attention (stock, discontinued, status unavailable, bad quantity); shown on the bar when the room is folded
-const roomAttention=r=>{ let n=0, bad=false; r.lines.forEach(l=>{ const p=CAT.find(x=>x.sku===l.sku), res=RISK&&RISK.by[r.name+"|"+l.sku]; const q=l.qty%p.mult!==0; if(q||(res&&res.level!=="ok")){ n++; if(q||res.level==="blocking"||res.level==="unknown") bad=true; } }); return {n,sev:bad?"bad":"risk"}; };
+const roomAttention=r=>{ let n=0, bad=false; r.lines.forEach(l=>{ const p=CAT.find(x=>x.sku===l.sku), res=RISK&&RISK.by[r.name+"|"+l.sku]; const q=l.qty%p.mult!==0; if(q||(res&&res.level!=="ok")){ n++; if(q||res.level==="blocking"||res.level==="unknown") bad=true; } else if(crShort(r,l)) n++; }); return {n,sev:bad?"bad":"risk"}; }; // QOM-2561: a trim short of plumbing is a risk, never a blocker
 // demo only: the page tabs above aren't built, so the Tab dot scenario puts mock dots on Header Information and Shipping Information to show the same pattern there
 const PAGE_DOTS={1:"Mock: 1 field needs attention (customer PO number missing)",2:"Mock: 1 field needs attention (ship-to address not validated)"};
 function renderPageDots(){ document.querySelectorAll("[data-pdot]").forEach(d=>{ const m=S.scenario==="tabdot"&&PAGE_DOTS[d.dataset.pdot]; d.hidden=!m; d.title=m||""; m?(d.setAttribute("role","img"),d.setAttribute("aria-label",m)):(d.removeAttribute("role"),d.removeAttribute("aria-label")); }); }
@@ -2846,6 +2940,7 @@ const riskBanner=(res,p)=>{ if(!res||res.level==="ok") return "";
 const lineAlert=(r,l,p)=>{ const res=RISK&&RISK.by[r.name+"|"+l.sku], items=[];
   if(res&&res.level!=="ok"){ const b=riskBanner(res,p); items.push({lvl:res.level, html:b.replace(/^<div class="rb [a-z]+">/,"").replace(/<\/div>$/,"")}); }
   if(!S.ship&&(S.view==="residential"||S.view==="commercial")&&cddLate(l)) items.push({lvl:"risk", date:true, html:`${RI.bad}<span title="We can't deliver by the requested date for this quantity."><b>Later than requested.</b> Confirmed for ${esc(fmtDay(l.cdd))}; requested ${esc(fmtDay(l.rdd))}.</span>`});
+  const pl=crAlert(r,l,p); if(pl) items.push(pl); // QOM-2561
   if(!items.length) return "";
   const cls=lv=>lv==="blocking"?"bad":lv==="risk"?"risk":"unk", top=items.reduce((a,x)=>RISK_RANK[x.lvl]>RISK_RANK[a]?x.lvl:a,"unknown");
   return items.map(x=>`<div class="rb ${cls(x.lvl)}">${x.html}</div>`).join(""); }; // each problem in its own box in its own colour: the late date stays yellow, apart from the red stock or kit problem (Sam, Nov 16)
@@ -2932,10 +3027,10 @@ function renderQuote(){
   // empty quote (Sam, Nov 6): same box icon and copy on every tab; Product Selection offers Add room, the other tabs Product selection, which goes to Product Selection
   if(!rooms.length){ const ps=S.ptab===4; wrap.innerHTML=`<div class="empty-quote none${S.expanded?" xl":""}"><span class="eqicon">${ICON.box}</span><h3>No products yet</h3><p>Add a room, then search for products to add to it.</p><button type="button" class="btn" id="${ps?"emptyAdd":"emptyAddProd"}">${ps?"Add room":"Product selection"}</button></div>`; }
   else wrap.innerHTML=rooms.map((r,ri)=>{
-    const isOpen=(S.allOpen?!S.folded.includes(r.name):(S.room===r.name&&S.collapsedFor!==r.name))||SEND.focus?.room===r.name||(!!CR.open&&CR.open.split("|")[0]===r.name); // a room the checklist (or an open parts panel) points into opens too
+    const isOpen=(S.allOpen?!S.folded.includes(r.name):(S.room===r.name&&S.collapsedFor!==r.name))||SEND.focus?.room===r.name; // a room the checklist points into opens too
     const lines=!isOpen?"":r.lines.map((l,li)=>{ const p=CAT.find(x=>x.sku===l.sku); const line=l.qty*l.unit; const open=S.open.includes(l.sku+r.name);
       const com=S.view==="commercial";
-      return `<div class="line${com?" com":""}${S.det?"":" nothumb"}${fcCls(r,l)}${lineFocus(r,l)?" lfocus":""}${findCur(r,l)?" findcur":""}" data-lroom="${esc(r.name)}" data-lsku="${esc(l.sku)}">${lineMove(r,l,p)}${qtyCell(r,l,p,"q"+ri+"_"+li)}${S.det?thumbHtml(p):'<span class="thumboff" aria-hidden="true"></span>'}<div class="nm"><span class="pn">${findHl(p.name,isFindHit(r.name,l.sku))} in ${findHl(p.fin,isFindHit(r.name,l.sku))}${p.kit&&!S.det?' <span class="tag note kitinl">Kit</span>':""}</span>${fcState(r,l)}${crFor(r,l)}${p.kit&&S.det?kitToggle(r,l,p):""}</div>${com?"":priceCell(l,p,line)}<span class="lacts"><button type="button" class="more" data-more="${esc(r.name)}|${esc(l.sku)}" aria-haspopup="menu" aria-expanded="${S.lmenu===r.name+"|"+l.sku}" aria-label="More actions for ${esc(p.name)}"><svg width="9" height="2.5" viewBox="0 0 14 4" aria-hidden="true"><circle cx="2" cy="2" r="1.5" fill="currentColor"/><circle cx="7" cy="2" r="1.5" fill="currentColor"/><circle cx="12" cy="2" r="1.5" fill="currentColor"/></svg></button></span>${com?comRow(r,l,p,"c"+ri+"_"+li):""}${lineFlag(r,l)}${S.det?pdetails(p,l,isFindHit(r.name,l.sku),"d"+ri+"_"+li):""}${lineAlert(r,l,p)}${fcNote(r,l,p)}${p.kit&&S.det?kitBox(r,l,p):""}${shipRow(r,l)}${S.lmenu===r.name+"|"+l.sku?lineMenu(r,l,p):""}</div>${crAfter(r,l,p)}`; }).join("");
+      return `<div class="line${com?" com":""}${crIsAtt(r,l)?" rpatt":""}${S.det?"":" nothumb"}${fcCls(r,l)}${lineFocus(r,l)?" lfocus":""}${findCur(r,l)?" findcur":""}" data-lroom="${esc(r.name)}" data-lsku="${esc(l.sku)}">${lineMove(r,l,p)}${qtyCell(r,l,p,"q"+ri+"_"+li)}${S.det?thumbHtml(p):'<span class="thumboff" aria-hidden="true"></span>'}<div class="nm"><span class="pn">${findHl(p.name,isFindHit(r.name,l.sku))} in ${findHl(p.fin,isFindHit(r.name,l.sku))}${p.kit&&!S.det?' <span class="tag note kitinl">Kit</span>':""}</span>${fcState(r,l)}${crLabel(r,l)}${p.kit&&S.det?kitToggle(r,l,p):""}</div>${com?"":priceCell(l,p,line)}<span class="lacts"><button type="button" class="more" data-more="${esc(r.name)}|${esc(l.sku)}" aria-haspopup="menu" aria-expanded="${S.lmenu===r.name+"|"+l.sku}" aria-label="More actions for ${esc(p.name)}"><svg width="9" height="2.5" viewBox="0 0 14 4" aria-hidden="true"><circle cx="2" cy="2" r="1.5" fill="currentColor"/><circle cx="7" cy="2" r="1.5" fill="currentColor"/><circle cx="12" cy="2" r="1.5" fill="currentColor"/></svg></button></span>${com?comRow(r,l,p,"c"+ri+"_"+li):""}${lineFlag(r,l)}${S.det?pdetails(p,l,isFindHit(r.name,l.sku),"d"+ri+"_"+li):""}${lineAlert(r,l,p)}${fcNote(r,l,p)}${p.kit&&S.det?kitBox(r,l,p):""}${shipRow(r,l)}${S.lmenu===r.name+"|"+l.sku?lineMenu(r,l,p):""}</div>${crAfter(r,l,p)}`; }).join("");
     return `<div class="rmblock" data-rm="${esc(r.name)}"><div class="roomhdr${S.room===r.name?' active':''}${S.rmenu===r.name?' menuopen':''}" data-roomhdr="${esc(r.name)}"><span>${rooms.length>1?grip("room",r.name,"",r.name)+" ":""}${roomName(r)} <span class="rcount">· ${r.lines.length} line${r.lines.length===1?"":"s"}</span>${(m=>m?`<span class="rfind">· ${m} match${m===1?"":"es"}</span>`:"")(S.lineQ.trim()?roomHitLines(r.name):0)}${S.room===r.name?'<span class="addtag">Adding here</span>':""}</span><span class="hdrend">${(()=>{ const a=isOpen?{n:0}:roomAttention(r); return a.n?`<span class="rwarn ${a.sev}" title="${a.n} line${a.n===1?"":"s"} in this room need${a.n===1?"s":""} attention">${RI.bad}${a.n} need${a.n===1?"s":""} attention</span>`:""; })()}<button type="button" class="more rmore" data-rmore="${esc(r.name)}" aria-haspopup="menu" aria-expanded="${S.rmenu===r.name}" aria-label="More actions for ${esc(r.name)}">${MORE_DOTS}</button>${S.rmenu===r.name?roomMenu(r):""}<button type="button" class="rchev" data-toggleroom="${esc(r.name)}" aria-expanded="${isOpen}" aria-label="${isOpen?"Fold up":"Open"} ${esc(r.name)}"><svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button></span></div>${!isOpen?'':(lines||`<div class="empty-quote"><b>No products in this room yet</b><button type="button" class="tolink addprod" data-addprod="${esc(r.name)}">Search for products to add here <span aria-hidden="true">→</span></button></div>`)}</div>`;
   }).join("");
   // once any room has products, a full-width row at the end adds another room
@@ -3123,7 +3218,7 @@ function renderSend(){
   $("#spIssuesSec").hidden=!F.hasLines;
   $("#spIssues").innerHTML=F.issues.length?F.issues.map(li).join(""):`<li class="sp-none">Nothing to fix.</li>`;
   $("#spCheckSec").hidden=!W.length;
-  $("#spCheck").innerHTML=W.map(({r,l})=>{ const p=CAT.find(x=>x.sku===l.sku); return `<li class="spi warn"><span class="spi-ic">${INFO_ICON}</span><div class="spi-tx"><b>Rough-in not added: ${esc(p.name)} in ${esc(p.fin)} · ${esc(r.name)}<span class="sr"> · To check</span></b><span>Doesn't block sending. Concept · mock data</span></div><button type="button" class="splink" data-cropen="${esc(r.name+"|"+l.sku)}">Add rough-in</button></li>`; }).join("");
+  $("#spCheck").innerHTML=W.map(({r,l})=>{ const p=CAT.find(x=>x.sku===l.sku); return `<li class="spi warn"><span class="spi-ic">${INFO_ICON}</span><div class="spi-tx"><b>Required plumbing ${crShort(r,l)>=l.qty?"not added":`short by ${crShort(r,l)}`}: ${esc(p.sku)} · ${esc(r.name)}<span class="sr"> · To check</span></b><span>${esc(p.name)}. Doesn't block sending.</span></div><button type="button" class="splink" data-cropen="${esc(r.name+"|"+l.sku)}">Add plumbing</button></li>`; }).join("");
   $("#spList").innerHTML=items.filter(x=>x.st!=="block").map(li).join("");
   $("#sendPanel").hidden=!SEND.open; document.body.classList.toggle("sendopen",SEND.open); $("#bdBtn").setAttribute("aria-expanded",String(SEND.open)); placeBar();
   // auto-open: B reopens on a new blocker once it has opened by itself; C opens on every new blocker
@@ -3325,10 +3420,10 @@ function addLine(sku){ if(freightLock("add")) return;
   const ex=r.lines.find(l=>l.sku===sku); if(wasRounded&&!ex) ROUNDED.set(r.name+"|"+sku,n); // a new line keeps the "Rounded up" note
   if(ex) ex.qty+=n; else r.lines.push({sku,qty:n,unit:S.view==="commercial"?listOf(p):p.price});
   showToast(ex ? `✓ ${p.name} in ${p.fin}: quantity now ${ex.qty} in ${r.name}` : `✓ Added ${p.name} in ${p.fin} to ${r.name}`, "ok");
-  const crN=crMissing(r,r.lines.find(l=>l.sku===sku)).length; if(crN){ CR.open=r.name+"|"+sku; crSay(`${crN} part${crN===1?"":"s"} needed to install ${p.name}`); } // concept QOM-2561: offer the parts under the new line; focus stays in search
   S.collapsedFor=null; S.dirty=true; S.recent=[sku,...S.recent.filter(x=>x!==sku)].slice(0,4); renderQuote(); renderRoomMenu(); renderResults();
   const btn=document.querySelector(`[data-add="${CSS.escape(sku)}"]`); if(btn){ btn.textContent="✓"; btn.focus({preventScroll:true}); setTimeout(()=>{btn.innerHTML=ICON.plus;},900); }
   showAddedLine(r.name,sku); // after the focus, which would otherwise cut the smooth scroll short
+  if(!ex&&crOpts(p)) crOpen(r.name+"|"+sku,"add"); // QOM-2561: a new trim that needs plumbing opens the prompt; Skip or Esc goes back to the add button
 }
 // new lines go at the end of the room; the quote side scrolls so the added line sits at the top, just under the title and room bars
 function showAddedLine(room,sku){
@@ -3410,12 +3505,10 @@ document.addEventListener("click",e=>{
     const label=MENU_ITEMS.find(x=>x[0]===t.dataset.act)[1]; showToast(label+" isn't built in this prototype yet."); document.querySelector(`[data-more="${CSS.escape(room+"|"+sku)}"]`)?.focus(); return; }
   if(t.id==="pbFix"){ SEND.open?closeSend():openSend(false,"issues"); return; }
   if(t.id==="pbChk"){ openSend(false,"check","#pbChk"); return; }
-  // concept QOM-2561: the required-parts panel
-  if(t.dataset.crsize){ const a=t.dataset.crsize.split("|"); CR.size[a[0]+"|"+a[1]+"|"+a[2]]=a[3]; renderQuote(); document.querySelector(`[data-crsize="${CSS.escape(t.dataset.crsize)}"]`)?.focus(); return; }
-  if(t.dataset.cradd){ const a=t.dataset.cradd.split("|"), key=a[0]+"|"+a[1], p=CAT.find(x=>x.sku===a[1]), x=requiredParts[p.style].required[+a[2]]; const sku=x.options.length>1?CR.size[key+"|"+a[2]]:x.options[0].sku; if(sku) crAdd(key,sku); return; }
-  if(t.dataset.croft){ const a=t.dataset.croft.split("|"), p=CAT.find(x=>x.sku===a[1]); crAdd(a[0]+"|"+a[1],requiredParts[p.style].often[+a[2]].sku); return; }
-  if(t.dataset.crskip){ const key=t.dataset.crskip, p=CAT.find(x=>x.sku===key.split("|")[1]); CR.open=null; renderQuote(); crSay(`Rough-in not added for ${p.name}. Listed under To check.`); document.querySelector(`.rpn [data-cropen="${CSS.escape(key)}"]`)?.focus(); return; }
-  if(t.dataset.cropen){ crOpen(t.dataset.cropen); return; }
+  // QOM-2561: required plumbing
+  if(t.id==="rpAdd"){ crAddPicked(); return; }
+  if(t.id==="rpSkip"||t.id==="rpX"){ crSkip(); return; }
+  if(t.dataset.cropen){ crOpen(t.dataset.cropen,"marker"); return; }
   if(t.id==="pbFreightBtn"){ freightAction(); return; }
   if(t.id==="pbSend"){ sendClient(); return; }
   if(t.id==="spClose"){ closeSend(); return; }
@@ -3437,7 +3530,7 @@ document.addEventListener("click",e=>{
   if(t.id==="pbFailMsg"){ barToast("Save failed",SEND.failed||SAVE_FAIL,true); return; } // M3's message again
   if(t.id==="discardBtn"){ if(S.dirty||SEND.failed) openDiscardDialog(); return; }
   if(t.id==="undoBtn"&&S.undo?.kind==="room"){ const u=S.undo; S.quote.rooms.splice(Math.min(u.idx,S.quote.rooms.length),0,u.roomObj); if(u.wasActive) S.room=u.room; S.undo=null; renderRoom(); renderRoomMenu(); renderResults(); renderQuote(); return; }
-  if(t.id==="undoBtn"){ const u=S.undo; const rm=u&&S.quote.rooms.find(r=>r.name===u.room); if(rm) rm.lines.splice(Math.min(u.idx,rm.lines.length),0,u.line); S.undo=null; renderQuote(); renderRoomMenu(); return; }
+  if(t.id==="undoBtn"){ const u=S.undo; const rm=u&&S.quote.rooms.find(r=>r.name===u.room); if(rm) rm.lines.splice(Math.min(u.idx,rm.lines.length),0,...(u.lines||[u.line])); S.undo=null; renderQuote(); renderRoomMenu(); return; }
   if(t.dataset.q){ S.query=t.dataset.q; $("#q").value=S.query; $("#clearQ").hidden=false; search(); return; }
 });
 document.addEventListener("submit",e=>{ if(e.target.id!=="sideRoomForm") return; e.preventDefault();
@@ -3504,6 +3597,7 @@ document.addEventListener("change",e=>{
     if(t.value==="fresh"){ if(!S.saved) S.saved={quote:structuredClone(S.quote),dirty:S.dirty}; S.quote.rooms=[]; S.room=""; }
     if(t.value==="finish"){ if(!S.saved) S.saved={quote:structuredClone(S.quote),dirty:S.dirty}; S.quote=FIN_QUOTE(); S.room="Primary Bath"; S.allOpen=true; S.folded=[]; PAYDEMO.broken=false; devPayNote(); } // Change finish demo: every case in the brief, with a live payment link
     if(t.value==="finishcom"){ if(!S.saved) S.saved={quote:structuredClone(S.quote),dirty:S.dirty}; if(S.view!=="commercial"){ S.view="commercial"; $("#view").value="commercial"; QI.subtype="Commercial Order Domestic"; S.blendErr=null; } S.quote=FIN_COM_QUOTE(); S.room="Lobby Restroom"; S.allOpen=true; S.folded=[]; PAYDEMO.broken=false; devPayNote(); } // commercial Change finish demo: opens on the Commercial view
+    if(t.value==="plumb"){ if(!S.saved) S.saved={quote:structuredClone(S.quote),dirty:S.dirty}; CR.on=true; $("#conceptRP").checked=true; crHash(true); S.quote=PLUMB_QUOTE(S.quote); crLoad(); S.room="Primary Shower"; S.allOpen=false; S.folded=[]; S.collapsedFor=null; } // QOM-2561: every label state, the markers and the loaded-quantity rule
     if(t.value==="long"){ if(!S.saved) S.saved={quote:structuredClone(S.quote),dirty:S.dirty}; S.quote=LONG_QUOTE(); S.room="Bar"; S.allOpen=true; S.folded=[]; } // for testing "Find in this quote" at the size SCs see
     if(S.room && !S.quote.rooms.some(r=>r.name===S.room)) S.room="";
     if(t.value!=="noroom"&&t.value!=="fresh"&&!S.room) S.room=S.quote.rooms[0]?.name||"";
@@ -3517,7 +3611,8 @@ document.addEventListener("change",e=>{
     if(t.value==="finishcom") renderQView();
     renderQuote(); search(); if(t.value==="long") applyFind(); if(t.value==="tabdot") setQView("info"); renderPageDots(); return; }
   if(t.id==="view"){ setView(t.value); return; }
-  if(t.id==="conceptRP"){ CR.on=t.checked; CR.open=null; CR.size={}; crHash(CR.on); renderQuote(); renderResults(); return; }
+  if(t.id==="conceptRP"){ CR.on=t.checked; crHash(CR.on); renderQuote(); renderResults(); return; }
+  if(t.id==="crSim"){ CR.sim=t.value; return; }
   if(t.id==="riskDemo"){ S.riskDemo=t.checked; applyRiskDemo(t.checked); renderQuote(); renderResults(); return; }
   if(t.id==="detToggle"){ S.det=S.ship=t.checked; renderQuote(); return; }
   if(t.dataset.hdate){ const [room,sku]=t.dataset.hdate.split("|"); const l=S.quote.rooms.find(x=>x.name===room)?.lines.find(x=>x.sku===sku); if(l&&t.value){ const [y,m,d]=t.value.split("-"); l.rdd=`${m}/${d}/${y}`; shipDirty(); renderQuote(); } return; }
@@ -3608,13 +3703,14 @@ document.addEventListener("drop",e=>{
   const rooms=S.quote.rooms;
   const changed = d.type==="room"
     ? moveItem(rooms,x=>x.name===d.room,x=>x.name===el.dataset.rm,after)
-    : moveItem(rooms.find(x=>x.name===d.room).lines,l=>l.sku===d.sku,l=>l.sku===el.dataset.lsku,after);
+    : crMoveUnit(rooms.find(x=>x.name===d.room),d.sku,el.dataset.lsku,after); // a trim takes its attached plumbing; nothing lands between them
   if(changed){ S.dirty=true; renderQuote(); renderRoomMenu(); $("#moveMsg").textContent=(d.type==="room"?d.room:d.sku)+" moved"; }
 });
 document.addEventListener("dragend",endDrag);
 document.addEventListener("keydown",e=>{
   const g=e.target.closest?.(".grip"); if(!g||(e.key!=="ArrowUp"&&e.key!=="ArrowDown")) return; e.preventDefault();
   const isRoom=g.dataset.grip==="room"; const rooms=S.quote.rooms; let list,i;
+  if(!isRoom){ moveLine(g.dataset.groom,g.dataset.gsku,e.key==="ArrowUp"?-1:1); document.querySelector(`.grip[data-grip="line"][data-groom="${CSS.escape(g.dataset.groom)}"][data-gsku="${CSS.escape(g.dataset.gsku)}"]`)?.focus(); return; }
   if(isRoom){ list=rooms; i=rooms.findIndex(r=>r.name===g.dataset.groom); }
   else { list=rooms.find(r=>r.name===g.dataset.groom).lines; i=list.findIndex(l=>l.sku===g.dataset.gsku); }
   const j=e.key==="ArrowUp"?i-1:i+1; if(j<0||j>=list.length) return;
@@ -3898,7 +3994,7 @@ $("#protoHide").addEventListener("click",()=>setProto(false,true)); $("#protoSho
 try{ if(localStorage.getItem("qomProtoHidden")) setProto(false); }catch(e){}
 applyRiskDemo(S.riskDemo); $("#riskDemo").checked=S.riskDemo; S.ship=S.det; $("#detToggle").checked=S.det; // a reload can restore old checkbox state, so always start from the defaults
 $("#conceptRP").checked=CR.on; // concept QOM-2561 starts from the address: #concept-required-parts turns it on
-addEventListener("hashchange",()=>{ const on=/(^#|&)concept-required-parts(&|$)/.test(location.hash); if(on===CR.on) return; CR.on=on; CR.open=null; $("#conceptRP").checked=on; renderQuote(); renderResults(); });
+addEventListener("hashchange",()=>{ const on=/(^#|&)concept-required-parts(&|$)/.test(location.hash); if(on===CR.on) return; CR.on=on; $("#conceptRP").checked=on; renderQuote(); renderResults(); });
 renderRoomMenu(); renderAll();
 // ---------- quote actions menu (••• at the right end of the page tabs; items from QOM staging, Nov 16) ----------
 // right edges aligned with the ••• button, just under it; fixed, so the tab row's horizontal scroll can't clip it
