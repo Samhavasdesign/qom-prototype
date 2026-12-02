@@ -285,7 +285,7 @@ body.ptab-rooms #ptForm{display:none}
 .srgo .srtag{grid-column:2;grid-row:1;justify-self:end;display:inline-flex;align-items:center;height:20px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--ink);color:#fff}
 .srgo .srmeta{grid-column:1/-1;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .srgo .srwarn{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:4px;margin-top:4px;height:20px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--block-bg,#fdecea);color:var(--block,#c62828)}
-.srgo .srwarn.risk{background:var(--caution-bg,#fff4e5);color:var(--caution,#a94e08)}
+.srgo .srwarn.risk{background:var(--warning-bg,#fff4e5);color:var(--warning,#a94e08)}
 .srgo .srwarn svg{width:12px;height:12px}
 .srmore{flex:none;align-self:center;display:grid;place-items:center;width:32px;height:32px;margin-right:8px;border:1px solid transparent;border-radius:999px;background:none;color:var(--ink-2);cursor:pointer}
 .srmore:hover,.srow.menuopen .srmore{border-color:var(--ink);color:var(--ink)}
@@ -300,7 +300,7 @@ body.ptab-rooms #ptForm{display:none}
 /* (Sam, Nov 25) "2 need attention" sits at the row's right, just before the "…" circle, as on the quote's room bars;
    a click on it opens the room like the rest of the row */
 .srow>.srwarn{flex:none;align-self:center;display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;background:var(--block-bg,#fdecea);color:var(--block,#c62828)}
-.srow>.srwarn.risk{background:var(--caution-bg,#fff4e5);color:var(--caution,#a94e08)}
+.srow>.srwarn.risk{background:var(--warning-bg,#fff4e5);color:var(--warning,#a94e08)}
 .srow>.srwarn svg{width:12px;height:12px}
 .srmenu.up{top:auto;bottom:calc(100% - 6px)}
 .srmenu [aria-disabled="true"]{color:var(--ink-3);cursor:default}

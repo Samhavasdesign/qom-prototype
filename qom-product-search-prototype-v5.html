@@ -1555,10 +1555,10 @@ html.navmid .rail.open{width:184px;margin-right:-128px}
   --control-h: 36px;
   --control-h-lg: 40px;
 
-  /* Status: red blocks or destroys, amber is a risk, green is done, blue informs */
-  --destructive: var(--block);         /* #c62828, 5.6:1 */
-  --warning: var(--block);             /* the same red: one red, two roles */
-  --caution: var(--amber);             /* #a94e08: 5.6:1 on white, 4.8:1 on its 10% tint (Dec 2; was #b45309, 4.4:1 on the tint) */
+  /* Status, in Spartan's names (Dec 2, matching Imogen's sp-fe tokens): red blocks or destroys, amber is a risk,
+     green is done, blue informs. --warning is the amber; until Dec 2 it was the red and the amber was --caution. */
+  --destructive: var(--block);         /* #c62828, 5.6:1: deletes, and problems that block */
+  --warning: var(--amber);             /* #a94e08: 5.6:1 on white, 4.8:1 on its 10% tint (Dec 2; was #b45309, 4.4:1 on the tint) */
   --success: var(--ok);                /* #047857, 5.5:1 */
   --info: var(--prog);                 /* #1d4ed8, 6.7:1 */
 
@@ -4538,7 +4538,7 @@ body.ptab-rooms #ptForm{display:none}
 .srgo .srtag{grid-column:2;grid-row:1;justify-self:end;display:inline-flex;align-items:center;height:20px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--ink);color:#fff}
 .srgo .srmeta{grid-column:1/-1;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .srgo .srwarn{grid-column:1/-1;justify-self:start;display:inline-flex;align-items:center;gap:4px;margin-top:4px;height:20px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;background:var(--block-bg,#fdecea);color:var(--block,#c62828)}
-.srgo .srwarn.risk{background:var(--caution-bg,#fff4e5);color:var(--caution,#a94e08)}
+.srgo .srwarn.risk{background:var(--warning-bg,#fff4e5);color:var(--warning,#a94e08)}
 .srgo .srwarn svg{width:12px;height:12px}
 .srmore{flex:none;align-self:center;display:grid;place-items:center;width:32px;height:32px;margin-right:8px;border:1px solid transparent;border-radius:999px;background:none;color:var(--ink-2);cursor:pointer}
 .srmore:hover,.srow.menuopen .srmore{border-color:var(--ink);color:var(--ink)}
@@ -4553,7 +4553,7 @@ body.ptab-rooms #ptForm{display:none}
 /* (Sam, Nov 25) "2 need attention" sits at the row's right, just before the "…" circle, as on the quote's room bars;
    a click on it opens the room like the rest of the row */
 .srow>.srwarn{flex:none;align-self:center;display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;cursor:pointer;background:var(--block-bg,#fdecea);color:var(--block,#c62828)}
-.srow>.srwarn.risk{background:var(--caution-bg,#fff4e5);color:var(--caution,#a94e08)}
+.srow>.srwarn.risk{background:var(--warning-bg,#fff4e5);color:var(--warning,#a94e08)}
 .srow>.srwarn svg{width:12px;height:12px}
 .srmenu.up{top:auto;bottom:calc(100% - 6px)}
 .srmenu [aria-disabled="true"]{color:var(--ink-3);cursor:default}
@@ -5473,7 +5473,7 @@ html:not(#a) .qlxdlg .dlg h2{margin:0 0 8px;outline:none} /* title and descripti
 .qlxdlg .dlgbtns{align-items:center}
 .qlxdlg .dlgbtns .btn{flex:none}
 /* a quote out with a payment link: a risk, so amber, with its icon and words */
-.qanote{display:flex;align-items:flex-start;gap:8px;margin:-4px 0 20px;font-size:13px;line-height:18px;color:var(--caution,#a94e08)}
+.qanote{display:flex;align-items:flex-start;gap:8px;margin:-4px 0 20px;font-size:13px;line-height:18px;color:var(--warning,#a94e08)}
 .qanote svg{flex:none;margin-top:2px}
 /* Duplicate: what to copy, as two radio cards; the chosen one takes a black edge (neutral: bronze is for links and selected rows) */
 .qdcopy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;margin:0;padding:0;border:0}
@@ -5534,7 +5534,7 @@ html:not(#a) .qdopt input{margin-top:2px}
 .qlxat b{display:block;font-weight:500}
 .qlxat small{display:block;font-size:12px;line-height:16px;color:var(--muted-foreground,var(--ink-2));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qlxat.red b,.qlxat.red svg{color:var(--destructive,#c62828)}
-.qlxat.amber b,.qlxat.amber svg{color:var(--caution,#a94e08)}
+.qlxat.amber b,.qlxat.amber svg{color:var(--warning,#a94e08)}
 .qlxat.info b,.qlxat.info svg{color:var(--info,#1d4ed8)}
 .qlxat-act{font-size:13px;color:var(--ink-2);text-align:right}
 .hm-attn .hm-row:hover .hm-rp b,.qlxatn .hm-row:hover .hm-rp b{text-decoration:underline;text-underline-offset:3px}

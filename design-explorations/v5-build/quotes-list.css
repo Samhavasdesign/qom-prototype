@@ -373,7 +373,7 @@ html:not(#a) .qlxdlg .dlg h2{margin:0 0 8px;outline:none} /* title and descripti
 .qlxdlg .dlgbtns{align-items:center}
 .qlxdlg .dlgbtns .btn{flex:none}
 /* a quote out with a payment link: a risk, so amber, with its icon and words */
-.qanote{display:flex;align-items:flex-start;gap:8px;margin:-4px 0 20px;font-size:13px;line-height:18px;color:var(--caution,#a94e08)}
+.qanote{display:flex;align-items:flex-start;gap:8px;margin:-4px 0 20px;font-size:13px;line-height:18px;color:var(--warning,#a94e08)}
 .qanote svg{flex:none;margin-top:2px}
 /* Duplicate: what to copy, as two radio cards; the chosen one takes a black edge (neutral: bronze is for links and selected rows) */
 .qdcopy{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;min-width:0;margin:0;padding:0;border:0}
@@ -434,7 +434,7 @@ html:not(#a) .qdopt input{margin-top:2px}
 .qlxat b{display:block;font-weight:500}
 .qlxat small{display:block;font-size:12px;line-height:16px;color:var(--muted-foreground,var(--ink-2));white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qlxat.red b,.qlxat.red svg{color:var(--destructive,#c62828)}
-.qlxat.amber b,.qlxat.amber svg{color:var(--caution,#a94e08)}
+.qlxat.amber b,.qlxat.amber svg{color:var(--warning,#a94e08)}
 .qlxat.info b,.qlxat.info svg{color:var(--info,#1d4ed8)}
 .qlxat-act{font-size:13px;color:var(--ink-2);text-align:right}
 .hm-attn .hm-row:hover .hm-rp b,.qlxatn .hm-row:hover .hm-rp b{text-decoration:underline;text-underline-offset:3px}
