@@ -4556,8 +4556,9 @@ html.warm .ncseg input:checked+span{background:var(--navy-wash);border-color:var
 .ncfs:disabled .ncseg{opacity:.5}
 .ncfs:disabled .ncseg input{cursor:not-allowed}
 .nccard .pf-box.bad{border-color:var(--destructive)}
-.ncerr{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--destructive)}
-.ncerr svg{flex:none;margin-top:1px}
+/* the message sits centred on its icon (Sam, Dec 3; it hung below it, top-aligned) */
+.ncerr{display:flex;align-items:center;gap:6px;font-size:12px;line-height:16px;color:var(--destructive)}
+.ncerr svg{flex:none}
 /* a risk under a field (Sam, Dec 3; the sold-to can't change after Create): the inline error's shape in the warning amber, 5.6:1 on white */
 .ncwarn{display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:16px;color:var(--warning,#a94e08)}
 .ncwarn svg{flex:none;margin-top:1px}
