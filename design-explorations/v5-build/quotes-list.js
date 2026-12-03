@@ -306,7 +306,7 @@ root.innerHTML=`
   <div class="qlxphits" id="qlxProjHit" hidden></div>
   <section class="qlxph" id="qlxProj" hidden aria-labelledby="qlxProjT"></section>
   <section class="qlxph qlxarchh" id="qlxArch" hidden aria-labelledby="qlxArchT"><div class="qlxph-top"><button type="button" class="qlxback" data-qlx="archx">${IC.left}Quotes &amp; orders</button></div>
-    <p class="qlxph-eye">${IC.arch}Out of the list</p><h2 id="qlxArchT" tabindex="-1">Lost and archived quotes</h2>
+    <h2 id="qlxArchT" tabindex="-1">Lost and archived quotes</h2>
     <p class="qlxph-meta">Out of your pipeline. A lost quote goes back to Quotes when you change its pipeline status in Quick view; an archived one opens read-only until you unarchive it.</p></section>
   <div class="qlxtabs" role="tablist" aria-label="Quotes, orders or projects">${Object.entries(TABS).map(([k,t])=>`<button type="button" role="tab" class="qlxtab" id="qlxTab-${k}" data-qlxtab="${k}" aria-controls="qlxPanel">${t.icon}<span>${t.name}</span><em id="qlxTabN-${k}"></em></button>`).join("")}</div>
   <div id="qlxPanel" role="tabpanel">
