@@ -5786,6 +5786,11 @@ html.warm .qlxdtpre button[aria-pressed="true"]{border-color:var(--navy,#001e52)
 .qlxt .qlxexpn.soon{color:var(--amber);font-weight:500}
 .qlxt .qlxexpn.gone{color:var(--block);font-weight:500}
 .qlxt .c-id .p2{white-space:nowrap}
+
+/* Needs your attention's dismiss button (Sam, Dec 3): the header's only control, a 28px × at its right, centred on the heading */
+.qlxatn .hm-rh{align-items:center}
+.qlxrecx{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px -6px -6px 0;border:0;border-radius:var(--r-sm,3px);background:none;color:var(--ink-2);cursor:pointer}
+.qlxrecx:hover{background:rgba(0,0,0,.06);color:var(--ink)}
 </style>
 <script>
 /* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332; brief "Improved Quote Search") ====
@@ -5804,6 +5809,8 @@ const q=s=>document.querySelector(s);
 const X={on:true,q:"",who:"me",type:"",pipes:new Set(),stale:false,soon:false,paid:false,sent:false,arch:false,expd:false,com:true,tot:true,lostX:new Set(),due:false,ship:false,val:0,sort:"id",dir:-1,size:50,page:1,qv:null,
   tab:"quotes",sortBy:{quotes:["mine",-1],orders:["odate",-1],projects:["act",-1]},found:"",exp:false,proj:"",specs:new Set(),specQ:"",dt:{f:"",from:"",to:"",pre:""}};
 X.sort="mine"; /* your own last edit first (Sam, Dec 1; it was last edited by anyone first earlier the same day) */
+let attnX=new Set(); try{ attnX=new Set(JSON.parse(localStorage.getItem("qom-v5-attnx")||"[]")); }catch(e){}
+const saveAttnX=()=>{ try{ localStorage.setItem("qom-v5-attnx",JSON.stringify([...attnX])); }catch(e){} };
 try{ X.on=localStorage.getItem("qom-v5-qlx")!=="off"; const st_=localStorage.getItem("qom-v5-qlxtab"); if(st_==="orders"||st_==="projects"){ X.tab=st_; [X.sort,X.dir]=X.sortBy[st_]; } }catch(e){}
 
 /* pipeline status: sp-fe's PROJECT_STATUS (quote-constants.ts) plus Lost; rank sets the sort order */
@@ -6059,7 +6066,7 @@ const IC={
 const root=document.createElement("div"); root.className="qlx"; root.id="qlx";
 root.innerHTML=`
   <button type="button" class="btn lg qlxnew" data-qlx="new">${IC.plus}New quote</button>
-  <section class="hm-recent qlxrec qlxatn" id="qlxRec" aria-labelledby="qlxRecT"><div class="hm-rh"><h2 id="qlxRecT">Needs your attention</h2><button type="button" class="hm-all" data-qlx="attall">Show all in the list</button></div><ul class="hm-rlist" id="qlxRecL"></ul></section>
+  <section class="hm-recent qlxrec qlxatn" id="qlxRec" aria-labelledby="qlxRecT"><div class="hm-rh"><h2 id="qlxRecT">Needs your attention</h2><button type="button" class="qlxrecx" data-qlx="attx" aria-label="Dismiss Needs your attention" title="Dismiss">${IC.x}</button></div><ul class="hm-rlist" id="qlxRecL"></ul></section>
   <div class="qlxsearch">${IC.search}<input type="search" id="qlxQ" placeholder="Search by project, address, specifier, customer or quote #" aria-label="Search quotes and orders" autocomplete="off"><button type="button" class="qlxqx" id="qlxQx" aria-label="Clear search" title="Clear search" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="qlxphits" id="qlxProjHit" hidden></div>
   <section class="qlxph" id="qlxProj" hidden aria-labelledby="qlxProjT"></section>
@@ -6316,8 +6323,12 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   q("#qlxAttW").classList.toggle("on",att.length>0); q("#qlxAttL").textContent=!att.length?"Needs attention":att.length===1?attName(att[0]):`Needs attention: ${att.length}`; pillX("#qlxAttW","att",att.length>0);
   root.querySelector("[data-qlx=clear]").hidden=!(X.proj||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.who!=="me"||X.q); /* Mine is the default (Sam, Nov 25), so it isn't a filter */
   /* Needs your attention (Dec 1): hidden while you search, filter or look at a project, and on Orders, so results come straight up */
-  const att_=attnList(), recOn=X.tab==="quotes"&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
-  q("#qlxRec").hidden=!recOn; root.classList.toggle("qlx-attn",recOn); requestAnimationFrame(fitAttn); if(recOn){ q("#qlxRecL").innerHTML=att_.slice(0,5).map(attnRow).join(""); q("#qlxRecT").textContent=`Needs your attention · ${att_.length}`; }
+  const att_=attnList(); let recOn=X.tab==="quotes"&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
+  /* dismissed (Sam, Dec 3: an × in place of the count and "Show all in the list"): the box stays away, remembered in the browser,
+     until something new needs attention; the Needs attention filter still lists them all */
+  const attK=({x,a})=>x.id+":"+a.l, attNew=att_.some(t=>!attnX.has(attK(t)));
+  recOn=recOn&&attNew;
+  q("#qlxRec").hidden=!recOn; root.classList.toggle("qlx-attn",recOn); requestAnimationFrame(fitAttn); if(recOn){ q("#qlxRecL").innerHTML=att_.slice(0,5).map(attnRow).join(""); }
   /* count */
   const allQ=X.tab==="quotes"?rowsFor("quotes",true):[], nArch=allQ.filter(x=>!X.arch&&!vis(x)||X.arch&&isHid(x)).length, nExp=allQ.filter(isExp).length;
   const hideLink=(k,n,l)=>n?(X[k]?` · including ${n} ${l} · <button type="button" class="qlxarchb" data-qlxhide="${k}">Hide ${l}</button>`:` · <button type="button" class="qlxarchb" data-qlxhide="${k}">Show ${n} ${l}</button>`):"";
@@ -6679,6 +6690,8 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlx==="noproj"){ closeProject(false); q("#qlxQ").focus(); return; }
   if(d.qlxdtp){ const p_=DTPRE.find(z=>z[0]===d.qlxdtp); if(X.dt.pre===d.qlxdtp) Object.assign(X.dt,{from:"",to:"",pre:""}); else { const [a,b]=p_[2](); Object.assign(X.dt,{from:a,to:b,pre:d.qlxdtp}); } X.page=1; render(); q(`[data-qlxdtp="${d.qlxdtp}"]`)?.focus(); return; }
   if(d.qlx==="attall"){ window.qlxShowAttention(); q("#qlxAttW .qlxpb")?.focus(); return; }
+  if(d.qlx==="attx"){ const was=new Set(attnX); attnList().forEach(({x,a})=>attnX.add(x.id+":"+a.l)); saveAttnX(); render(); q("#qlxQ")?.focus();
+    undoToast("Needs your attention dismissed","It comes back when something new needs attention. Needs attention in the filters lists them all.",()=>{ attnX=was; saveAttnX(); render(); }); return; }
   if(d.qlxcopy){ ev.stopPropagation(); navigator.clipboard?.writeText(d.qlxcopy).catch(()=>{}); showToast("Copied "+d.qlxcopy,"ok"); return; }
   if(d.qlxqv){ ev.stopPropagation(); qvOpen(d.qlxqv,b); return; }
   if(d.qlxopen){ ev.preventDefault(); openQuote(d.qlxopen); return; }

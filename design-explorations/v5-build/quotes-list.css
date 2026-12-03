@@ -571,3 +571,8 @@ html.warm .qlxdtpre button[aria-pressed="true"]{border-color:var(--navy,#001e52)
 .qlxt .qlxexpn.soon{color:var(--amber);font-weight:500}
 .qlxt .qlxexpn.gone{color:var(--block);font-weight:500}
 .qlxt .c-id .p2{white-space:nowrap}
+
+/* Needs your attention's dismiss button (Sam, Dec 3): the header's only control, a 28px × at its right, centred on the heading */
+.qlxatn .hm-rh{align-items:center}
+.qlxrecx{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px -6px -6px 0;border:0;border-radius:var(--r-sm,3px);background:none;color:var(--ink-2);cursor:pointer}
+.qlxrecx:hover{background:rgba(0,0,0,.06);color:var(--ink)}
