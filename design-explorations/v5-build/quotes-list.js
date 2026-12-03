@@ -15,8 +15,10 @@ const q=s=>document.querySelector(s);
 const X={on:true,q:"",who:"me",type:"",pipes:new Set(),stale:false,soon:false,paid:false,sent:false,arch:false,archV:false,role:"resi",expd:false,com:true,tot:true,lostX:new Set(),due:false,ship:false,val:0,sort:"id",dir:-1,size:50,page:1,qv:null,
   tab:"quotes",sortBy:{quotes:["mine",-1],orders:["odate",-1],projects:["act",-1]},found:"",exp:false,proj:"",specs:new Set(),specQ:"",dt:{f:"",from:"",to:"",pre:""}};
 X.sort="mine"; /* your own last edit first (Sam, Dec 1; it was last edited by anyone first earlier the same day) */
-let attnX=new Set(); try{ attnX=new Set(JSON.parse(localStorage.getItem("qom-v5-attnx")||"[]")); }catch(e){}
-const saveAttnX=()=>{ try{ localStorage.setItem("qom-v5-attnx",JSON.stringify([...attnX])); }catch(e){} };
+/* dismissing Action items lasts until the page is reloaded (Sam, Dec 3; it was remembered in the browser), or until something new
+   needs attention; moving between pages in the app keeps it dismissed */
+let attnX=new Set(); try{ localStorage.removeItem("qom-v5-attnx"); }catch(e){}
+const saveAttnX=()=>{};
 try{ X.on=localStorage.getItem("qom-v5-qlx")!=="off"; const st_=localStorage.getItem("qom-v5-qlxtab"); if(st_==="orders"||st_==="projects"){ X.tab=st_; [X.sort,X.dir]=X.sortBy[st_]; } }catch(e){}
 
 /* pipeline status: sp-fe's PROJECT_STATUS (quote-constants.ts) plus Lost; rank sets the sort order */
@@ -992,7 +994,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlxdtp){ const p_=(DTPRE[X.tab]||DTPRE.quotes).find(z=>z[0]===d.qlxdtp); if(X.dt.pre===d.qlxdtp) Object.assign(X.dt,{from:"",to:"",pre:""}); else { const [a,b]=p_[2](); Object.assign(X.dt,{from:a,to:b,pre:d.qlxdtp,custom:false}); } X.page=1; render(); q(`[data-qlxdtp="${d.qlxdtp}"]`)?.focus(); return; }
   if(d.qlx==="attall"){ window.qlxShowAttention(); q("#qlxAttW .qlxpb")?.focus(); return; }
   if(d.qlx==="attx"){ const was=new Set(attnX); attnList().forEach(({x,a})=>attnX.add(x.id+":"+a.l)); saveAttnX(); render(); q("#qlxQ")?.focus();
-    undoToast("Action items dismissed","They come back when something new needs attention. Action items in the filters lists them all.",()=>{ attnX=was; saveAttnX(); render(); }); return; }
+    undoToast("Action items dismissed","They come back when you reload the page, or when something new needs attention.",()=>{ attnX=was; saveAttnX(); render(); }); return; }
   if(d.qlxcopy){ ev.stopPropagation(); navigator.clipboard?.writeText(d.qlxcopy).catch(()=>{}); showToast("Copied "+d.qlxcopy,"ok"); return; }
   if(d.qlxqv){ ev.stopPropagation(); qvOpen(d.qlxqv,b); return; }
   if(d.qlxopen){ ev.preventDefault(); openQuote(d.qlxopen); return; }
