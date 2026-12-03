@@ -115,12 +115,9 @@ const lostShort=l=>l==="Lost for Other Reasons"?"Other reasons":l.replace(/^Lost
     else if(!r.pay&&["Predictable","Feasible","Possible"].includes(r.pipe)&&!rnd(5)){ const d=new Date(2026,10,24-2-rnd(20));
       r.sent={date:String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+"/"+d.getFullYear(),depR:.5}; } });
   /* expired: set by the rule in seedRows (30 days Resi, 18 months Com.), no longer seeded here */ })();
-(function seedArch(){ let s=13; const rnd=n=>{ s=(s*9301+49297)%233280; return Math.floor(s/233280*n); };
-  const END=new Date(2026,10,20);
-  QL.rows.forEach(r=>{ if(r.built||r.ord||r.pay) return; const p=r.pipe;
-    if(!((p==="Lost"&&rnd(4))||(p==="Duplicate"&&rnd(3))||(p==="On Hold"&&!rnd(3)))) return;
-    const d=new Date(+r.date.slice(6),+r.date.slice(0,2)-1,+r.date.slice(3,5)+20+rnd(60)); if(d>END) d.setTime(END-864e5*rnd(10));
-    r.arch={reason:p==="Lost"?(r.lost||LOST[rnd(LOST.length)]):p==="Duplicate"?"Duplicate Quote":"On Hold",date:String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+"/"+d.getFullYear()}; }); })();
+/* no quote starts archived (Sam, Dec 3: "we shouldn't auto archive anything"): a quote is archived only when an SC archives it from
+   Quick view. Until Dec 3 the mock archived most Lost and Duplicate quotes and a third of On Hold ones (seedArch), which hid
+   Duplicates that Leslie wants to see. Lost quotes are still hidden by default, a view setting, not archiving */
 const payOf=r=>{ if(!r.built) return r.pay||null; const o=window.qomOrd; return o&&!o.ord&&(o.pay==="pending"||o.pay==="held")?{st:o.pay,date:o.paidDate,time:o.paidTime}:null; };
 const isPaid=r=>!!payOf(r);
 /* the open quote converts in the prototype (Convert to order, or M3 answering a paid quote): it moves to the Orders tab */
@@ -194,6 +191,8 @@ const isSent=r=>!!r.sent&&!r.ord&&!r.arch&&!payOf(r);
 /* archived and Lost quotes are hidden by default (Leslie, Dec 1: Lost should just go away; Duplicates still matter). Picking
    Lost in Pipeline status, or "Show n lost or archived", brings them back */
 const isHid=x=>!!x.arch||x.pipe==="Lost";
+/* what the count row's link names: "lost", "archived" or "lost or archived", by what's actually hidden */
+const hidLbl=r=>{ const a=r.some(x=>x.arch), l=r.some(x=>!x.arch&&x.pipe==="Lost"); return a&&l?"lost or archived":a?"archived":"lost"; };
 const vis=x=>X.arch||!isHid(x)||(x.pipe==="Lost"&&!x.arch&&X.pipes.has("Lost"));
 const pipeName=x=>x.pipe==="Lost"&&x.lost?"Lost · "+lostShort(x.lost):x.pipe;
 const isSoon=r=>!r.ord&&!r.arch&&!payOf(r)&&!(r.exp&&daysTo(r.exp)<0)&&STALE_OK(r.pipe)&&!!rowConv(r)&&daysTo(rowConv(r))>=0&&daysTo(rowConv(r))<=14;
@@ -561,7 +560,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   const mq=X.q?` matching “${esc(X.q)}”`:"", nOO=all.filter(x=>x.oo).length, n=all.length.toLocaleString("en-US");
   q("#qlxCount").innerHTML=(X.tab==="quotes"?`<b>${n}</b> ${all.length===1?"quote":"quotes"} not converted yet${mq}`
     :`<b>${n}</b> ${all.length===1?"order":"orders"}${mq}${all.length?` · ${all.length-nOO} from quotes · ${nOO} with no quote`:""}`)
-    +hideLink("arch",nArch,"lost or archived")
+    +hideLink("arch",nArch,hidLbl(allQ.filter(isHid)))
     +(X.found?` · <span class="qlxfound">${X.found}</span>`:"");
   /* head */
   const COLS_=COLS();
