@@ -5746,6 +5746,10 @@ html.warm .qlxdtpre button[aria-pressed="true"]{border-color:var(--navy,#001e52)
 /* Your last edit (Dec 1): a quote you've never edited shows its last edit in grey, with who made it */
 .qlxt .qlxnotme{color:var(--ink-2)}
 .qlxt .c-mine{white-space:nowrap}
+/* a left-aligned column after the right-aligned amounts (Total, Paid, Unshipped) starts 32px in, not 9px (Sam, Dec 3: Total and
+   Your last edit met in the middle with 18px between them, Total's arrow against the next heading) */
+.qlxt td:is(.c-tot,.c-paid,.c-ship)+td:is(.c-mine,.c-sc){padding-left:32px}
+.qlxt th:is(.c-tot,.c-paid,.c-ship)+th:is(.c-mine,.c-sc) :is(button,.th){padding-left:32px}
 .qlxt tr.qlxgrp td{padding:14px 12px 6px;border-bottom:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);cursor:default}
 .qlxt tr.qlxgrp:hover td{background:var(--bg)}
 /* ---- Needs your attention on the right (Sam, Dec 1): from xl up it's a right-hand column that starts level with the page title
