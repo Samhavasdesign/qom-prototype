@@ -6436,7 +6436,7 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   syncTabs(P.length); root.querySelector(".qlxseg").hidden=false; q("#qlxPanel").setAttribute("aria-labelledby","qlxTab-projects"); root.classList.remove("qlx-ords"); root.classList.add("qlx-projs");
   ["#qlxPipeW","#qlxAttW","#qlxRec","#qlxProjHit"].forEach(sel=>{ q(sel).hidden=true; }); root.classList.remove("qlx-attn"); requestAnimationFrame(fitAttn); renderProjHead();
   renderSpecPill(); renderDatePill(); renderOtPill();
-  root.querySelector("[data-qlx=clear]").hidden=!(X.who!=="me"||X.q||X.specs.size);
+  root.querySelector("[data-qlx=clear]").hidden=!(X.q||X.specs.size);
   q("#qlxCount").innerHTML=`<b>${P.length.toLocaleString("en-US")}</b> ${P.length===1?"project":"projects"}${X.q?` matching “${esc(X.q)}”`:""} · most recent activity first`;
   q("#qlxHead").innerHTML=[["proj","Project"],["spec","Specifier"],["nq","Open quotes"],["no","Orders"],["buy","Purchasers"],["edited","Last activity"]].map(([k,l])=>`<th scope="col" class="c-${k}"><span class="th">${l}</span></th>`).join("");
   q("#qlxBody").innerHTML=rows.length?rows.map(R=>`<tr data-qlxprow="${esc(R.name)}" tabindex="0" aria-label="Open project ${esc(R.name)}">
@@ -6486,7 +6486,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   q("#qlxAttPop").innerHTML=QF.map(([k,ic,l,fn,t])=>`<label class="qlxopt" title="${t}"><input type="checkbox" data-qlxatt="${k}"${X[k]?" checked":""}><span class="qlxatt">${ic}${l}</span><em>${base.filter(fn).length}</em></label>`).join("")
     +(att.length?`<div class="qlxpopf"><button type="button" data-qlxclr="att">Clear</button></div>`:"");
   q("#qlxAttW").classList.toggle("on",att.length>0); q("#qlxAttL").textContent=!att.length?"Action items":att.length===1?attName(att[0]):`Action items: ${att.length}`; /* the filter is "Action items" (Leslie's word) and the box "Needs your attention" (Sam, Dec 3): the filter works on any scope, so "your" would be wrong on Everyone */ /* "Needs your attention" (Sam, Dec 3, later); "Action items" for a few hours before that, Leslie's words (Dec 1 sync: "action items… this is what needs attention"); it was "Needs attention" (Sam, Dec 3) */ pillX("#qlxAttW","att",att.length>0);
-  root.querySelector("[data-qlx=clear]").hidden=!(X.otypes.size||X.proj||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.expsoon||X.blocked||X.frfail||X.quiet||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.who!=="me"||X.q); /* Mine is the default (Sam, Nov 25), so it isn't a filter */
+  root.querySelector("[data-qlx=clear]").hidden=!(X.otypes.size||X.proj||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.expsoon||X.blocked||X.frfail||X.quiet||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.q); /* the scope (Mine, the showroom or unit, everyone) is a view, not a filter, so it never shows Clear filters and Clear filters leaves it alone (Sam, Dec 3; it showed whenever the scope wasn't Mine, and reset it) */
   /* Needs your attention (Dec 1): hidden while you search, filter or look at a project, and on Orders, so results come straight up */
   const att_=attnList(); let recOn=X.tab==="quotes"&&!X.archV&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
   /* dismissed (Sam, Dec 3: an × in place of the count and "Show all in the list"): the box stays away, remembered in the browser,
@@ -6934,7 +6934,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlx==="archx"){ X.archV=false; X.page=1; X.found=""; render(); q("[data-qlx=archv]")?.focus()||q("#qlxQ")?.focus(); return; }
   if(d.qlx==="retry"){ LD.err=false; LD.errSig=null; LD.retried=true; render(); q("#qlxQ").focus(); return; }
   if(d.qlx==="everyone"){ X.who="all"; X.page=1; render(); return; }
-  if(d.qlx==="clear"){ X.archV=false; X.otypes.clear(); X.proj=""; X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.expsoon=false; X.blocked=false; X.frfail=false; X.quiet=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type=""; X.who="me"; X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
+  if(d.qlx==="clear"){ X.archV=false; X.otypes.clear(); X.proj=""; X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.expsoon=false; X.blocked=false; X.frfail=false; X.quiet=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type="";  X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
   if(b) return;
   /* anywhere else on a row opens its Quick view again (Sam, Dec 3). It did from Nov 25; on Dec 1 a row click opened the quote or order
      (from Annie's notes, the side preview confused her), but in the Dec 1 sync the SCs liked the side panel because a wrong click
