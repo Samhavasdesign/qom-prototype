@@ -6236,7 +6236,12 @@ function renderDatePop(){ const fs=DTF[X.tab]||DTF.quotes, cur=dtField(X.tab), y
    filters, 16px under it */
 function fitAttn(){ const m=q(".qlxmeta"), box=q("#qlxRec"), bar=root.querySelector(".qlxbar"); if(!m||!bar) return;
   /* only once it is the right-hand column: mid-resize the width can be wide before the xl rules apply */
+  box.style.top="";
   if(!root.classList.contains("qlx-attn")||box.hidden||getComputedStyle(box).position!=="absolute"){ m.style.paddingTop=""; return; }
+  /* centred top to bottom on the block beside it, from its own top (level with the title) to the filter row's bottom (Sam, Dec 3:
+     with three rows it ended level with the tabs); it never starts above the title */
+  const bt=box.getBoundingClientRect(), slack=bar.getBoundingClientRect().bottom-bt.top-bt.height;
+  if(slack>1) box.style.top=(parseFloat(getComputedStyle(box).top)||0)+Math.round(slack/2)+"px";
   /* measured from the filter row (its bottom margin included), so the count row's own padding never feeds back in; padding, since a
      margin would merge with the filter row's */
   const need=Math.ceil(box.getBoundingClientRect().bottom+16-(bar.getBoundingClientRect().bottom+(parseFloat(getComputedStyle(bar).marginBottom)||0)));
