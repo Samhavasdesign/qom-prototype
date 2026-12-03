@@ -606,7 +606,9 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
      whose second line shows it carries it as a second sort button, "Quote / Expires" and "Specifier / Customer". They were in the Sort
      menu until it went on Dec 1 */
   const SUBS={id:["exp","Expires"],spec:["cust","Customer"]}, ks=sortsFor(X.tab);
-  const sbtn=(k,l)=>`<button type="button" data-qlxsort="${k}" title="${X.sort===k&&!REV[k]?"Sorted":"Sort"} by ${SORTLBL[k].toLowerCase()}, ${SORTSAY[k][sortNext(k)>0?0:1]}">${l}<span class="si${X.sort===k?" on":""}${(X.sort===k?X.dir:FIRST[k])<0?" dn":""}">${IC.up}</span></button>`;
+  const sbtn=(k,l)=>`<button type="button" data-qlxsort="${k}"${X.sort===k?' class="qlxson"':""} title="${X.sort===k&&!REV[k]?"Sorted":"Sort"} by ${SORTLBL[k].toLowerCase()}, ${SORTSAY[k][sortNext(k)>0?0:1]}">${l}${REV[k]?`<span class="si${X.sort===k?" on":""}${(X.sort===k?X.dir:FIRST[k])<0?" dn":""}">${IC.up}</span>`:""}</button>`;
+  /* arrows only where a click can reverse (Sam, Dec 3): Total, Last edited, Order date, Paid, Unshipped. One-way headings have no
+     arrow; they still sort on a click, and the sorted one is bronze */
   q("#qlxHead").innerHTML=COLS_.map(([k,l])=>{ const sub=SUBS[k]&&ks.includes(SUBS[k][0])?SUBS[k]:null, on=X.sort===k?k:sub&&X.sort===sub[0]?sub[0]:"";
     return `<th scope="col" class="c-${k}${sub?" two":""}"${on?` aria-sort="${X.dir>0?"ascending":"descending"}"`:""}>${ks.includes(k)?sbtn(k,l):`<span class="th">${l}</span>`}${sub?`<span class="thsep" aria-hidden="true">/</span>${sbtn(sub[0],sub[1])}`:""}</th>`; }).join("");
   /* body */
