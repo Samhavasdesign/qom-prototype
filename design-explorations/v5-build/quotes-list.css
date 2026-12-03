@@ -623,3 +623,13 @@ body.qlx-bronze .qlxt th.two button.qlxson{color:var(--bronze)}
 /* the Order cell's third line: the quote it came from, a link, or "No QOM quote" (Dec 3) */
 .qlxt .c-ord .qlxfromq{display:block;font-size:12px;line-height:16px;color:var(--ink-2);font-weight:400}
 .qlxt .c-ord .qlxfromq a{font-weight:400;color:var(--bronze,var(--ink-2));text-decoration:underline;text-underline-offset:2px}
+
+/* copy buttons beside the customer and description (Dec 3): the text keeps its ellipsis; the button hangs off the end on hover */
+.qlxt .qlxcpw{display:flex;max-width:none}
+.qlxt .c-cust .qlxcpt{display:block;max-width:172px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qlxt .c-desc .qlxcpt{display:block;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* line shipping status (Dec 3): a note under Unshipped, and per line in Quick view */
+.qlxt .c-ship .p2{display:block;font-size:12px;color:var(--ink-2)}
+.qlxt .c-ship .qlxbo{color:var(--warning,#a94e08);font-weight:500}
+.qvls{font-weight:500;color:var(--ink-2)}.qvls.bo{color:var(--warning,#a94e08)}.qvls.ok{color:var(--success,#047857)}
+.qvfacts .qvqlink{color:var(--bronze,var(--ink));text-decoration:underline;text-underline-offset:3px;font-weight:500}

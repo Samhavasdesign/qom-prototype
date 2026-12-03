@@ -5842,6 +5842,16 @@ body.qlx-bronze .qlxt th.two button.qlxson{color:var(--bronze)}
 /* the Order cell's third line: the quote it came from, a link, or "No QOM quote" (Dec 3) */
 .qlxt .c-ord .qlxfromq{display:block;font-size:12px;line-height:16px;color:var(--ink-2);font-weight:400}
 .qlxt .c-ord .qlxfromq a{font-weight:400;color:var(--bronze,var(--ink-2));text-decoration:underline;text-underline-offset:2px}
+
+/* copy buttons beside the customer and description (Dec 3): the text keeps its ellipsis; the button hangs off the end on hover */
+.qlxt .qlxcpw{display:flex;max-width:none}
+.qlxt .c-cust .qlxcpt{display:block;max-width:172px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qlxt .c-desc .qlxcpt{display:block;max-width:104px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* line shipping status (Dec 3): a note under Unshipped, and per line in Quick view */
+.qlxt .c-ship .p2{display:block;font-size:12px;color:var(--ink-2)}
+.qlxt .c-ship .qlxbo{color:var(--warning,#a94e08);font-weight:500}
+.qvls{font-weight:500;color:var(--ink-2)}.qvls.bo{color:var(--warning,#a94e08)}.qvls.ok{color:var(--success,#047857)}
+.qvfacts .qvqlink{color:var(--bronze,var(--ink));text-decoration:underline;text-underline-offset:3px;font-weight:500}
 </style>
 <script>
 /* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332; brief "Improved Quote Search") ====
@@ -5992,6 +6002,19 @@ const ALL=()=>QL.rows.concat(ORD_ONLY);
 const OTYPES=["Sales order","Samples","Warranty replacement","Export"];
 (function seedOtype(){ ALL().filter(r=>r.ord&&!r.built).forEach((r,i)=>{ if(i%6===1){ r.otype="Samples"; r.nc=true; r.paidR=0; } else if(i%9===4){ r.otype="Warranty replacement"; r.nc=true; r.paidR=0; } else if(i%7===3) r.otype="Export"; }); })();
 const otypeOf=r=>r.otype||(r.nc?"Samples":"Sales order");
+/* payer, when it isn't the sold-to (Sam, Dec 3): the list leaves Payer out (Annie: they're the same), and Quick view shows it only when
+   it differs, e.g. a contractor buys and the owner's company pays. Mock: a few commercial quotes and orders */
+(function seedPayer(){ const PAY=["Hollis Park Development","Orchard Lane Homes","Meridian Hospitality Group"]; ALL().filter(r=>r.type==="Commercial"&&!r.built).forEach((r,i)=>{ if(i%5===2) r.payer=PAY[i%PAY.length]; }); })();
+const payerOf=r=>r.built?(tfv("payer")||""):(r.payer||"");
+const payDiff=r=>{ const p=payerOf(r); return p&&title(p).toLowerCase()!==title(r.cust||"").toLowerCase()?title(p):""; };
+/* shipping status per line on orders (Sam, Dec 3; Annie checks shipped, picklist printed, backordered and FedEx tracking): each line
+   is Shipped, Picklist printed or Backordered, as many unshipped as the order's unshipped share; the row sums it under Unshipped
+   ("2 lines backordered") and Quick view lists it per line. Mock, from the order number */
+const LSTAT=["Picklist printed","Backordered"];
+function lineStats(x){ const ls=rowRooms(x).flatMap(r=>r.lines); if(!x.ord) return ls.map(()=>""); const n=ls.length, un=rowShip(x)>0?Math.max(1,Math.round(n*(x.shipR??0))):0, h=+String(x.ord).slice(-3);
+  return ls.map((l,i)=>i<n-un?"Shipped":LSTAT[(h+i)%2]); }
+function shipNote(x){ const st=lineStats(x), b=st.filter(t=>t==="Backordered").length, pk=st.filter(t=>t==="Picklist printed").length;
+  return b?`<span class="p2 qlxbo">${b} ${b===1?"line":"lines"} backordered</span>`:pk?`<span class="p2">${pk} ${pk===1?"line":"lines"} picklist printed</span>`:""; }
 /* Domestic or Export (Sam, Dec 3): production's Type reads "Residential Order Domestic"; the list showed only Resi. or Com. Quote rows
    add "Export" when it is (it changes tax and shipping), and Quick view's header reads the full type, "Residential · Domestic". An
    order's Export follows its order type. Mock: one open quote in eight is Export; 6000024967 reads its Order Subtype */
@@ -6501,8 +6524,10 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   const qvb=x=>`<button type="button" class="qlxqvb" data-qlxqv="${K(x)}" aria-label="Quick view of ${x.oo?"order "+x.ord:"quote "+x.id}" title="Quick view">${IC.eye}<span>Quick view</span></button>`;
   const projCell=x=>{ const ad=rowAddr(x); return `<td class="c-proj">${x.proj?(X.proj?`<span class="p1" title="${esc(x.proj)}">${hl(x.proj,ws)}</span>`:`<button type="button" class="p1 qlxplink" data-qlxproj="${esc(x.proj)}" title="Everything for ${esc(x.proj)}">${hl(x.proj,ws)}</button>`):`<span class="p1" title="No project name. Shown: ${esc(nameSrc(x))}">${hl(rowName(x),ws)}</span>`}${ad?`<span class="p2" title="${esc(ad)}">${hl(ad,ws)}</span>`:""}</td>`; };
   /* Specifier on top, the sold-to customer beneath (Annie, Dec 1: customer and payer are always the same; the specifier is what differs) */
+  /* copy buttons on the customer and the description (Sam, Dec 3; production had them, for pasting into M3 or an email) */
+  const cpB=(v,what)=>v?`<button type="button" class="qlxcp" data-qlxcopy="${esc(v)}" aria-label="Copy ${what} ${esc(v)}" title="Copy">${IC.copy}</button>`:"";
   const custCell=x=>{ const sp=specOf(x);
-    return `<td class="c-cust c-spec">${sp.firm?`<span class="p1" title="${esc(sp.firm)}${sp.name?" · "+esc(sp.name):""}">${hl(sp.firm,ws)}</span>`:`<span class="p1 none" title="No specifier">—</span>`}<span class="p2" title="Sold to: ${esc(title(x.cust))}">${hl(title(x.cust),ws)}</span></td>`; };
+    return `<td class="c-cust c-spec">${sp.firm?`<span class="p1" title="${esc(sp.firm)}${sp.name?" · "+esc(sp.name):""}">${hl(sp.firm,ws)}</span>`:`<span class="p1 none" title="No specifier">—</span>`}<span class="p2 qlxid qlxcpw"><span class="qlxcpt" title="Sold to: ${esc(title(x.cust))}">${hl(title(x.cust),ws)}</span>${cpB(title(x.cust),"customer")}</span></td>`; };
   /* Your last edit: when you last edited it, or, if you never have, its last edit in grey with who made it. If someone edited it after
      you, that shows beneath ("Since: Jordan Lee, Nov 23"), unless the expiry note needs the space (it's in the tooltip then) */
   const edLbl=(d,t)=>d==="11/24/2026"?"Today, "+t:d==="11/23/2026"?"Yesterday, "+t:fmtS(d);
@@ -6513,19 +6538,18 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
     return `<span class="p1" title="${esc(tip)}">${edLbl(m.d,m.t)}</span>`+(note||(after?`<span class="p2 qlxsince" title="${esc(tip)}">Since: ${esc(who)}, ${fmtS(e)}</span>`:"")); };
   const orderRow=x=>{ const tot=rowTotal(x), paid=rowPaid(x), sh=rowShip(x), bal=Math.round(tot)-paid;
     return `<tr data-qlxrow="${K(x)}" data-qlxgo="o${x.ord}" class="${x.oo?"oo":""}">
-    <td class="c-ord"><span class="qlxid"><a href="#" data-qlxopen="o${x.ord}">${hl(x.ord,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.ord}" aria-label="Copy order number ${x.ord}" title="Copy">${IC.copy}</button></span><span class="p2" title="Ordered ${fmt(x.odate)} · ${esc(x.type)} · ${otypeOf(x)}">${fmtS(x.odate)} · ${x.type==="Commercial"?"Com.":"Resi."}${otypeOf(x)!=="Sales order"?` · <span class="qlxotype">${otypeOf(x)}</span>`:""}</span>${''/* the quote, a third line rather than its own column (Sam, Dec 3): SCs find orders by project, specifier or product, not quote
-      number, but the link back to the quote stays (what was quoted, duplicating for a re-order, CSS and payment links use the number) */}${x.oo?`<span class="p3 qlxfromq" title="${esc(x.src)}">No QOM quote · ${esc(x.src)}</span>`:`<span class="p3 qlxfromq">From quote <a href="#" data-qlxopen="${x.id}">${hl(x.id,ws)}</a></span>`}</td>
-    ${projCell(x)}<td class="c-desc">${x.desc?`<span class="p1" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)}</td>${''/* Description on Orders too (Sam, Dec 3; production's Orders list has it) */}${custCell(x)}
+    <td class="c-ord"><span class="qlxid"><a href="#" data-qlxopen="o${x.ord}">${hl(x.ord,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.ord}" aria-label="Copy order number ${x.ord}" title="Copy">${IC.copy}</button></span><span class="p2" title="Ordered ${fmt(x.odate)} · ${esc(x.type)} · ${otypeOf(x)}">${fmtS(x.odate)} · ${x.type==="Commercial"?"Com.":"Resi."}${otypeOf(x)!=="Sales order"?` · <span class="qlxotype">${otypeOf(x)}</span>`:""}</span></td>
+    ${projCell(x)}<td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)}</td>${''/* Description on Orders too (Sam, Dec 3; production's Orders list has it) */}${custCell(x)}
     ${X.tot?`<td class="c-tot">${tot?usd0(tot):`<span class="none">$0</span>`}</td>`:""}
     <td class="c-tot c-paid">${!X.tot?(x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:usd0(paid)):x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:`${usd0(paid)}<span class="p2">${bal>0?`${usd0(bal)} due`:`<span class="qlxdone">${DONE}Paid in full</span>`}</span>`}</td>
-    <td class="c-tot c-ship${showSC()?"":" c-qv"}">${sh?usd0(sh):`<span class="qlxdone">${DONE}Shipped</span>`}${showSC()?"":qvb(x)}</td>
+    <td class="c-tot c-ship${showSC()?"":" c-qv"}">${sh?usd0(sh)+shipNote(x):`<span class="qlxdone">${DONE}Shipped</span>`}${showSC()?"":qvb(x)}</td>
     ${showSC()?`<td class="c-sc c-qv">${x.sc?hl(x.sc,ws):`<span class="none">—</span>`}${qvb(x)}</td>`:""}</tr>`; };
   const oName=TABS[other].name.toLowerCase(), tName=TABS[X.tab].name.toLowerCase();
   q("#qlxBody").innerHTML=rows.length?rows.map((x,i_)=>(X.tab==="orders"?orderRow(x):(()=>{ const dd=x.exp&&!x.arch&&!payOf(x)?daysTo(x.exp):NaN, soon=dd>=0&&dd<=14, gone=dd<0, ad=rowAddr(x), tot=rowTotal(x);
     return `<tr data-qlxrow="${K(x)}" class="${x.built?"built":""}${x.oo?" oo":""}${x.arch?" arch":""}">
     <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)} · ${subOf(x)}${x.exp?` · ${gone?"Expired":"Expires"} ${fmt(x.exp)}`:""}">${fmtS(x.date)} · ${x.type==="Commercial"?"Com.":"Resi."}${subOf(x)==="Export"?" · Export":""}${''/* the expiry note sits with the quote's date (Sam, Dec 1); it was under the last column, which stopped being Expires */}${soon?` · <span class="qlxexpn soon">Expires in ${dd} ${dd===1?"day":"days"}</span>`:gone?` · <span class="qlxexpn gone">Expired</span>`:X.sort==="exp"&&x.exp&&!payOf(x)&&dd>=0?` · Expires ${fmtS(x.exp)}`:""/* sorted by expiry, every row shows the date it sorts by */}</span></td>
     ${projCell(x)}
-    <td class="c-desc"><span class="p1" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${incLine(x,ws)}</td>
+    <td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)}</td>
     ${custCell(x)}
     <td class="c-pipe">${pipeCell(x)}</td>
     ${X.tot?`<td class="c-tot">${tot?usd0(tot):`<span class="none">$0</span>`}</td>`:""}
@@ -6568,17 +6592,17 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
       <p class="qvsum"><b>${money(tot)}</b><span>Subtotal, before freight and tax</span></p>
       <dl class="qvfacts">
         ${(sp=>fact("Specifier",sp.firm?esc(sp.firm)+(sp.name?`<small>${esc(sp.name)}</small>`:""):"—"))(specOf(x))}
-        ${fact("Sold to",esc(title(x.cust)))}
+        ${fact("Sold to",esc(title(x.cust)))}${payDiff(x)?fact("Payer",esc(payDiff(x))+"<small>Not the sold-to</small>"):""}
         ${fact("Sales consultant",esc(x.sc))}
         ${fact("Quoted",fmt(x.date)+(x.from?`<small>Duplicated from ${esc(x.from)}</small>`:""))}
         ${canEd(x)?edFacts(x,cv):""}${canEd(x)?"":fact("Pipeline status",`<span class="qlxpipe ${d[2]}"><i aria-hidden="true"></i>${x.lost?esc(x.lost):x.pipe}${d[1]?` <small>${d[1]}</small>`:""}</span>`)}
         ${canEd(x)?"":fact("Est. conversion",cv?fmt(cv)+(isStale(x)?`<small class="stale">${IC.clock}Date passed. Update it or the status.</small>`:isSoon(x)?`<small>${IC.cal}In ${daysTo(cv)} ${daysTo(cv)===1?"day":"days"}</small>`:""):"—")}
         ${x.arch?fact("Archived",`${fmt(x.arch.date)}<small>${x.arch.reason===(x.lost||x.pipe)||x.arch.reason==="Duplicate Quote"?"":esc(x.arch.reason)+". "}Opens read-only.</small>`):fact("Expires",fmt(x.exp)+(isExp(x)?`<small class="gone">Expired</small>`:""))+fact("Last edited",x.edited?fmt(x.edited)+", "+x.editedT+`<small>by ${lastByOf(x)===QL.ME?"you":esc(lastByOf(x))}</small>`:"—")+(lastByOf(x)!==QL.ME?fact("Your last edit",(m_=>m_?fmt(m_.d)+(m_.t?", "+m_.t:""):"You haven't edited it")(myEdOf(x))):"")}
         ${fact("Order",x.ord?esc(x.ord)+(x.m3?`<small>Project ${esc(x.m3)}</small>`:""):payOf(x)?(p=>p.st==="held"?`Not created<small class="paidq held">${IC.cash}Deposit paid ${fmtS(p.date)}. M3 rejected the order; it's on hold until someone releases it.</small>`:`Being created<small class="paidq">${IC.cash}Deposit paid ${fmtS(p.date)}, ${p.time}. M3 is creating the order.</small>`)(payOf(x)):isSent(x)?`Not converted<small class="sentq">${IC.send}Sent ${fmtS(x.sent.date)} with a payment link. Deposit ${usd0(rowTotal(x)*x.sent.depR)} not paid yet.</small>`:"Not converted")}
-      ${ordFacts(x,fact)}
+      ${x.ord?fact("From quote",`<a href="#" class="qvqlink" data-qlxopen="${x.id}">${x.id}</a><small>Quoted ${fmtS(x.date)}</small>`):""}${''/* an order's quote lives here, not on the row (Sam, Dec 3): SCs find orders by project or specifier, not quote number */}${ordFacts(x,fact)}
       </dl>
       <h3>${nl?`${nl} ${nl===1?"line":"lines"} in ${rooms.length} ${rooms.length===1?"room":"rooms"}`:"No products yet"}</h3>
-      ${rooms.map(r=>`<div class="qvroom"><div class="qvrn">${esc(r.name)}</div>${r.lines.map(l=>`<div class="qvline"><span class="qvq">${l.qty}</span><span class="qvn">${esc(l.name)}<small>${esc(l.sku)}</small></span><span class="qvp">${money(l.qty*l.unit)}</span></div>`).join("")||`<div class="qvline none">No lines</div>`}</div>`).join("")}
+      ${(st_=>{ let k=0; return rooms.map(r=>`<div class="qvroom"><div class="qvrn">${esc(r.name)}</div>${r.lines.map(l=>`<div class="qvline"><span class="qvq">${l.qty}</span><span class="qvn">${esc(l.name)}<small>${esc(l.sku)}${lsTag(st_[k++])}</small></span><span class="qvp">${money(l.qty*l.unit)}</span></div>`).join("")||`<div class="qvline none">No lines</div>`}</div>`).join(""); })(lineStats(x))}
     </div>
     ${''/* Dec 1: Archive (or Unarchive) on the left, away from the main actions; Duplicate beside Open quote, the one filled button */}
     <div class="qvfoot">${x.arch?`<button type="button" class="btn ghost" data-qvunarch="${x.id}">${ADI.arch}Unarchive</button>`:canArch(x)?`<button type="button" class="btn ghost" data-qvarch="${x.id}">${ADI.arch}Archive</button>`:""}<span class="qvsp"></span>
@@ -6589,6 +6613,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
 /* an order's money in Quick view (Sam, Dec 3; Kelli, Nov 25: SCs are asked why a client was charged a balance more than anything else
    about orders): Paid, Balance due and Unshipped, on converted orders and orders with no quote alike. Without quote totals in the list
    (QOM-3336) Paid shows without its total and there's no balance */
+const lsTag=t=>!t?"":` · <span class="qvls${t==="Backordered"?" bo":t==="Shipped"?" ok":""}">${t}</span>`;
 const ordFacts=(x,fact)=>{ if(!x.ord) return ""; const tot=Math.round(rowTotal(x)), paid=rowPaid(x), bal=tot-paid, sh=rowShip(x);
   return fact("Paid",x.nc?`$0<small>No charge</small>`:usd0(paid)+(X.tot?`<small>of ${usd0(tot)}</small>`:""))
     +(X.tot?fact("Balance due",x.nc?"None<small>No charge</small>":bal>0?usd0(bal):`$0<small class="qlxdone">${DONE}Paid in full</small>`):"")
@@ -6606,11 +6631,11 @@ function qvOrder(x){ const i=shown.findIndex(r=>K(r)===X.qv), lines=x.rooms[0].l
         ${fact("Sales consultant",x.sc?esc(x.sc):"—")}
         ${fact("Ordered",fmt(x.date))}
         ${fact("Source",esc(x.src))}
-        ${fact("Quote","No QOM quote<small>Made outside QOM, so there's no quote to open</small>")}
+        ${fact("Quote","No QOM quote<small>Made outside QOM, so there's no quote to open</small>")}${payDiff(x)?fact("Payer",esc(payDiff(x))+"<small>Not the sold-to</small>"):""}
         ${ordFacts(x,fact)}
       </dl>
       <h3>${lines.length} ${lines.length===1?"line":"lines"}</h3>
-      <div class="qvroom">${lines.map(l=>`<div class="qvline"><span class="qvq">${l.qty}</span><span class="qvn">${esc(l.name)}<small>${esc(l.sku)}</small></span><span class="qvp">${money(l.qty*l.unit)}</span></div>`).join("")}</div>
+      <div class="qvroom">${(st_=>lines.map((l,i)=>`<div class="qvline"><span class="qvq">${l.qty}</span><span class="qvn">${esc(l.name)}<small>${esc(l.sku)}${lsTag(st_[i])}</small></span><span class="qvp">${money(l.qty*l.unit)}</span></div>`).join(""))(lineStats(x))}</div>
     </div>
     <div class="qvfoot"><div class="qvtot"><span>Subtotal</span><b>${money(tot)}</b></div>
       <button type="button" class="btn ghost" data-qlxcopy="${x.ord}">${IC.copy}Copy order #</button><button type="button" class="btn" data-qlxopen="${K(x)}">Open order</button></div>`;
