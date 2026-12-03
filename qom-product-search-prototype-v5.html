@@ -5838,6 +5838,10 @@ body.qlx-bronze .qlxt th.two button.qlxson{color:var(--bronze)}
 
 /* the Specifier filter's "No specifier" option sits last, under a hairline */
 .qlxspecnone{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;color:var(--ink-2)}
+
+/* the Order cell's third line: the quote it came from, a link, or "No QOM quote" (Dec 3) */
+.qlxt .c-ord .qlxfromq{display:block;font-size:12px;line-height:16px;color:var(--ink-2);font-weight:400}
+.qlxt .c-ord .qlxfromq a{font-weight:400;color:var(--bronze,var(--ink-2));text-decoration:underline;text-underline-offset:2px}
 </style>
 <script>
 /* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332; brief "Improved Quote Search") ====
@@ -6090,7 +6094,7 @@ const TABS={quotes:{name:"Quotes",one:"quote",
     icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>'}};
 const tabOk=(x,t)=>t==="quotes"?!x.ord:t==="orders"?!!x.ord:false;
 const COLSQ=[["id","Quote"],["proj","Project"],["desc","Description"],["spec","Specifier"],["pipe","Pipeline status"],["tot","Total"],["sc","Sales consultant"],["mine","Last edited"]];
-const COLSO=[["odate","Order"],["id","Quote"],["proj","Project"],["desc","Description"],["spec","Specifier"],["tot","Total"],["paid","Paid"],["ship","Unshipped"],["sc","Sales consultant"]];
+const COLSO=[["odate","Order"],["proj","Project"],["desc","Description"],["spec","Specifier"],["tot","Total"],["paid","Paid"],["ship","Unshipped"],["sc","Sales consultant"]];
 /* every sort a tab offers, in the Sort menu's order; a sort whose key is also a column makes that column's header sortable.
    More sorting (Dec 1, Leslie Petty): "we want to be able to click on the word project or description and have it sort by those
    names", and sort by expiration date, pipeline status, customer and specifier too. That reverses Nov 25's "only the columns worth
@@ -6509,8 +6513,8 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
     return `<span class="p1" title="${esc(tip)}">${edLbl(m.d,m.t)}</span>`+(note||(after?`<span class="p2 qlxsince" title="${esc(tip)}">Since: ${esc(who)}, ${fmtS(e)}</span>`:"")); };
   const orderRow=x=>{ const tot=rowTotal(x), paid=rowPaid(x), sh=rowShip(x), bal=Math.round(tot)-paid;
     return `<tr data-qlxrow="${K(x)}" data-qlxgo="o${x.ord}" class="${x.oo?"oo":""}">
-    <td class="c-ord"><span class="qlxid"><a href="#" data-qlxopen="o${x.ord}">${hl(x.ord,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.ord}" aria-label="Copy order number ${x.ord}" title="Copy">${IC.copy}</button></span><span class="p2" title="Ordered ${fmt(x.odate)} · ${esc(x.type)} · ${otypeOf(x)}">${fmtS(x.odate)} · ${x.type==="Commercial"?"Com.":"Resi."}${otypeOf(x)!=="Sales order"?` · <span class="qlxotype">${otypeOf(x)}</span>`:""}</span></td>
-    <td class="c-id">${x.oo?`<span class="qlxsrc">No quote</span><span class="p2">${esc(x.src)}</span>`:`${idCell(x)}<span class="p2" title="Quoted ${fmt(x.date)}">Quoted ${fmtS(x.date)}</span>`}</td>
+    <td class="c-ord"><span class="qlxid"><a href="#" data-qlxopen="o${x.ord}">${hl(x.ord,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.ord}" aria-label="Copy order number ${x.ord}" title="Copy">${IC.copy}</button></span><span class="p2" title="Ordered ${fmt(x.odate)} · ${esc(x.type)} · ${otypeOf(x)}">${fmtS(x.odate)} · ${x.type==="Commercial"?"Com.":"Resi."}${otypeOf(x)!=="Sales order"?` · <span class="qlxotype">${otypeOf(x)}</span>`:""}</span>${''/* the quote, a third line rather than its own column (Sam, Dec 3): SCs find orders by project, specifier or product, not quote
+      number, but the link back to the quote stays (what was quoted, duplicating for a re-order, CSS and payment links use the number) */}${x.oo?`<span class="p3 qlxfromq" title="${esc(x.src)}">No QOM quote · ${esc(x.src)}</span>`:`<span class="p3 qlxfromq">From quote <a href="#" data-qlxopen="${x.id}">${hl(x.id,ws)}</a></span>`}</td>
     ${projCell(x)}<td class="c-desc">${x.desc?`<span class="p1" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)}</td>${''/* Description on Orders too (Sam, Dec 3; production's Orders list has it) */}${custCell(x)}
     ${X.tot?`<td class="c-tot">${tot?usd0(tot):`<span class="none">$0</span>`}</td>`:""}
     <td class="c-tot c-paid">${!X.tot?(x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:usd0(paid)):x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:`${usd0(paid)}<span class="p2">${bal>0?`${usd0(bal)} due`:`<span class="qlxdone">${DONE}Paid in full</span>`}</span>`}</td>

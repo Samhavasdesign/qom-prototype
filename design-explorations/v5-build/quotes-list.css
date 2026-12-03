@@ -619,3 +619,7 @@ body.qlx-bronze .qlxt th.two button.qlxson{color:var(--bronze)}
 
 /* the Specifier filter's "No specifier" option sits last, under a hairline */
 .qlxspecnone{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;color:var(--ink-2)}
+
+/* the Order cell's third line: the quote it came from, a link, or "No QOM quote" (Dec 3) */
+.qlxt .c-ord .qlxfromq{display:block;font-size:12px;line-height:16px;color:var(--ink-2);font-weight:400}
+.qlxt .c-ord .qlxfromq a{font-weight:400;color:var(--bronze,var(--ink-2));text-decoration:underline;text-underline-offset:2px}
