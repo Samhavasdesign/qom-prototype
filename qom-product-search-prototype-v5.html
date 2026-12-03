@@ -4513,6 +4513,8 @@ body.page-create :is(.main > .pghead > #qCrumb,.ptitle,.pfacts,.main > p.sub,#ex
 .nccard .pf-l label{display:inline}
 /* New quote, customer first (Sam, Nov 25) */
 .nccard .pf-hint,.ncnote{font-size:12px;color:var(--ink-2)}
+/* helper text is design.md's Caption role, 12/16 (Sam, Dec 3), on every v5 page: the line height wasn't set, so a hint that wrapped took the body's 20px */
+.pf-hint,.ncnote{line-height:16px}
 .ncrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
 @media (width < 640px){ .ncrow{grid-template-columns:1fr} }
 .ncwrap{position:relative}
