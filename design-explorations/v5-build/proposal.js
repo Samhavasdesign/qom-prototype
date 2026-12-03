@@ -252,33 +252,35 @@ function ncErrors(){ const e={}, c=NC.cust, today=ncD(new Date());
   if(!v) e.conv="Add an estimated conversion date"; else if(v<today) e.conv="Pick today or later"; else if(r&&v>r) e.conv="Pick a date on or before the Requested Delivery Date ("+ncLong(r)+")";
   if(!r) e.rdd="Add a requested delivery date"; else if(r<ncMinRdd()) e.rdd="Pick "+ncLong(ncMinRdd())+" or later: at least 3 business days from today"; else if(r>ncMaxRdd()) e.rdd="Pick a date within 5 years";
   return e; }
+/* required mark, as v2's quote-tab forms (" *" after the label); screen readers get aria-required instead */
+const NC_REQ='<span aria-hidden="true"> *</span>';
 const ncErr=(k,e)=>NC.tried&&e[k]?`<span class="ncerr" id="nc-${k}-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>${e[k]}</span>`:"";
 const ncDesc=(k,e,hint)=>[hint?`nc-${k}-hint`:"",NC.tried&&e[k]?`nc-${k}-err`:""].filter(Boolean).join(" ");
 function ncCustHtml(e){ const c=NC.cust, bad=NC.tried&&e.cust;
-  if(c) return `<div class="pf-l"><label for="nc-cust">Customer</label></div>
+  if(c) return `<div class="pf-l"><label for="nc-cust">Customer${NC_REQ}</label></div>
     <div class="pf-box ncpicked"><input id="nc-cust" value="${e_(c.id+" – "+c.name)}" readonly aria-readonly="true" aria-describedby="nc-sum"><button type="button" class="ncchg" id="ncChg">Change</button></div>
     <div class="ncsum" id="nc-sum"><span>Order type <b>${ncType(c)}</b></span><span>Warehouse <b>${c.wh}</b></span><span>${e_(c.city)}</span><span>Sales consultant <b>${e_(c.sc)}</b></span></div>
     <span class="pf-hint">Order type comes from the customer's warehouse.</span>`;
-  return `<div class="pf-l"><label for="nc-cust" id="nc-cust-l">Customer</label></div>
-    <div class="ncwrap"><div class="pf-box nccombo${bad?" bad":""}">${IC.search}<input id="nc-cust" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ncList" autocomplete="off" placeholder="Search by name, number or city" value="${e_(NC.query)}" aria-invalid="${!!bad}" aria-describedby="${ncDesc("cust",e,1)}"></div><ul class="nclist" id="ncList" role="listbox" aria-labelledby="nc-cust-l" hidden></ul></div>
+  return `<div class="pf-l"><label for="nc-cust" id="nc-cust-l">Customer${NC_REQ}</label></div>
+    <div class="ncwrap"><div class="pf-box nccombo${bad?" bad":""}">${IC.search}<input id="nc-cust" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ncList" autocomplete="off" placeholder="Search by name, number or city" value="${e_(NC.query)}" aria-required="true" aria-invalid="${!!bad}" aria-describedby="${ncDesc("cust",e,1)}"></div><ul class="nclist" id="ncList" role="listbox" aria-labelledby="nc-cust-l" hidden></ul></div>
     <span class="pf-hint" id="nc-cust-hint">Sets the order type, pricing, tax and warehouse.</span>${ncErr("cust",e)}`; }
 function ncSubHtml(e){ const c=NC.cust, opts=c?[ncCountry(c)+" Domestic",ncCountry(c)+" Export"]:["Domestic","Export"], bad=NC.tried&&e.sub;
-  return `<fieldset class="ncfs"${c?"":" disabled"} aria-describedby="${ncDesc("sub",e,c||!bad)}"><legend>Order Subtype</legend>
-    <div class="ncseg${bad?" bad":""}" role="radiogroup">${opts.map(o=>`<label><input type="radio" name="ncsub" value="${o}"${NC.sub===o?" checked":""}${bad?' aria-invalid="true"':""}><span>${o}</span></label>`).join("")}</div>
+  return `<fieldset class="ncfs"${c?"":" disabled"} aria-describedby="${ncDesc("sub",e,c||!bad)}"><legend>Order Subtype${NC_REQ}</legend>
+    <div class="ncseg${bad?" bad":""}" role="radiogroup" aria-required="true">${opts.map(o=>`<label><input type="radio" name="ncsub" value="${o}"${NC.sub===o?" checked":""}${bad?' aria-invalid="true"':""}><span>${o}</span></label>`).join("")}</div>
     ${c||!bad?`<span class="pf-hint" id="nc-sub-hint">${c?"Domestic or Export, for a customer in the "+ncCountry(c)+".":"Pick a customer first."}</span>`:""}${ncErr("sub",e)}</fieldset>`; }
 function ncDateHtml(k,l,hint,min,max,e){ const bad=NC.tried&&e[k];
-  return `<div class="pf"><div class="pf-l"><label for="nc-${k}">${l}</label></div><div class="pf-box${bad?" bad":""}"><input type="date" id="nc-${k}" value="${NC[k]}" min="${ncIso(min)}"${max?` max="${ncIso(max)}"`:""} required aria-invalid="${!!bad}" aria-describedby="${ncDesc(k,e,1)}"></div><span class="pf-hint" id="nc-${k}-hint">${hint}</span>${ncErr(k,e)}</div>`; }
+  return `<div class="pf"><div class="pf-l"><label for="nc-${k}">${l}${NC_REQ}</label></div><div class="pf-box${bad?" bad":""}"><input type="date" id="nc-${k}" value="${NC[k]}" min="${ncIso(min)}"${max?` max="${ncIso(max)}"`:""} required aria-invalid="${!!bad}" aria-describedby="${ncDesc(k,e,1)}"></div><span class="pf-hint" id="nc-${k}-hint">${hint}</span>${ncErr(k,e)}</div>`; }
 /* specifier combobox: firm, contact, and city so offices of one firm can be told apart */
 function ncSpecHtml(e){ const s=NC.spec, bad=NC.tried&&e.spec;
-  if(s) return `<div class="pf-l"><label for="nc-spec">Specifier</label></div>
+  if(s) return `<div class="pf-l"><label for="nc-spec">Specifier${NC_REQ}</label></div>
     <div class="pf-box ncpicked"><input id="nc-spec" value="${e_(s.firm+" – "+s.name)}" readonly aria-readonly="true" aria-describedby="nc-ssum"><button type="button" class="ncchg" id="ncSChg">Change</button></div>
     <div class="ncsum" id="nc-ssum"><span>${e_(s.city)}</span></div>`;
-  return `<div class="pf-l"><label for="nc-spec" id="nc-spec-l">Specifier</label></div>
-    <div class="ncwrap"><div class="pf-box nccombo${bad?" bad":""}">${IC.search}<input id="nc-spec" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ncSList" autocomplete="off" placeholder="Search by firm, contact or city" value="${e_(NC.squery)}" aria-invalid="${!!bad}" aria-describedby="${ncDesc("spec",e,1)}"></div><ul class="nclist" id="ncSList" role="listbox" aria-labelledby="nc-spec-l" hidden></ul></div>
+  return `<div class="pf-l"><label for="nc-spec" id="nc-spec-l">Specifier${NC_REQ}</label></div>
+    <div class="ncwrap"><div class="pf-box nccombo${bad?" bad":""}">${IC.search}<input id="nc-spec" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ncSList" autocomplete="off" placeholder="Search by firm, contact or city" value="${e_(NC.squery)}" aria-required="true" aria-invalid="${!!bad}" aria-describedby="${ncDesc("spec",e,1)}"></div><ul class="nclist" id="ncSList" role="listbox" aria-labelledby="nc-spec-l" hidden></ul></div>
     <span class="pf-hint" id="nc-spec-hint">The designer or architect whose project this is. Saved as the Primary Specifier Contact.</span>${ncErr("spec",e)}`; }
 function ncDescHtml(e){ const bad=NC.tried&&e.desc;
-  return `<div class="pf"><div class="pf-l"><label for="nc-desc">Project name / quote description</label></div><div class="pf-box${bad?" bad":""}"><input id="nc-desc" value="${e_(NC.desc)}" autocomplete="off" placeholder="Like Smith residence or 1240 Lakeshore Drive" aria-invalid="${!!bad}" aria-describedby="${ncDesc("desc",e,1)}"></div><span class="pf-hint" id="nc-desc-hint">How you'll find it in Quotes &amp; orders.</span>${ncErr("desc",e)}</div>`; }
-function ncStatHtml(){ return `<div class="pf ncstat"><div class="pf-l"><label for="nc-stat">Pipeline status</label></div><div class="pf-box"><select id="nc-stat">${NC_STAT.map(s=>`<option${NC.stat===s?" selected":""}>${e_(s)}</option>`).join("")}</select></div><span class="pf-hint" id="nc-stat-hint">How likely it is to become an order.</span></div>`; }
+  return `<div class="pf"><div class="pf-l"><label for="nc-desc">Project name / quote description${NC_REQ}</label></div><div class="pf-box${bad?" bad":""}"><input id="nc-desc" value="${e_(NC.desc)}" autocomplete="off" placeholder="Like Smith residence or 1240 Lakeshore Drive" aria-required="true" aria-invalid="${!!bad}" aria-describedby="${ncDesc("desc",e,1)}"></div><span class="pf-hint" id="nc-desc-hint">How you'll find it in Quotes &amp; orders.</span>${ncErr("desc",e)}</div>`; }
+function ncStatHtml(){ return `<div class="pf ncstat"><div class="pf-l"><label for="nc-stat">Pipeline status${NC_REQ}</label></div><div class="pf-box"><select id="nc-stat" aria-required="true">${NC_STAT.map(s=>`<option${NC.stat===s?" selected":""}>${e_(s)}</option>`).join("")}</select></div><span class="pf-hint" id="nc-stat-hint">How likely it is to become an order.</span></div>`; }
 function ncDefHtml(){ const c=NC.cust;
   return `<div><b>Filled in for you:</b> Responsible <b>Samantha Havas (you)</b> · Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days, or 18 months if Commercial"}</b></div>
     <div class="ncnote">Payer and Cost Center come from M3 once the quote is created. Change any of these later in Details, except the expiry.</div>`; }

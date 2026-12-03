@@ -141,6 +141,8 @@ body.page-create :is(.main > .pghead > #qCrumb,.ptitle,.pfacts,.main > p.sub,#ex
 .nccard{width:min(560px,100%);display:grid;gap:20px;padding:24px;border-radius:12px;box-shadow:0 0 0 1px rgb(18 18 18 / .1),0 1px 2px 0 rgb(0 0 0 / .05)}
 .nccard h1{margin:0;font-size:28px}
 .nccard .ncsub{margin:-12px 0 0;font-size:14px;color:var(--ink-2)}
+/* labels are plain text here (no icons), so the required " *" sits one space after the label as on Details, not a 6px flex gap */
+.nccard .pf-l label{display:inline}
 /* New quote, customer first (Sam, Nov 25) */
 .nccard .pf-hint,.ncnote{font-size:12px;color:var(--ink-2)}
 .ncrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
