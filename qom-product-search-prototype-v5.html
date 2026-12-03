@@ -5286,8 +5286,20 @@ body.qlx-on.page-quotes .ql h1{margin-top:0}
 .qlxt th.c-tot .th{justify-content:flex-end}
 .qlxt th button:hover{color:var(--ink)}
 .qlxt th[aria-sort] button{color:var(--ink)}
-.qlxt th .si{display:inline-flex;color:var(--ink-2)} /* sortable headers show one grey arrow at rest, pointing the way the first click sorts (Sam, Nov 25: hidden until hover, nothing said the column sorted; up-down chevrons read as a drag handle) */
-.qlxt th button:is(:hover,:focus-visible) .si{color:var(--ink)}
+/* sort arrows (Sam, Dec 3): only the sorted column shows its arrow at rest. A sortable heading shows its arrow, pointing the way a
+   click would sort, on hover or keyboard focus, with a wash over the heading, so pointing along the header shows what sorts and
+   headings that don't sort (Sales consultant) stay still. Nov 25 to Dec 3 every sortable heading showed a grey arrow at rest
+   (before that they were hidden until hover with no wash, and nothing said a column sorted); with nine arrows and the two-sort
+   headings it read as noise. The arrow keeps its space while hidden, so labels don't move */
+.qlxt th .si{display:inline-flex;color:var(--ink);visibility:hidden}
+.qlxt th .si.on,.qlxt th button:is(:hover,:focus-visible) .si{visibility:visible}
+.qlxt th button{border-radius:var(--r-sm,3px)}
+.qlxt th button:is(:hover,:focus-visible){background:var(--qlx-th-hover,rgba(0,0,0,.05));color:var(--ink)}
+html.warm .qlxt th{--qlx-th-hover:var(--navy-wash,#eef1f6)}
+/* in a two-sort heading a hidden arrow takes no room, so it reads "Quote / Expires" with no gap before the slash; hovering the
+   first half pushes the second along, which is only the half you aren't pointing at */
+.qlxt th.two .si:not(.on){display:none}
+.qlxt th.two button:is(:hover,:focus-visible) .si{display:inline-flex}
 .qlxt th .si.on{opacity:1;color:inherit}
 .qlxt th .si.dn svg{transform:rotate(180deg)}
 /* two sorts in one header (Dec 3): "Quote / Expires", "Specifier / Customer"; each its own button, only the sorted one in bronze */
