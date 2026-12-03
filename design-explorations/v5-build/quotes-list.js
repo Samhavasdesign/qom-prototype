@@ -303,7 +303,7 @@ const IC={
 const root=document.createElement("div"); root.className="qlx"; root.id="qlx";
 root.innerHTML=`
   <button type="button" class="btn lg qlxnew" data-qlx="new">${IC.plus}New quote</button>
-  <section class="hm-recent qlxrec qlxatn" id="qlxRec" aria-labelledby="qlxRecT"><div class="hm-rh"><h2 id="qlxRecT">Action items</h2><button type="button" class="qlxrecx" data-qlx="attx" aria-label="Dismiss action items" title="Dismiss">${IC.x}</button></div><ul class="hm-rlist" id="qlxRecL"></ul></section>
+  <section class="hm-recent qlxrec qlxatn" id="qlxRec" aria-labelledby="qlxRecT"><div class="hm-rh"><h2 id="qlxRecT">Needs your attention</h2><button type="button" class="qlxrecx" data-qlx="attx" aria-label="Dismiss Needs your attention" title="Dismiss">${IC.x}</button></div><ul class="hm-rlist" id="qlxRecL"></ul></section>
   <div class="qlxsearch">${IC.search}<input type="search" id="qlxQ" placeholder="Search by project, address, specifier, customer or quote #" aria-label="Search quotes and orders" autocomplete="off"><button type="button" class="qlxqx" id="qlxQx" aria-label="Clear search" title="Clear search" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="qlxphits" id="qlxProjHit" hidden></div>
   <section class="qlxph" id="qlxProj" hidden aria-labelledby="qlxProjT"></section>
@@ -328,8 +328,8 @@ root.innerHTML=`
     ${''/* the quick filters as one pill (Leslie, Dec 1: conversion date passed, closing in 2 weeks and expired in one group you tick).
        Ticked options combine with OR, so ticking several shows everything that needs a follow-up; with AND (Nov 25) they could
        never be true together, which is why they were one at a time */}
-    <div class="qlxpill" id="qlxAttW"><button type="button" class="qlxpb" data-qlxpop="att" aria-expanded="false" aria-controls="qlxAttPop"><span id="qlxAttL">Action items</span>${IC.chev}</button>
-      <div class="qlxpop" id="qlxAttPop" hidden role="group" aria-label="Action items"></div></div>
+    <div class="qlxpill" id="qlxAttW"><button type="button" class="qlxpb" data-qlxpop="att" aria-expanded="false" aria-controls="qlxAttPop"><span id="qlxAttL">Needs your attention</span>${IC.chev}</button>
+      <div class="qlxpop" id="qlxAttPop" hidden role="group" aria-label="Needs your attention"></div></div>
     <button type="button" class="qlxclear" data-qlx="clear" hidden>Clear filters</button>
   </div>
   <div class="qlxmeta"><div class="qlxcount" id="qlxCount" aria-live="polite"></div><button type="button" class="qlxarchent" data-qlx="archv" hidden>${IC.arch}<span>Lost and archived</span><em></em></button></div>
@@ -467,7 +467,7 @@ const QUEUES=["sent","stale","soon","exp","expsoon","paid","blocked","frfail","q
 const QFN={quiet:x=>isQuiet(x),frfail:x=>isFrFail(x),blocked:x=>isBlocked(x),expsoon:x=>isExpSoon(x),sent:x=>isSent(x),stale:x=>isStale(x),soon:x=>isSoon(x),exp:x=>isExp(x),paid:x=>isPaid(x),due:x=>isDue(x),ship:x=>isShip(x)};
 const attOn=t=>(t==="quotes"?["paid","blocked","frfail","exp","expsoon","stale","sent","soon","quiet"]:["due","ship"]).filter(k=>X[k]);
 /* a set filter says what it filters and what it's set to ("Status: Possible"), with an × that removes just that filter */
-const XBTN=k=>`<button type="button" class="qlxx" data-qlxclr="${k}" aria-label="Remove ${k==="type"?"Type":k==="pipe"?"Pipeline status":k==="att"?"Action items":k==="spec"?"Specifier":k==="date"?"Date":"Total"} filter" title="Remove filter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+const XBTN=k=>`<button type="button" class="qlxx" data-qlxclr="${k}" aria-label="Remove ${k==="type"?"Type":k==="pipe"?"Pipeline status":k==="att"?"Needs your attention":k==="spec"?"Specifier":k==="date"?"Date":"Total"} filter" title="Remove filter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function pillX(id,k,on){ const w=q(id); let b=w.querySelector(".qlxx"); if(on&&!b) w.insertAdjacentHTML("beforeend",XBTN(k)); else if(!on&&b) b.remove(); }
 function syncTabs(nCur){ Object.keys(TABS).forEach(k=>{ const b=q("#qlxTab-"+k), n=k===X.tab?nCur:k==="projects"?projList().length:rowsFor(k).length;
     b.hidden=k==="projects"&&!!X.proj; b.setAttribute("aria-selected",String(k===X.tab)); b.tabIndex=k===X.tab?0:-1;
@@ -587,7 +587,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   const att=attOn(X.tab), attName=k=>QF.find(f=>f[0]===k)?.[2]||"";
   q("#qlxAttPop").innerHTML=QF.map(([k,ic,l,fn,t])=>`<label class="qlxopt" title="${t}"><input type="checkbox" data-qlxatt="${k}"${X[k]?" checked":""}><span class="qlxatt">${ic}${l}</span><em>${base.filter(fn).length}</em></label>`).join("")
     +(att.length?`<div class="qlxpopf"><button type="button" data-qlxclr="att">Clear</button></div>`:"");
-  q("#qlxAttW").classList.toggle("on",att.length>0); q("#qlxAttL").textContent=!att.length?"Action items":att.length===1?attName(att[0]):`Action items: ${att.length}`; /* "Action items", Leslie's words (Dec 1 sync: "action items… this is what needs attention"); it was "Needs attention" (Sam, Dec 3) */ pillX("#qlxAttW","att",att.length>0);
+  q("#qlxAttW").classList.toggle("on",att.length>0); q("#qlxAttL").textContent=!att.length?"Needs your attention":att.length===1?attName(att[0]):`Needs your attention: ${att.length}`; /* "Needs your attention" (Sam, Dec 3, later); "Action items" for a few hours before that, Leslie's words (Dec 1 sync: "action items… this is what needs attention"); it was "Needs attention" (Sam, Dec 3) */ pillX("#qlxAttW","att",att.length>0);
   root.querySelector("[data-qlx=clear]").hidden=!(X.proj||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.expsoon||X.blocked||X.frfail||X.quiet||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.who!=="me"||X.q); /* Mine is the default (Sam, Nov 25), so it isn't a filter */
   /* Needs your attention (Dec 1): hidden while you search, filter or look at a project, and on Orders, so results come straight up */
   const att_=attnList(); let recOn=X.tab==="quotes"&&!X.archV&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
@@ -994,7 +994,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlxdtp){ const p_=(DTPRE[X.tab]||DTPRE.quotes).find(z=>z[0]===d.qlxdtp); if(X.dt.pre===d.qlxdtp) Object.assign(X.dt,{from:"",to:"",pre:""}); else { const [a,b]=p_[2](); Object.assign(X.dt,{from:a,to:b,pre:d.qlxdtp,custom:false}); } X.page=1; render(); q(`[data-qlxdtp="${d.qlxdtp}"]`)?.focus(); return; }
   if(d.qlx==="attall"){ window.qlxShowAttention(); q("#qlxAttW .qlxpb")?.focus(); return; }
   if(d.qlx==="attx"){ const was=new Set(attnX); attnList().forEach(({x,a})=>attnX.add(x.id+":"+a.l)); saveAttnX(); render(); q("#qlxQ")?.focus();
-    undoToast("Action items dismissed","They come back when you reload the page, or when something new needs attention.",()=>{ attnX=was; saveAttnX(); render(); }); return; }
+    undoToast("Needs your attention dismissed","It comes back when you reload the page, or when something new needs attention.",()=>{ attnX=was; saveAttnX(); render(); }); return; }
   if(d.qlxcopy){ ev.stopPropagation(); navigator.clipboard?.writeText(d.qlxcopy).catch(()=>{}); showToast("Copied "+d.qlxcopy,"ok"); return; }
   if(d.qlxqv){ ev.stopPropagation(); qvOpen(d.qlxqv,b); return; }
   if(d.qlxopen){ ev.preventDefault(); openQuote(d.qlxopen); return; }
