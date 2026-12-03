@@ -1,7 +1,7 @@
 <script>
 /* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332; brief "Improved Quote Search") ====
    A layer over v2's Quotes list (QL, renderQL, setPage). The demo bar's "Quotes list redesign" switch turns it on (default) or off (today's list).
-   From the brief's requirements: a Pipeline status column you can sort and filter; no Actions column; the whole row opens its Quick view (the quote until Nov 25);
+   From the brief's requirements: a Pipeline status column you can sort and filter; no Actions column; the whole row opens its Quick view (the quote until Nov 25, and again Dec 1 to 3);
    a Project column for every quote; no Converted / Not yet converted Status column. Quotes and orders share one list here
    (open decision 1, pending Max): a converted quote shows its order number in Order, and the Converted filter narrows it.
    From the Sales Portal demo (Jen, Nov 24): a Total column with a value filter, a flag when the estimated conversion date has passed
@@ -899,11 +899,12 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlx==="everyone"){ X.who="all"; X.page=1; render(); return; }
   if(d.qlx==="clear"){ X.proj=""; X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type=""; X.who="me"; X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
   if(b) return;
-  /* anywhere else on a row opens the quote or order (Annie, Dec 1: opening it is what a click on a row should do; the side preview
-     confused her). It opened Quick view from Nov 25; the eye at the row's end still does. PostHog (Nov 2026): only 3% of quotes
-     opened from today's list are left within 15 seconds, so opening the wrong one is rare. Text selection doesn't. */
+  /* anywhere else on a row opens its Quick view again (Sam, Dec 3). It did from Nov 25; on Dec 1 a row click opened the quote or order
+     (from Annie's notes, the side preview confused her), but in the Dec 1 sync the SCs liked the side panel because a wrong click
+     doesn't lose your search. The eye at the row's end stays as the signifier, and the quote or order number still opens it directly.
+     Projects rows open the project; the "Quotes you haven't edited" divider has no data-qlxrow, so it does nothing. Text selection doesn't. */
   const pr=ev.target.closest("tr[data-qlxprow]"); if(pr&&!String(getSelection())){ openProject(pr.dataset.qlxprow); return; }
-  const tr=ev.target.closest("tr[data-qlxrow]"); if(tr&&!String(getSelection())) openQuote(tr.dataset.qlxgo||tr.dataset.qlxrow); });
+  const tr=ev.target.closest("tr[data-qlxrow]"); if(tr&&!String(getSelection())) qvOpen(tr.dataset.qlxrow,tr.querySelector(".qlxqvb")); });
 /* project rows open with Enter or Space too */
 root.addEventListener("keydown",ev=>{ const pr=ev.target.closest?.("tr[data-qlxprow]"); if(pr&&ev.target===pr&&(ev.key==="Enter"||ev.key===" ")){ ev.preventDefault(); openProject(pr.dataset.qlxprow); } });
 document.addEventListener("click",ev=>{ if(!ev.target.closest(".qlxpill")) closePops(); });
