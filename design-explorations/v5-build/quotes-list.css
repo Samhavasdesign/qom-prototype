@@ -605,3 +605,8 @@ html.warm .qlxdtgrid button[aria-pressed="true"]{border-color:var(--navy,#001e52
 /* one-way sort headings carry no arrow (Sam, Dec 3), so the sorted one is marked by its bronze label alone */
 body.qlx-bronze .qlxt th.two[aria-sort] button:not(.qlxson){color:var(--ink)}
 body.qlx-bronze .qlxt th.two button.qlxson{color:var(--bronze)}
+
+/* a line a search matched, under the description (Dec 3), and a non-standard order type beside the order date */
+.qlxt .qlxinc{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
+.qlxt .qlxotype{font-weight:500;color:var(--ink)}
+.qlxpill[hidden]{display:none}
