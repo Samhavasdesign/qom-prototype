@@ -6116,7 +6116,7 @@ function rowsX(){ const ws=words(); let r=rowsFor(X.tab);
   /* exact quote or order number first, then the chosen sort */
   const exact=v=>ws.length===1&&(v.id===ws[0]||v.ord===ws[0])?0:1;
   /* names (Dec 1): A to Z as people read it (case, accents and "&" don't matter, numbers in order); a row with no name sorts last either way */
-  const name=v=>String((k==="proj"?v.proj:k==="desc"?v.desc:k==="spec"?specOf(v).firm:k==="cust"?v.cust:"")||"").trim();
+  const name=v=>String((k==="proj"?rowName(v):k==="desc"?v.desc:k==="spec"?specOf(v).firm:k==="cust"?v.cust:"")||"").trim();
   const cmp=TEXTSORT[k]?(a,b)=>{ const x=name(a), y=name(b); return !x!==!y?(x?-1:1):x.localeCompare(y,"en",{sensitivity:"base",numeric:true})*X.dir; }
     :(a,b)=>key(a)<key(b)?-X.dir:key(a)>key(b)?X.dir:0;
   return [...r].sort((a,b)=>exact(a)-exact(b)||cmp(a,b)||(a.id<b.id?1:-1)); }
@@ -6170,6 +6170,11 @@ function attnList(){ return QL.rows.filter(x=>x.sc===QL.ME&&!x.ord&&!isHid(x)&&(
    name falls back from the project to the quote description (what SCs use as the project name today), then the specifier, then the
    sold-to customer, which every quote has; the line beneath is the next of specifier and customer not already used. The quote
    number is in the tooltip and read out to screen readers */
+/* the Project column uses the same fallback (Sam, Dec 3): a quote with no project name shows its description, then the specifier,
+   then the sold-to customer, in the same style (to SCs the description is the name), with a tooltip saying which; it isn't a
+   project link, since there's no project to open, and the Project sort uses the name shown */
+const rowName=x=>attnName(x)[0];
+const nameSrc=x=>x.proj?"project":x.desc?"description":specOf(x).firm?"specifier":"customer";
 const attnName=x=>{ const sp=specOf(x).firm, cu=title(x.cust||""), n=x.proj||x.desc;
   return n?[n,sp||cu]:sp?[sp,cu]:[cu||"Quote "+x.id,""]; };
 const attnRow=({x,a})=>{ const [n,sub]=attnName(x); return `<li><button type="button" class="hm-row qlxat-row" data-hmq="${x.id}" title="Quote ${x.id} · ${esc(x.type)}" aria-label="Quote ${x.id}, ${esc(n)}: ${esc(a.l)}. ${esc(a.w)}">
@@ -6332,7 +6337,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   /* body */
   const idCell=x=>`<span class="qlxid"><a href="#" data-qlxopen="${x.id}">${hl(x.id,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.id}" aria-label="Copy quote number ${x.id}" title="Copy">${IC.copy}</button></span>`;
   const qvb=x=>`<button type="button" class="qlxqvb" data-qlxqv="${K(x)}" aria-label="Quick view of ${x.oo?"order "+x.ord:"quote "+x.id}" title="Quick view">${IC.eye}<span>Quick view</span></button>`;
-  const projCell=x=>{ const ad=rowAddr(x); return `<td class="c-proj">${x.proj?(X.proj?`<span class="p1" title="${esc(x.proj)}">${hl(x.proj,ws)}</span>`:`<button type="button" class="p1 qlxplink" data-qlxproj="${esc(x.proj)}" title="Everything for ${esc(x.proj)}">${hl(x.proj,ws)}</button>`):`<span class="p1 none">—</span>`}${ad?`<span class="p2" title="${esc(ad)}">${hl(ad,ws)}</span>`:""}</td>`; };
+  const projCell=x=>{ const ad=rowAddr(x); return `<td class="c-proj">${x.proj?(X.proj?`<span class="p1" title="${esc(x.proj)}">${hl(x.proj,ws)}</span>`:`<button type="button" class="p1 qlxplink" data-qlxproj="${esc(x.proj)}" title="Everything for ${esc(x.proj)}">${hl(x.proj,ws)}</button>`):`<span class="p1" title="No project name. Shown: ${esc(nameSrc(x))}">${hl(rowName(x),ws)}</span>`}${ad?`<span class="p2" title="${esc(ad)}">${hl(ad,ws)}</span>`:""}</td>`; };
   /* Specifier on top, the sold-to customer beneath (Annie, Dec 1: customer and payer are always the same; the specifier is what differs) */
   const custCell=x=>{ const sp=specOf(x);
     return `<td class="c-cust c-spec">${sp.firm?`<span class="p1" title="${esc(sp.firm)}${sp.name?" · "+esc(sp.name):""}">${hl(sp.firm,ws)}</span>`:`<span class="p1 none" title="No specifier">—</span>`}<span class="p2" title="Sold to: ${esc(title(x.cust))}">${hl(title(x.cust),ws)}</span></td>`; };
