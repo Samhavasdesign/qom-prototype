@@ -202,7 +202,9 @@ const nc=document.createElement("section"); nc.id="ncPage"; nc.setAttribute("ari
    Project name / quote description (Leslie: keep "project name" in the label so it matters once projects are on); Pipeline status
    (Predictable unless changed); and Est. Conv. Date before the Requested Delivery Date (a quote converts before it's delivered).
    This reverses the Nov 25 call to leave Specifier off: the create request still sends only the fields above, so the build would save
-   Specifier, description and status right after create (a question for Pauline). Customer and Order Subtype stay: M3 needs both. */
+   Specifier, description and status right after create (a question for Pauline). Customer and Order Subtype stay: M3 needs both.
+   Specifier is optional (Sam, Dec 3, from a code check): the code only needs it before Send to client or Convert, it must already be a
+   contact on that firm in M3, and a walk-in may have no designer. Left empty, Before you send asks for the Primary Specifier Contact. */
 const NC_CUST=[
   {id:"10000418",name:"QUALITY FINISHES",wh:"USR",city:"New York, NY",sc:"Samantha Havas"},
   {id:"10000389",name:"QUALITY BUILDERS CO",wh:"USR",city:"Dallas, TX",sc:"Jordan Lee"},
@@ -253,7 +255,7 @@ function ncSMatches(t){ const w=t.toLowerCase().split(/\s+/).filter(Boolean); if
 function ncErrors(){ const e={}, c=NC.cust, today=ncD(new Date());
   if(!c) e.cust="Pick a customer";
   if(!NC.sub) e.sub=c?"Choose "+ncCountry(c)+" Domestic or "+ncCountry(c)+" Export":"Pick a customer first, then choose Domestic or Export";
-  if(!NC.spec) e.spec="Pick the specifier: the designer or architect";
+  if(!NC.spec&&(NC.squery||"").trim()) e.spec="Pick a specifier from the list, or clear the box"; /* optional, but typed text that matches nothing picked isn't dropped silently */
   if(!NC.desc.trim()) e.desc="Add a project name or quote description";
   const r=NC.rdd?ncD(NC.rdd+"T00:00"):null, v=NC.conv?ncD(NC.conv+"T00:00"):null;
   if(!v) e.conv="Add an estimated conversion date"; else if(v<today) e.conv="Pick today or later"; else if(r&&v>r) e.conv="Pick a date on or before the Requested Delivery Date ("+ncLong(r)+")";
@@ -279,12 +281,12 @@ function ncDateHtml(k,l,hint,min,max,e){ const bad=NC.tried&&e[k];
   return `<div class="pf"><div class="pf-l"><label for="nc-${k}">${l}${NC_REQ}</label></div><div class="pf-box${bad?" bad":""}"><input type="date" id="nc-${k}" value="${NC[k]}" min="${ncIso(min)}"${max?` max="${ncIso(max)}"`:""} required aria-invalid="${!!bad}" aria-describedby="${ncDesc(k,e,1)}"></div><span class="pf-hint" id="nc-${k}-hint">${hint}</span>${ncErr(k,e)}</div>`; }
 /* specifier combobox: firm, contact, and city so offices of one firm can be told apart */
 function ncSpecHtml(e){ const s=NC.spec, bad=NC.tried&&e.spec;
-  if(s) return `<div class="pf-l"><label for="nc-spec">Specifier${NC_REQ}</label></div>
+  if(s) return `<div class="pf-l"><label for="nc-spec">Specifier</label></div>
     <div class="pf-box ncpicked"><input id="nc-spec" value="${e_(s.firm+" – "+s.name)}" readonly aria-readonly="true" aria-describedby="nc-ssum"><button type="button" class="ncchg" id="ncSChg">Change</button></div>
     <div class="ncsum" id="nc-ssum"><span>${e_(s.city)}</span></div>`;
-  return `<div class="pf-l"><label for="nc-spec" id="nc-spec-l">Specifier${NC_REQ}</label></div>
-    <div class="ncwrap"><div class="pf-box nccombo${bad?" bad":""}">${IC.search}<input id="nc-spec" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ncSList" autocomplete="off" placeholder="Search by firm, contact or city" value="${e_(NC.squery)}" aria-required="true" aria-invalid="${!!bad}" aria-describedby="${ncDesc("spec",e,1)}"></div><ul class="nclist" id="ncSList" role="listbox" aria-labelledby="nc-spec-l" hidden></ul></div>
-    <span class="pf-hint" id="nc-spec-hint">The designer or architect whose project this is. Saved as the Primary Specifier Contact.</span>${ncErr("spec",e)}`; }
+  return `<div class="pf-l"><label for="nc-spec" id="nc-spec-l">Specifier</label></div>
+    <div class="ncwrap"><div class="pf-box nccombo${bad?" bad":""}">${IC.search}<input id="nc-spec" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ncSList" autocomplete="off" placeholder="Search by firm, contact or city" value="${e_(NC.squery)}" aria-invalid="${!!bad}" aria-describedby="${ncDesc("spec",e,1)}"></div><ul class="nclist" id="ncSList" role="listbox" aria-labelledby="nc-spec-l" hidden></ul></div>
+    <span class="pf-hint" id="nc-spec-hint">The designer or architect, saved as the Primary Specifier Contact. Needed before you send, so add it now if you know it.</span>${ncErr("spec",e)}`; }
 function ncDescHtml(e){ const bad=NC.tried&&e.desc;
   return `<div class="pf"><div class="pf-l"><label for="nc-desc">Project name / quote description${NC_REQ}</label></div><div class="pf-box${bad?" bad":""}"><input id="nc-desc" value="${e_(NC.desc)}" autocomplete="off" placeholder="Like Smith residence or 1240 Lakeshore Drive" aria-required="true" aria-invalid="${!!bad}" aria-describedby="${ncDesc("desc",e,1)}"></div><span class="pf-hint" id="nc-desc-hint">How you'll find it in Quotes &amp; orders.</span>${ncErr("desc",e)}</div>`; }
 function ncStatHtml(){ return `<div class="pf ncstat"><div class="pf-l"><label for="nc-stat">Pipeline status${NC_REQ}</label></div><div class="pf-box"><select id="nc-stat" aria-required="true">${NC_STAT.map(s=>`<option${NC.stat===s?" selected":""}>${e_(s)}</option>`).join("")}</select></div><span class="pf-hint" id="nc-stat-hint">How likely it is to become an order.</span></div>`; }
@@ -292,7 +294,7 @@ function ncDefHtml(){ const c=NC.cust;
   return `<div><b>Filled in for you:</b> Responsible <b>Samantha Havas (you)</b> · Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days, or 18 months if Commercial"}</b></div>
     <div class="ncnote">Payer comes from the customer in M3, and Cost Center from your showroom, once the quote is created. You can change these later in Details, and the expiry can be extended.</div>`; }
 function renderNc(busy){ const e=ncErrors(), n=Object.keys(e).length;
-  nc.innerHTML=`<form class="nccard" id="ncForm" aria-labelledby="ncT" novalidate><h1 id="ncT" tabindex="-1">New quote</h1><p class="ncsub">All of these are needed to create the quote. Add the rest later in Details.</p>
+  nc.innerHTML=`<form class="nccard" id="ncForm" aria-labelledby="ncT" novalidate><h1 id="ncT" tabindex="-1">New quote</h1><p class="ncsub">Fields marked * are needed to create the quote. Add the rest later in Details.</p>
   <div class="pf nccust" id="ncCust">${ncCustHtml(e)}</div>
   <div id="ncSubW">${ncSubHtml(e)}</div>
   <div class="pf nccust" id="ncSpec">${ncSpecHtml(e)}</div>
@@ -353,7 +355,7 @@ nc.addEventListener("submit",ev=>{ ev.preventDefault(); if(q("#ncCreate").getAtt
     const sc=q("#scenario"); sc.value="fresh"; sc.dispatchEvent(new Event("change",{bubbles:true}));
     /* what was picked lands on the new quote, saved (the build would save specifier, description and status right after create) */
     if(TF){ const md=v=>v?v.slice(5,7)+"/"+v.slice(8,10)+"/"+v.slice(0,4):"";
-      Object.assign(TF,{cust:c.id+" - "+c.name,payer:c.id+" - "+c.name,wh:c.wh,spec:sp.name+" · "+sp.firm,aspec:sp.name+" · "+sp.firm,desc,proj:desc,status:stat,osub:NC.sub,rdd:md(NC.rdd)||TF.rdd,conv:md(NC.conv)||TF.conv});
+      Object.assign(TF,{cust:c.id+" - "+c.name,payer:c.id+" - "+c.name,wh:c.wh,spec:sp?sp.name+" · "+sp.firm:"",aspec:sp?sp.name+" · "+sp.firm:"",desc,proj:desc,status:stat,osub:NC.sub,rdd:md(NC.rdd)||TF.rdd,conv:md(NC.conv)||TF.conv});
       TF_BASE={...TF}; renderFacts(); }
     setPage("quote"); setPTab(4); q("#q")?.focus();
     barToast("Quote 6000024967 created",`${c.name} · ${type}. Add a room, then products. Details marks what's needed before you send.`); },1400); }); // M3 confirms over a websocket a moment after Create
