@@ -190,6 +190,9 @@ html.warm .ncseg input:checked+span{background:var(--navy-wash);border-color:var
 .nccard .pf-box.bad{border-color:var(--destructive)}
 .ncerr{display:flex;align-items:flex-start;gap:6px;font-size:12px;color:var(--destructive)}
 .ncerr svg{flex:none;margin-top:1px}
+/* a risk under a field (Sam, Dec 3; the sold-to can't change after Create): the inline error's shape in the warning amber, 5.6:1 on white */
+.ncwarn{display:flex;align-items:flex-start;gap:6px;font-size:12px;line-height:16px;color:var(--warning,#a94e08)}
+.ncwarn svg{flex:none;margin-top:1px}
 .nclive{margin-right:auto;align-self:center;font-size:13px;color:var(--destructive)}
 /* grey fill, no edge (Sam, Dec 3): sets what's filled in for you apart from the fields above; #666 on #f3f3f3 is 5.3:1 */
 .ncdef{display:grid;gap:6px;padding:12px 16px;background:var(--surface,#f3f3f3);border-radius:var(--radius);font-size:13px;color:var(--ink-2)}

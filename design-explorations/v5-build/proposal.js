@@ -265,14 +265,17 @@ function ncErrors(){ const e={}, c=NC.cust, today=ncD(new Date());
 const NC_REQ='<span aria-hidden="true"> *</span>';
 const ncErr=(k,e)=>NC.tried&&e[k]?`<span class="ncerr" id="nc-${k}-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>${e[k]}</span>`:"";
 const ncDesc=(k,e,hint)=>[hint?`nc-${k}-hint`:"",NC.tried&&e[k]?`nc-${k}-err`:""].filter(Boolean).join(" ");
+/* the sold-to is fixed once the quote exists (Annie, Dec 1: you often don't know who's buying when you quote), so say so before Create,
+   in amber with an icon (a risk, never colour alone; Sam, Dec 3), in both states, since Change still works until then */
+const NC_CWARN=`<span class="ncwarn" id="nc-cust-warn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Can't be changed once the quote is created.</span>`;
 function ncCustHtml(e){ const c=NC.cust, bad=NC.tried&&e.cust;
   if(c) return `<div class="pf-l"><label for="nc-cust">Customer${NC_REQ}</label></div>
-    <div class="pf-box ncpicked"><input id="nc-cust" value="${e_(c.id+" – "+c.name)}" readonly aria-readonly="true" aria-describedby="nc-sum"><button type="button" class="ncchg" id="ncChg">Change</button></div>
+    <div class="pf-box ncpicked"><input id="nc-cust" value="${e_(c.id+" – "+c.name)}" readonly aria-readonly="true" aria-describedby="nc-sum nc-cust-warn"><button type="button" class="ncchg" id="ncChg">Change</button></div>
     <div class="ncsum" id="nc-sum"><span>Order type <b>${ncType(c)}</b></span><span>Warehouse <b>${c.wh}</b></span><span>${e_(c.city)}</span><span>Sales consultant <b>${e_(c.sc)}</b></span></div>
-    <span class="pf-hint">Order type comes from the customer's warehouse.</span>`;
+    <span class="pf-hint">Order type comes from the customer's warehouse.</span>${NC_CWARN}`;
   return `<div class="pf-l"><label for="nc-cust" id="nc-cust-l">Customer${NC_REQ}</label></div>
-    <div class="ncwrap"><div class="pf-box nccombo${bad?" bad":""}">${IC.search}<input id="nc-cust" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ncList" autocomplete="off" placeholder="Search by name, number or city" value="${e_(NC.query)}" aria-required="true" aria-invalid="${!!bad}" aria-describedby="${ncDesc("cust",e,1)}"></div><ul class="nclist" id="ncList" role="listbox" aria-labelledby="nc-cust-l" hidden></ul></div>
-    <span class="pf-hint" id="nc-cust-hint">Sets the order type, pricing, tax and warehouse.</span>${ncErr("cust",e)}`; }
+    <div class="ncwrap"><div class="pf-box nccombo${bad?" bad":""}">${IC.search}<input id="nc-cust" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ncList" autocomplete="off" placeholder="Search by name, number or city" value="${e_(NC.query)}" aria-required="true" aria-invalid="${!!bad}" aria-describedby="${ncDesc("cust",e,1)} nc-cust-warn"></div><ul class="nclist" id="ncList" role="listbox" aria-labelledby="nc-cust-l" hidden></ul></div>
+    <span class="pf-hint" id="nc-cust-hint">Sets the order type, pricing, tax and warehouse.</span>${NC_CWARN}${ncErr("cust",e)}`; }
 function ncSubHtml(e){ const c=NC.cust, opts=c?[ncCountry(c)+" Domestic",ncCountry(c)+" Export"]:["Domestic","Export"], bad=NC.tried&&e.sub;
   return `<fieldset class="ncfs"${c?"":" disabled"} aria-describedby="${ncDesc("sub",e,c||!bad)}"><legend>Order Subtype${NC_REQ}</legend>
     <div class="ncseg${bad?" bad":""}" role="radiogroup" aria-required="true">${opts.map(o=>`<label><input type="radio" name="ncsub" value="${o}"${NC.sub===o?" checked":""}${bad?' aria-invalid="true"':""}><span>${o}</span></label>`).join("")}</div>
