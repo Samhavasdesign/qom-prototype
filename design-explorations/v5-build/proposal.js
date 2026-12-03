@@ -43,7 +43,8 @@ function renderFacts(){
 
 /* ---------- the tool column: Search and Details ---------- */
 const tools=document.createElement("nav"); tools.className="ptools"; tools.setAttribute("aria-label","Quote tools");
-tools.innerHTML=`<a href="#" class="ptab ptool" data-ptab="4">${IC.search}<span>Products</span></a><a href="#" class="ptab ptool" data-ptab="6">${IC.rooms}<span>Rooms</span></a><a href="#" class="ptab ptool" data-ptab="5" aria-describedby="pDotLbl">${IC.form}<span>Details</span><span class="pdot" id="pDot" hidden></span><span class="sr" id="pDotLbl"></span></a>`;
+/* Products, Details, then Rooms (Sam, Dec 3; Rooms was second) */
+tools.innerHTML=`<a href="#" class="ptab ptool" data-ptab="4">${IC.search}<span>Products</span></a><a href="#" class="ptab ptool" data-ptab="5" aria-describedby="pDotLbl">${IC.form}<span>Details</span><span class="pdot" id="pDot" hidden></span><span class="sr" id="pDotLbl"></span></a><a href="#" class="ptab ptool" data-ptab="6">${IC.rooms}<span>Rooms</span></a>`;
 q("#work").prepend(tools);
 /* hide or show the panel (Sam, Nov 25): Lucide's panel-left-close / panel-left-open as a button under the tools. It stays in the same
    place whether the panel is open or folded. Clicking the open tool still folds it too (VS Code's pattern), as a shortcut */
@@ -292,7 +293,23 @@ function ncSpecHtml(e){ const s=NC.spec, bad=NC.tried&&e.spec;
     <span class="pf-hint" id="nc-spec-hint">The designer or architect, saved as the Primary Specifier Contact. Needed before you send, so add it now if you know it.</span>${ncErr("spec",e)}`; }
 function ncDescHtml(e){ const bad=NC.tried&&e.desc;
   return `<div class="pf"><div class="pf-l"><label for="nc-desc">Project name / quote description${NC_REQ}</label></div><div class="pf-box${bad?" bad":""}"><input id="nc-desc" value="${e_(NC.desc)}" autocomplete="off" placeholder="Like Smith residence or 1240 Lakeshore Drive" aria-required="true" aria-invalid="${!!bad}" aria-describedby="${ncDesc("desc",e,1)}"></div><span class="pf-hint" id="nc-desc-hint">How you'll find it in Quotes &amp; orders.</span>${ncErr("desc",e)}</div>`; }
-function ncStatHtml(){ return `<div class="pf ncstat"><div class="pf-l"><label for="nc-stat">Pipeline status${NC_REQ}</label></div><div class="pf-box"><select id="nc-stat" aria-required="true">${NC_STAT.map(s=>`<option${NC.stat===s?" selected":""}>${e_(s)}</option>`).join("")}</select></div><span class="pf-hint" id="nc-stat-hint">How likely it is to become an order.</span></div>`; }
+/* Pipeline status with the Sales Portal's pipeline dots (Sam, Dec 3), the same dots as the Quotes list and Quick view (.qlxpipe in
+   quotes-list.css). A native select can't colour its options, so it's a select-only combobox: the button shows the current status
+   with its dot, and the list (the customer search's .nclist) a dot on every option and a check on the current one. Arrow keys, Home,
+   End or a first letter move; Enter, Space or Tab pick; Esc closes. Focus stays on the button. */
+const NC_STAT_DOT={Predictable:"pr",Feasible:"fe",Possible:"po",Lead:"le","On Hold":"oh"};
+const ncStatLabel=s=>{ const m=s.match(/^(.*?)(?: \((.*)\))?$/); return `<span class="qlxpipe ${NC_STAT_DOT[m[1]]||""}"><i aria-hidden="true"></i>${e_(m[1])}</span>${m[2]?`<small>${e_(m[2])}</small>`:""}`; };
+const NC_CHECK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+function ncStatHtml(){ return `<div class="pf ncstat"><div class="pf-l"><label id="nc-stat-l" for="nc-stat">Pipeline status${NC_REQ}</label></div>
+  <div class="ncwrap"><div class="pf-box ncstatbox"><button type="button" id="nc-stat" class="ncstatb" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="ncStatList" aria-labelledby="nc-stat-l nc-stat" aria-required="true" aria-describedby="nc-stat-hint">${ncStatLabel(NC.stat)}</button><span class="pf-caret" aria-hidden="true"></span></div><ul class="nclist ncstatlist" id="ncStatList" role="listbox" aria-labelledby="nc-stat-l" hidden></ul></div>
+  <span class="pf-hint" id="nc-stat-hint">How likely it is to become an order.</span></div>`; }
+const ncStatCur=()=>Math.max(0,NC_STAT.indexOf(NC.stat));
+const ncStatFind=(ch,from)=>{ ch=ch.toLowerCase(); for(let d=1;d<=NC_STAT.length;d++){ const j=(from+d)%NC_STAT.length; if(NC_STAT[j].toLowerCase().startsWith(ch)) return j; } return -1; };
+function ncStatOpen(i){ const ul=q("#ncStatList"), b=q("#nc-stat"); if(!ul||!b) return; NC.pact=Math.max(0,Math.min(NC_STAT.length-1,i));
+  ul.innerHTML=NC_STAT.map((s,k)=>`<li role="option" id="ncP${k}" data-ncp="${k}" aria-selected="${k===NC.pact}"${s===NC.stat?' class="cur"':""}>${ncStatLabel(s)}${NC_CHECK}</li>`).join("");
+  ul.hidden=false; b.setAttribute("aria-expanded","true"); b.setAttribute("aria-activedescendant","ncP"+NC.pact); q("#ncP"+NC.pact)?.scrollIntoView({block:"nearest"}); }
+function ncStatClose(){ const ul=q("#ncStatList"), b=q("#nc-stat"); if(ul) ul.hidden=true; if(b){ b.setAttribute("aria-expanded","false"); b.removeAttribute("aria-activedescendant"); } }
+function ncStatPick(i){ NC.stat=NC_STAT[i]; ncStatClose(); const b=q("#nc-stat"); if(b) b.innerHTML=ncStatLabel(NC.stat); }
 function ncDefHtml(){ const c=NC.cust;
   return `<div><b>Filled in for you:</b> Responsible <b>Samantha Havas (you)</b> · Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days, or 18 months if Commercial"}</b></div>
     <div class="ncnote">Payer comes from the customer in M3, and Cost Center from your showroom, once the quote is created. You can change these later in Details, and the expiry can be extended.</div>`; }
@@ -336,7 +353,6 @@ nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-ncs]"); i
 nc.addEventListener("focusout",ev=>{ if(ev.target.id==="nc-spec") setTimeout(()=>{ const ul=q("#ncSList"); if(ul&&document.activeElement?.id!=="nc-spec"){ ul.hidden=true; q("#nc-spec")?.setAttribute("aria-expanded","false"); } },0); });
 nc.addEventListener("focusin",ev=>{ if(ev.target.id==="nc-spec"&&!NC.spec&&NC.squery) ncSList(); });
 nc.addEventListener("change",ev=>{ const t=ev.target; if(t.id==="nc-rdd"||t.id==="nc-conv"){ NC[t.id.slice(3)]=t.value; ncRefresh("#"+t.id); return; }
-  if(t.id==="nc-stat"){ NC.stat=t.value; return; }
   if(t.id==="nc-desc"){ NC.desc=t.value; if(NC.tried) ncRefresh("#nc-desc"); return; }
   if(ev.target.name==="ncsub"){ NC.sub=ev.target.value; ncRefresh(`input[name="ncsub"][value="${NC.sub}"]`); } });
 nc.addEventListener("keydown",ev=>{ if(ev.target.id!=="nc-cust"||NC.cust) return; const ul=q("#ncList"), open=ul&&!ul.hidden, m=NC.res||[];
@@ -346,6 +362,21 @@ nc.addEventListener("keydown",ev=>{ if(ev.target.id!=="nc-cust"||NC.cust) return
 nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-nci]"); if(o){ ev.preventDefault(); ncPick(NC.res[+o.dataset.nci]); } });
 nc.addEventListener("focusout",ev=>{ if(ev.target.id==="nc-cust") setTimeout(()=>{ const ul=q("#ncList"); if(ul&&document.activeElement?.id!=="nc-cust"){ ul.hidden=true; q("#nc-cust")?.setAttribute("aria-expanded","false"); } },0); });
 nc.addEventListener("focusin",ev=>{ if(ev.target.id==="nc-cust"&&!NC.cust&&NC.query) ncList(); });
+/* Pipeline status combobox */
+nc.addEventListener("click",ev=>{ if(!ev.target.closest("#nc-stat")) return; if(q("#ncStatList").hidden) ncStatOpen(ncStatCur()); else ncStatClose(); });
+nc.addEventListener("keydown",ev=>{ if(ev.target.id!=="nc-stat") return; const open=!q("#ncStatList").hidden, n=NC_STAT.length, k=ev.key;
+  if(!open){ if(["ArrowDown","ArrowUp","Enter"," "].includes(k)){ ev.preventDefault(); ncStatOpen(ncStatCur()); }
+    else if(k==="Home"||k==="End"){ ev.preventDefault(); ncStatOpen(k==="Home"?0:n-1); }
+    else if(k.length===1&&/\S/.test(k)){ const j=ncStatFind(k,ncStatCur()); if(j>=0) ncStatOpen(j); }
+    return; }
+  if(k==="ArrowDown"||k==="ArrowUp"){ ev.preventDefault(); ncStatOpen(NC.pact+(k==="ArrowDown"?1:-1)); }
+  else if(k==="Home"||k==="End"){ ev.preventDefault(); ncStatOpen(k==="Home"?0:n-1); }
+  else if(k==="Enter"||k===" "){ ev.preventDefault(); ncStatPick(NC.pact); }
+  else if(k==="Escape"){ ev.preventDefault(); ev.stopPropagation(); ncStatClose(); }
+  else if(k==="Tab") ncStatPick(NC.pact);
+  else if(k.length===1&&/\S/.test(k)){ const j=ncStatFind(k,NC.pact); if(j>=0) ncStatOpen(j); } });
+nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-ncp]"); if(o){ ev.preventDefault(); ncStatPick(+o.dataset.ncp); } });
+nc.addEventListener("focusout",ev=>{ if(ev.target.id==="nc-stat") ncStatClose(); });
 function openCreate(){ NC={cust:null,query:"",act:0,res:[],sub:"",rdd:"",conv:"",spec:null,squery:"",sact:0,sres:[],desc:"",stat:NC_STAT[0],tried:false}; renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
 function leaveCreate(){ document.body.classList.remove("page-create"); }
 nc.addEventListener("click",ev=>{ if(ev.target.closest("#ncDiscard")){ leaveCreate(); setPage("quotes"); return; }
