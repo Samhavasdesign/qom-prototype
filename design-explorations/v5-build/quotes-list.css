@@ -616,3 +616,6 @@ body.qlx-bronze .qlxt th.two button.qlxson{color:var(--bronze)}
 .qlxt .qlxinc{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:260px}
 .qlxt .qlxotype{font-weight:500;color:var(--ink)}
 .qlxpill[hidden]{display:none}
+
+/* the Specifier filter's "No specifier" option sits last, under a hairline */
+.qlxspecnone{border-top:1px solid var(--line);margin-top:4px;padding-top:4px;color:var(--ink-2)}

@@ -490,13 +490,17 @@ function syncTabs(nCur){ Object.keys(TABS).forEach(k=>{ const b=q("#qlxTab-"+k),
     q("#qlxTabN-"+k).textContent=n.toLocaleString("en-US"); b.setAttribute("aria-label",`${TABS[k].name}, ${n}${X.q?" matching":""}`); }); }
 /* Specifier and Date pills: labels, ×, the specifier list (filtered by its own search box) and the date popover */
 function renderSpecPill(){ const ns=X.specs.size, w=q("#qlxSpecW"); w.classList.toggle("on",ns>0);
-  q("#qlxSpecL").textContent=ns===0?"Specifier":ns===1?"Specifier: "+[...X.specs][0]:`Specifier: ${ns} selected`; pillX("#qlxSpecW","spec",ns>0); renderSpecList(); }
+  q("#qlxSpecL").textContent=ns===0?"Specifier":ns===1?"Specifier: "+([...X.specs][0]||"No specifier"):`Specifier: ${ns} selected`; pillX("#qlxSpecW","spec",ns>0); renderSpecList(); }
 function renderSpecList(){ const cnt=new Map(), t=X.specQ.toLowerCase().trim();
   const rows=X.tab==="projects"?projList().map(P=>({f:P.spec.firm})):ALL().filter(x=>matchesBase(x)&&tabOk(x,X.tab)&&(X.tab!=="quotes"||vis(x))&&(!X.proj||x.proj===X.proj)).map(x=>({f:specOf(x).firm}));
-  rows.forEach(({f})=>{ if(f) cnt.set(f,(cnt.get(f)||0)+1); }); X.specs.forEach(f=>{ if(!cnt.has(f)) cnt.set(f,0); });
+  rows.forEach(({f})=>{ if(f) cnt.set(f,(cnt.get(f)||0)+1); }); X.specs.forEach(f=>{ if(f&&!cnt.has(f)) cnt.set(f,0); });
+  /* "No specifier" (Sam, Dec 3): rows with none, such as orders keyed straight into M3, would otherwise vanish whenever the filter is
+     set; it's the key "" and sits last, shown when there are any or it's ticked */
+  const nNone=rows.filter(({f})=>!f).length;
   const L=[...cnt].filter(([f])=>!t||f.toLowerCase().split(/[\s&]+/).some(p_=>p_.startsWith(t))||f.toLowerCase().includes(t))
     .sort((a,b)=>(X.specs.has(b[0])-X.specs.has(a[0]))||b[1]-a[1]||a[0].localeCompare(b[0]));
-  q("#qlxSpecList").innerHTML=L.length?L.map(([f,n])=>`<label class="qlxopt"><input type="checkbox" data-qlxspec="${esc(f)}"${X.specs.has(f)?" checked":""}><span>${esc(f)}</span><em>${n}</em></label>`).join("")
+  const noneOpt=(nNone||X.specs.has(""))&&(!t||"no specifier".includes(t))?`<label class="qlxopt qlxspecnone"><input type="checkbox" data-qlxspec=""${X.specs.has("")?" checked":""}><span>No specifier</span><em>${nNone}</em></label>`:"";
+  q("#qlxSpecList").innerHTML=L.length||noneOpt?L.map(([f,n])=>`<label class="qlxopt"><input type="checkbox" data-qlxspec="${esc(f)}"${X.specs.has(f)?" checked":""}><span>${esc(f)}</span><em>${n}</em></label>`).join("")+noneOpt
     :`<p class="qlxpopnone">No specifier matches “${esc(X.specQ)}”.</p>`;
   q("#qlxSpecF").innerHTML=X.specs.size?`<div class="qlxpopf"><button type="button" data-qlxclr="spec">Clear</button></div>`:""; }
 function renderOtPill(){ const w=q("#qlxOtW"), n=X.otypes.size; w.hidden=X.tab!=="orders"; w.classList.toggle("on",n>0);
