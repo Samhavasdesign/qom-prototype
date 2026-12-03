@@ -234,12 +234,15 @@ const COLS=()=>(X.tab==="orders"?COLSO:COLSQ).filter(c=>(X.tot||c[0]!=="tot")&&(
 const showSC=()=>X.who!=="me";
 const sortsFor=t=>SORTS[t].filter(k=>X.tot||k!=="tot");
 /* each sortable column's first click is its most useful order (Sam, Nov 25): newest quote or order, highest amount, most likely
-   pipeline status, soonest expiry; names A to Z (Dec 1). The idle arrow points that way, and the tooltip names what a click does */
+   pipeline status, soonest expiry; names A to Z (Dec 1). The arrow points that way, and the tooltip names what a click does */
 const FIRST={mine:-1,id:-1,odate:-1,tot:-1,paid:-1,ship:-1,pipe:1,exp:1,edited:-1,proj:1,desc:1,spec:1,cust:1,conv:1};
 const SORTSAY={mine:["least recent first","most recent first"],proj:["A to Z","Z to A"],desc:["A to Z","Z to A"],spec:["A to Z","Z to A"],cust:["A to Z","Z to A"],conv:["soonest first","latest first"],id:["oldest first","newest first"],odate:["oldest first","newest first"],tot:["lowest first","highest first"],paid:["lowest first","highest first"],ship:["lowest first","highest first"],pipe:["most likely first","least likely first"],exp:["soonest first","latest first"],edited:["least recent first","most recent first"]};
-const sortNext=k=>X.sort===k?-X.dir:FIRST[k];
-/* a header click and the Sort menu do the same thing: a new sort starts in its most useful order, the current one reverses */
-function setSort(k){ if(X.sort===k) X.dir=-X.dir; else { X.sort=k; X.dir=FIRST[k]; } }
+/* only amounts and your own dates reverse (Sam, Dec 3): Total, Last edited, Paid, Unshipped and Order date. Every other sort runs one
+   way only (quote newest first, names A to Z, pipeline most likely first, expiry soonest first): a second click on it does nothing */
+const REV={mine:1,edited:1,odate:1,tot:1,paid:1,ship:1};
+const sortNext=k=>X.sort===k&&REV[k]?-X.dir:FIRST[k];
+/* a header click: a new sort starts in its most useful order; the current one reverses if it can, otherwise stays. Returns whether it changed */
+function setSort(k){ if(X.sort===k){ if(!REV[k]) return false; X.dir=-X.dir; } else { X.sort=k; X.dir=FIRST[k]; } return true; }
 /* the Sort menu (Dec 1): every sort for the tab, the current one ticked with the way it runs; the others say how they'd start */
 function renderSort(){ if(!q("#qlxSortW")) return; const ks=sortsFor(X.tab), say=k=>SORTSAY[k][(X.sort===k?X.dir:FIRST[k])>0?0:1], cur=SORTLBL[X.sort]||"";
   const b=q("#qlxSortW .qlxpb"); q("#qlxSortL").textContent="Sort: "+cur; b.title=`Sorted by ${cur.toLowerCase()}, ${say(X.sort)}`; b.setAttribute("aria-label",`Sort: ${cur}, ${say(X.sort)}`);
@@ -569,7 +572,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
      whose second line shows it carries it as a second sort button, "Quote / Expires" and "Specifier / Customer". They were in the Sort
      menu until it went on Dec 1 */
   const SUBS={id:["exp","Expires"],spec:["cust","Customer"]}, ks=sortsFor(X.tab);
-  const sbtn=(k,l)=>`<button type="button" data-qlxsort="${k}" title="Sort by ${SORTLBL[k].toLowerCase()}, ${SORTSAY[k][sortNext(k)>0?0:1]}">${l}<span class="si${X.sort===k?" on":""}${(X.sort===k?X.dir:FIRST[k])<0?" dn":""}">${IC.up}</span></button>`;
+  const sbtn=(k,l)=>`<button type="button" data-qlxsort="${k}" title="${X.sort===k&&!REV[k]?"Sorted":"Sort"} by ${SORTLBL[k].toLowerCase()}, ${SORTSAY[k][sortNext(k)>0?0:1]}">${l}<span class="si${X.sort===k?" on":""}${(X.sort===k?X.dir:FIRST[k])<0?" dn":""}">${IC.up}</span></button>`;
   q("#qlxHead").innerHTML=COLS_.map(([k,l])=>{ const sub=SUBS[k]&&ks.includes(SUBS[k][0])?SUBS[k]:null, on=X.sort===k?k:sub&&X.sort===sub[0]?sub[0]:"";
     return `<th scope="col" class="c-${k}${sub?" two":""}"${on?` aria-sort="${X.dir>0?"ascending":"descending"}"`:""}>${ks.includes(k)?sbtn(k,l):`<span class="th">${l}</span>`}${sub?`<span class="thsep" aria-hidden="true">/</span>${sbtn(sub[0],sub[1])}`:""}</th>`; }).join("");
   /* body */
@@ -925,7 +928,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlxclr){ ev.stopPropagation(); const k=d.qlxclr; if(k==="type") X.type=""; else if(k==="pipe"){ X.pipes.clear(); X.lostX.clear(); } else if(k==="att") QUEUES.forEach(q_=>{ X[q_]=false; }); else if(k==="spec") X.specs.clear(); else if(k==="date") Object.assign(X.dt,{from:"",to:"",pre:""}); else X.val=0; X.page=1; closePops(); render(); q({type:"#qlxTypeW",pipe:"#qlxPipeW",val:"#qlxValW",att:"#qlxAttW",spec:"#qlxSpecW",date:"#qlxDateW"}[k]+" .qlxpb")?.focus(); return; }
   if(d.qlxquick){ const was=X[d.qlxquick]; QUEUES.forEach(k=>{ X[k]=false; }); X[d.qlxquick]=!was; X.page=1; render(); root.querySelector(`[data-qlxquick="${d.qlxquick}"]`).focus(); return; }
   if(d.qlxwho!==undefined){ X.who=d.qlxwho; X.page=1; render(); return; }
-  if(d.qlxsort){ setSort(d.qlxsort); render(); q(`[data-qlxsort="${d.qlxsort}"]`).focus(); return; }
+  if(d.qlxsort){ if(!setSort(d.qlxsort)) return; render(); q(`[data-qlxsort="${d.qlxsort}"]`).focus(); return; }
   if(d.qlxsortby){ setSort(d.qlxsortby); closePops(); render(); q("#qlxSortW .qlxpb").focus(); return; } /* the Sort menu: same as a header click */
   if(d.qlxpage){ X.page=+d.qlxpage; render(); q("#qlxPager [aria-current]")?.focus(); q("#qlTitle").scrollIntoView({block:"start"}); return; }
   if(d.qlx==="new"){ q("#qlNew").click(); return; }

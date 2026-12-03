@@ -5284,22 +5284,15 @@ body.qlx-on.page-quotes .ql h1{margin-top:0}
 .qlxt th:first-child{border-top-left-radius:var(--r-lg)}.qlxt th:last-child{border-top-right-radius:var(--r-lg)}
 .qlxt th button,.qlxt th .th{display:inline-flex;align-items:center;gap:6px;width:100%;height:40px;padding:0 9px;background:none;border:0;font:inherit;font-size:13px;color:var(--ink-2)}
 .qlxt th.c-tot .th{justify-content:flex-end}
-.qlxt th button:hover{color:var(--ink)}
 .qlxt th[aria-sort] button{color:var(--ink)}
-/* sort arrows (Sam, Dec 3): only the sorted column shows its arrow at rest. A sortable heading shows its arrow, pointing the way a
-   click would sort, on hover or keyboard focus, with a wash over the heading, so pointing along the header shows what sorts and
-   headings that don't sort (Sales consultant) stay still. Nov 25 to Dec 3 every sortable heading showed a grey arrow at rest
-   (before that they were hidden until hover with no wash, and nothing said a column sorted); with nine arrows and the two-sort
-   headings it read as noise. The arrow keeps its space while hidden, so labels don't move */
-.qlxt th .si{display:inline-flex;color:var(--ink);visibility:hidden}
-.qlxt th .si.on,.qlxt th button:is(:hover,:focus-visible) .si{visibility:visible}
+/* sort arrows (Sam, Dec 3, later): every sortable heading shows its arrow at rest, both halves of a two-sort heading included, in
+   the secondary grey pointing the way a click sorts; the sorted one takes the heading's colour (bronze with the accent on). No hover
+   state: the heading doesn't change under the pointer (the hover wash and the arrows that showed only on hover or focus went the
+   same day). Keyboard focus keeps a visible ring. Earlier the same day only the sorted column showed its arrow, the rest on hover
+   with a wash; Nov 25 to Dec 3 every sortable heading showed a grey arrow at rest, black on hover */
+.qlxt th .si{display:inline-flex;color:var(--ink-2)}
 .qlxt th button{border-radius:var(--r-sm,3px)}
-.qlxt th button:is(:hover,:focus-visible){background:var(--qlx-th-hover,rgba(0,0,0,.05));color:var(--ink)}
-html.warm .qlxt th{--qlx-th-hover:var(--navy-wash,#eef1f6)}
-/* in a two-sort heading a hidden arrow takes no room, so it reads "Quote / Expires" with no gap before the slash; hovering the
-   first half pushes the second along, which is only the half you aren't pointing at */
-.qlxt th.two .si:not(.on){display:none}
-.qlxt th.two button:is(:hover,:focus-visible) .si{display:inline-flex}
+.qlxt th button:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .qlxt th .si.on{opacity:1;color:inherit}
 .qlxt th .si.dn svg{transform:rotate(180deg)}
 /* two sorts in one header (Dec 3): "Quote / Expires", "Specifier / Customer"; each its own button, only the sorted one in bronze */
@@ -5568,7 +5561,7 @@ html:not(#x) .qlx .qlxseg button[aria-pressed="true"]{background:var(--bg,#fff);
 html:not(#x) .qlx .qlxseg button:focus-visible{outline:2px solid var(--ink);outline-offset:1px;position:relative;z-index:1}
 /* Column headings in black, not charcoal (Sam, Nov 25): grey medium text on the tinted header read as disabled, and the bronze
    sorted column ended up the darkest heading. The audit treats table headers as labels (14 / 20 medium, the text colour).
-   The sorted column keeps its bronze and arrow; sortable ones show a grey arrow (their first-click direction) at rest, black on hover */
+   The sorted column keeps its bronze and arrow; sortable ones show a grey arrow (the way a click sorts) at rest, with no hover change (Dec 3) */
 .qlxt th button,.qlxt th .th{color:var(--ink)}
 /* the search's clear button (Sam, Nov 25): Chrome's own × is bold and blue, unlike anything else here, so it's hidden and this
    one, the set filters' ×, sits in its place: grey, darker on hover, a 28px target inside the field */
@@ -6038,12 +6031,15 @@ const COLS=()=>(X.tab==="orders"?COLSO:COLSQ).filter(c=>(X.tot||c[0]!=="tot")&&(
 const showSC=()=>X.who!=="me";
 const sortsFor=t=>SORTS[t].filter(k=>X.tot||k!=="tot");
 /* each sortable column's first click is its most useful order (Sam, Nov 25): newest quote or order, highest amount, most likely
-   pipeline status, soonest expiry; names A to Z (Dec 1). The idle arrow points that way, and the tooltip names what a click does */
+   pipeline status, soonest expiry; names A to Z (Dec 1). The arrow points that way, and the tooltip names what a click does */
 const FIRST={mine:-1,id:-1,odate:-1,tot:-1,paid:-1,ship:-1,pipe:1,exp:1,edited:-1,proj:1,desc:1,spec:1,cust:1,conv:1};
 const SORTSAY={mine:["least recent first","most recent first"],proj:["A to Z","Z to A"],desc:["A to Z","Z to A"],spec:["A to Z","Z to A"],cust:["A to Z","Z to A"],conv:["soonest first","latest first"],id:["oldest first","newest first"],odate:["oldest first","newest first"],tot:["lowest first","highest first"],paid:["lowest first","highest first"],ship:["lowest first","highest first"],pipe:["most likely first","least likely first"],exp:["soonest first","latest first"],edited:["least recent first","most recent first"]};
-const sortNext=k=>X.sort===k?-X.dir:FIRST[k];
-/* a header click and the Sort menu do the same thing: a new sort starts in its most useful order, the current one reverses */
-function setSort(k){ if(X.sort===k) X.dir=-X.dir; else { X.sort=k; X.dir=FIRST[k]; } }
+/* only amounts and your own dates reverse (Sam, Dec 3): Total, Last edited, Paid, Unshipped and Order date. Every other sort runs one
+   way only (quote newest first, names A to Z, pipeline most likely first, expiry soonest first): a second click on it does nothing */
+const REV={mine:1,edited:1,odate:1,tot:1,paid:1,ship:1};
+const sortNext=k=>X.sort===k&&REV[k]?-X.dir:FIRST[k];
+/* a header click: a new sort starts in its most useful order; the current one reverses if it can, otherwise stays. Returns whether it changed */
+function setSort(k){ if(X.sort===k){ if(!REV[k]) return false; X.dir=-X.dir; } else { X.sort=k; X.dir=FIRST[k]; } return true; }
 /* the Sort menu (Dec 1): every sort for the tab, the current one ticked with the way it runs; the others say how they'd start */
 function renderSort(){ if(!q("#qlxSortW")) return; const ks=sortsFor(X.tab), say=k=>SORTSAY[k][(X.sort===k?X.dir:FIRST[k])>0?0:1], cur=SORTLBL[X.sort]||"";
   const b=q("#qlxSortW .qlxpb"); q("#qlxSortL").textContent="Sort: "+cur; b.title=`Sorted by ${cur.toLowerCase()}, ${say(X.sort)}`; b.setAttribute("aria-label",`Sort: ${cur}, ${say(X.sort)}`);
@@ -6373,7 +6369,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
      whose second line shows it carries it as a second sort button, "Quote / Expires" and "Specifier / Customer". They were in the Sort
      menu until it went on Dec 1 */
   const SUBS={id:["exp","Expires"],spec:["cust","Customer"]}, ks=sortsFor(X.tab);
-  const sbtn=(k,l)=>`<button type="button" data-qlxsort="${k}" title="Sort by ${SORTLBL[k].toLowerCase()}, ${SORTSAY[k][sortNext(k)>0?0:1]}">${l}<span class="si${X.sort===k?" on":""}${(X.sort===k?X.dir:FIRST[k])<0?" dn":""}">${IC.up}</span></button>`;
+  const sbtn=(k,l)=>`<button type="button" data-qlxsort="${k}" title="${X.sort===k&&!REV[k]?"Sorted":"Sort"} by ${SORTLBL[k].toLowerCase()}, ${SORTSAY[k][sortNext(k)>0?0:1]}">${l}<span class="si${X.sort===k?" on":""}${(X.sort===k?X.dir:FIRST[k])<0?" dn":""}">${IC.up}</span></button>`;
   q("#qlxHead").innerHTML=COLS_.map(([k,l])=>{ const sub=SUBS[k]&&ks.includes(SUBS[k][0])?SUBS[k]:null, on=X.sort===k?k:sub&&X.sort===sub[0]?sub[0]:"";
     return `<th scope="col" class="c-${k}${sub?" two":""}"${on?` aria-sort="${X.dir>0?"ascending":"descending"}"`:""}>${ks.includes(k)?sbtn(k,l):`<span class="th">${l}</span>`}${sub?`<span class="thsep" aria-hidden="true">/</span>${sbtn(sub[0],sub[1])}`:""}</th>`; }).join("");
   /* body */
@@ -6729,7 +6725,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlxclr){ ev.stopPropagation(); const k=d.qlxclr; if(k==="type") X.type=""; else if(k==="pipe"){ X.pipes.clear(); X.lostX.clear(); } else if(k==="att") QUEUES.forEach(q_=>{ X[q_]=false; }); else if(k==="spec") X.specs.clear(); else if(k==="date") Object.assign(X.dt,{from:"",to:"",pre:""}); else X.val=0; X.page=1; closePops(); render(); q({type:"#qlxTypeW",pipe:"#qlxPipeW",val:"#qlxValW",att:"#qlxAttW",spec:"#qlxSpecW",date:"#qlxDateW"}[k]+" .qlxpb")?.focus(); return; }
   if(d.qlxquick){ const was=X[d.qlxquick]; QUEUES.forEach(k=>{ X[k]=false; }); X[d.qlxquick]=!was; X.page=1; render(); root.querySelector(`[data-qlxquick="${d.qlxquick}"]`).focus(); return; }
   if(d.qlxwho!==undefined){ X.who=d.qlxwho; X.page=1; render(); return; }
-  if(d.qlxsort){ setSort(d.qlxsort); render(); q(`[data-qlxsort="${d.qlxsort}"]`).focus(); return; }
+  if(d.qlxsort){ if(!setSort(d.qlxsort)) return; render(); q(`[data-qlxsort="${d.qlxsort}"]`).focus(); return; }
   if(d.qlxsortby){ setSort(d.qlxsortby); closePops(); render(); q("#qlxSortW .qlxpb").focus(); return; } /* the Sort menu: same as a header click */
   if(d.qlxpage){ X.page=+d.qlxpage; render(); q("#qlxPager [aria-current]")?.focus(); q("#qlTitle").scrollIntoView({block:"start"}); return; }
   if(d.qlx==="new"){ q("#qlNew").click(); return; }
