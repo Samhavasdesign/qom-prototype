@@ -190,8 +190,8 @@ const nc=document.createElement("section"); nc.id="ncPage"; nc.setAttribute("ari
    Specifier Contact aren't asked for here (Before you send asks for them). Order Type follows the customer's warehouse
    (USR/UKR Residential, USC/UKC Commercial), as production fills and locks it, so it shows in the customer summary, not as a field.
    Subtype is always that country's Domestic or Export, with nothing preset (a wrong pick changes tax; ask Kelli before presetting).
-   RDD: at least 3 business days from today (weekends skipped, not holidays), at most 5 years out. Est. Conv. Date: today or later and
-   on or before the RDD. Customers are made up.
+   RDD: today before 3pm ET, tomorrow from 3pm (sp-fe's RushWindowService, QOM-2381; Dec 3 code check: the 3-business-day floor is gone),
+   at most 5 years out. Est. Conv. Date: today or later and on or before the RDD, which the hint now says. Customers are made up.
    SC feedback (Dec 1, Leslie Petty and Annie Walsh) adds three fields and reorders the dates: Specifier, a search over firms and their
    contacts that shows city and state (one firm can have several offices: "I need to pick the one in Deer Valley, not in Denver");
    Project name / quote description (Leslie: keep "project name" in the label so it matters once projects are on); Pipeline status
@@ -233,7 +233,9 @@ const ncType=c=>c.wh.endsWith("C")?"Commercial":"Residential", ncCountry=c=>c.wh
 const ncD=d=>{ const x=new Date(d); x.setHours(0,0,0,0); return x; };
 const ncIso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
 const ncLong=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
-function ncMinRdd(){ const d=ncD(new Date()); let n=0; while(n<3){ d.setDate(d.getDate()+1); if(d.getDay()%6) n++; } return d; }
+/* earliest RDD as production's rush window: today, or tomorrow at or after 3pm ET */
+const ncAfterCutoff=()=>+new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",hour:"numeric",hour12:false}).format(new Date())%24>=15;
+function ncMinRdd(){ const d=ncD(new Date()); if(ncAfterCutoff()) d.setDate(d.getDate()+1); return d; }
 function ncMaxRdd(){ const d=ncD(new Date()); d.setFullYear(d.getFullYear()+5); return d; }
 function ncExpiry(c){ const d=ncD(new Date()); if(ncType(c)==="Commercial") d.setMonth(d.getMonth()+18); else d.setDate(d.getDate()+30); return d; }
 let NC={};
@@ -250,7 +252,7 @@ function ncErrors(){ const e={}, c=NC.cust, today=ncD(new Date());
   if(!NC.desc.trim()) e.desc="Add a project name or quote description";
   const r=NC.rdd?ncD(NC.rdd+"T00:00"):null, v=NC.conv?ncD(NC.conv+"T00:00"):null;
   if(!v) e.conv="Add an estimated conversion date"; else if(v<today) e.conv="Pick today or later"; else if(r&&v>r) e.conv="Pick a date on or before the Requested Delivery Date ("+ncLong(r)+")";
-  if(!r) e.rdd="Add a requested delivery date"; else if(r<ncMinRdd()) e.rdd="Pick "+ncLong(ncMinRdd())+" or later: at least 3 business days from today"; else if(r>ncMaxRdd()) e.rdd="Pick a date within 5 years";
+  if(!r) e.rdd="Add a requested delivery date"; else if(r<ncMinRdd()) e.rdd=ncAfterCutoff()?"Pick "+ncLong(ncMinRdd())+" or later: orders entered after 3pm ET can't be requested for today":"Pick today or later"; else if(r>ncMaxRdd()) e.rdd="Pick a date within 5 years";
   return e; }
 /* required mark, as v2's quote-tab forms (" *" after the label); screen readers get aria-required instead */
 const NC_REQ='<span aria-hidden="true"> *</span>';
@@ -283,14 +285,14 @@ function ncDescHtml(e){ const bad=NC.tried&&e.desc;
 function ncStatHtml(){ return `<div class="pf ncstat"><div class="pf-l"><label for="nc-stat">Pipeline status${NC_REQ}</label></div><div class="pf-box"><select id="nc-stat" aria-required="true">${NC_STAT.map(s=>`<option${NC.stat===s?" selected":""}>${e_(s)}</option>`).join("")}</select></div><span class="pf-hint" id="nc-stat-hint">How likely it is to become an order.</span></div>`; }
 function ncDefHtml(){ const c=NC.cust;
   return `<div><b>Filled in for you:</b> Responsible <b>Samantha Havas (you)</b> · Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days, or 18 months if Commercial"}</b></div>
-    <div class="ncnote">Payer and Cost Center come from M3 once the quote is created. Change any of these later in Details, except the expiry.</div>`; }
+    <div class="ncnote">Payer comes from the customer in M3, and Cost Center from your showroom, once the quote is created. You can change these later in Details, and the expiry can be extended.</div>`; }
 function renderNc(busy){ const e=ncErrors(), n=Object.keys(e).length;
   nc.innerHTML=`<form class="nccard" id="ncForm" aria-labelledby="ncT" novalidate><h1 id="ncT" tabindex="-1">New quote</h1><p class="ncsub">All of these are needed to create the quote. Add the rest later in Details.</p>
   <div class="pf nccust" id="ncCust">${ncCustHtml(e)}</div>
   <div id="ncSubW">${ncSubHtml(e)}</div>
   <div class="pf nccust" id="ncSpec">${ncSpecHtml(e)}</div>
   ${ncDescHtml(e)}
-  <div class="ncrow">${ncDateHtml("conv","Est. Conv. Date","When you expect it to become an order.",ncD(new Date()),NC.rdd?ncD(NC.rdd+"T00:00"):null,e)}${ncDateHtml("rdd","Requested Delivery Date","When the client needs it. At least 3 business days from today.",ncMinRdd(),ncMaxRdd(),e)}</div>
+  <div class="ncrow">${ncDateHtml("conv","Est. Conv. Date","When you expect it to become an order. On or before the Requested Delivery Date.",ncD(new Date()),NC.rdd?ncD(NC.rdd+"T00:00"):null,e)}${ncDateHtml("rdd","Requested Delivery Date",ncAfterCutoff()?"When the client needs it. Orders entered after 3pm ET can't be requested for today, so the earliest is "+ncLong(ncMinRdd())+".":"When the client needs it. Today is the earliest until 3pm ET.",ncMinRdd(),ncMaxRdd(),e)}</div>
   ${ncStatHtml()}
   <div class="ncdef">${ncDefHtml()}</div>
   <div class="ncacts"><span class="nclive" role="status" aria-live="polite">${NC.tried&&n?n===1?"1 field needs attention":n+" fields need attention":""}</span><button type="button" class="btn ghost" id="ncDiscard"${busy?" disabled":""}>Cancel</button><button type="submit" class="btn" id="ncCreate"${busy?' aria-disabled="true"':""}>${busy?'<span class="ncspin" aria-hidden="true"></span>Creating the quote in M3…':"Create quote"}</button></div></form>`;
