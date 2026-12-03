@@ -5371,6 +5371,12 @@ body.qlx-bronze .qlxt .c-ord a{color:var(--bronze)}
 .qlxt .p1.none{color:var(--ink-2)}
 .qlxt .c-tot{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .qlxt th.c-tot button{justify-content:flex-end}
+/* Paid and Unshipped headings align right with their amounts, arrow at the right, like Total (Dec 3): their th is c-paid / c-ship only,
+   the cells carry c-tot too. When Unshipped is the last column (Sales consultant hidden on Mine) its cells keep 40px for the Quick
+   view eye (td.c-qv), so the heading does too */
+.qlxt th:is(.c-paid,.c-ship){text-align:right}
+.qlxt th:is(.c-paid,.c-ship) :is(button,.th){justify-content:flex-end}
+.qlxt th.c-ship:last-child :is(button,.th){padding-right:40px}
 .qlxt .c-tot .none{color:var(--ink-2)}
 /* the estimated conversion date has passed: amber, under the status */
 .qlxt .p2.stale,.qlxqv .stale{display:flex;align-items:center;gap:4px;color:var(--amber);font-weight:500;white-space:nowrap}
