@@ -5937,8 +5937,10 @@ const specOf=r=>{ if(r.built){ const v=tfv("aspec")||tfv("spec"); const [n,f]=St
 const lastByOf=x=>x.lastBy||x.sc;
 const myEdOf=x=>x.myEd!==undefined?(x.myEd?{d:x.myEd,t:x.myEdT}:null):(x.sc===QL.ME&&x.edited&&lastByOf(x)===QL.ME?{d:x.edited,t:x.editedT}:null);
 const tKey=(d,t)=>edKey({edited:d,editedT:t});
-/* your quotes in the order you last edited them, then the ones you've never edited, by their last edit */
-const mineKey=x=>{ const m=myEdOf(x); return m?"1"+tKey(m.d,m.t):"0"+edKey(x); };
+/* one timeline (Sam, Dec 3): each quote by your last edit if you've made one, otherwise by its last edit by anyone, so what you
+   worked on recently comes first and the dates run down without a jump. Dec 1 to 3 your edits came first and the rest followed
+   under a "Quotes you haven't edited · by their last edit" divider */
+const mineKey=x=>{ const m=myEdOf(x); return m?tKey(m.d,m.t):edKey(x); };
 const edKey=r=>r.edited?r.edited.slice(6)+r.edited.slice(0,2)+r.edited.slice(3,5)+(t=>{ const m=/^(\d+):(\d+) (AM|PM)$/.exec(t||""); return m?String((+m[1]%12+(m[3]==="PM"?12:0))*60+ +m[2]).padStart(4,"0"):"0000"; })(r.editedT):"";
 const rowTotal=r=>rowRooms(r).reduce((a,x)=>a+x.lines.reduce((b,l)=>b+l.qty*l.unit,0),0);
 const usd0=n=>"$"+Math.round(n).toLocaleString("en-US");
@@ -5995,7 +5997,7 @@ const TABS={quotes:{name:"Quotes",one:"quote",
   projects:{name:"Projects",one:"project",
     icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>'}};
 const tabOk=(x,t)=>t==="quotes"?!x.ord:t==="orders"?!!x.ord:false;
-const COLSQ=[["id","Quote"],["proj","Project"],["desc","Description"],["spec","Specifier"],["pipe","Pipeline status"],["tot","Total"],["sc","Sales consultant"],["mine","Your last edit"]];
+const COLSQ=[["id","Quote"],["proj","Project"],["desc","Description"],["spec","Specifier"],["pipe","Pipeline status"],["tot","Total"],["sc","Sales consultant"],["mine","Last edited"]];
 const COLSO=[["odate","Order"],["id","Quote"],["proj","Project"],["spec","Specifier"],["tot","Total"],["paid","Paid"],["ship","Unshipped"],["sc","Sales consultant"]];
 /* every sort a tab offers, in the Sort menu's order; a sort whose key is also a column makes that column's header sortable.
    More sorting (Dec 1, Leslie Petty): "we want to be able to click on the word project or description and have it sort by those
@@ -6004,7 +6006,7 @@ const COLSO=[["odate","Order"],["id","Quote"],["proj","Project"],["spec","Specif
    and Expiration date have no column; since the Sort menu went (Dec 1) they're second sorts in the Specifier and Quote headers (Dec 3).
    "edited" and "conv" have no way in now */
 const SORTS={quotes:["mine","edited","id","proj","desc","spec","cust","pipe","tot","exp","conv"],orders:["odate","proj","spec","cust","tot","paid","ship"]};
-const SORTLBL={mine:"Your last edit",edited:"Last edited by anyone",id:"Quote date",odate:"Order date",proj:"Project",desc:"Description",spec:"Specifier",cust:"Customer",pipe:"Pipeline status",tot:"Total",paid:"Paid",ship:"Unshipped",exp:"Expiration date",conv:"Est. conversion date"};
+const SORTLBL={mine:"Last edited",edited:"Last edited by anyone",id:"Quote date",odate:"Order date",proj:"Project",desc:"Description",spec:"Specifier",cust:"Customer",pipe:"Pipeline status",tot:"Total",paid:"Paid",ship:"Unshipped",exp:"Expiration date",conv:"Est. conversion date"};
 const TEXTSORT={proj:1,desc:1,spec:1,cust:1}; /* names: A to Z, ignoring case; a row with none sorts last either way */
 /* no-total version (Nov 25): QOM stores no quote total today (QOM-3336), so if the build can't add one for v1, the list drops the Total
    column, the Total filter, its sort, and anything worked out from a total (Orders' "$X due" / "Paid in full" and the Balance due chip).
@@ -6347,11 +6349,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
     <td class="c-tot c-ship${showSC()?"":" c-qv"}">${sh?usd0(sh):`<span class="qlxdone">${DONE}Shipped</span>`}${showSC()?"":qvb(x)}</td>
     ${showSC()?`<td class="c-sc c-qv">${x.sc?hl(x.sc,ws):`<span class="none">—</span>`}${qvb(x)}</td>`:""}</tr>`; };
   const oName=TABS[other].name.toLowerCase(), tName=TABS[X.tab].name.toLowerCase();
-  /* sorted by your last edit, newest first: a divider where your edits end, so the jump back to recent dates reads as a new group */
-  const gi_=X.tab==="quotes"&&X.sort==="mine"&&X.dir<0?rows.findIndex(x=>!myEdOf(x)):-1, st_=(X.page-1)*X.size;
-  const gAt=gi_>0||(gi_===0&&st_>0&&!!myEdOf(all[st_-1]))?gi_:-1;
-  const grp=`<tr class="qlxgrp"><td colspan="${COLS_.length}">Quotes you haven't edited · by their last edit</td></tr>`;
-  q("#qlxBody").innerHTML=rows.length?rows.map((x,i_)=>(i_===gAt?grp:"")+(X.tab==="orders"?orderRow(x):(()=>{ const dd=x.exp&&!x.arch&&!payOf(x)?daysTo(x.exp):NaN, soon=dd>=0&&dd<=14, gone=dd<0, ad=rowAddr(x), tot=rowTotal(x);
+  q("#qlxBody").innerHTML=rows.length?rows.map((x,i_)=>(X.tab==="orders"?orderRow(x):(()=>{ const dd=x.exp&&!x.arch&&!payOf(x)?daysTo(x.exp):NaN, soon=dd>=0&&dd<=14, gone=dd<0, ad=rowAddr(x), tot=rowTotal(x);
     return `<tr data-qlxrow="${K(x)}" class="${x.built?"built":""}${x.oo?" oo":""}${x.arch?" arch":""}">
     <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)}${x.exp?` · ${gone?"Expired":"Expires"} ${fmt(x.exp)}`:""}">${fmtS(x.date)} · ${x.type==="Commercial"?"Com.":"Resi."}${''/* the expiry note sits with the quote's date (Sam, Dec 1); it was under the last column, which stopped being Expires */}${soon?` · <span class="qlxexpn soon">Expires in ${dd} ${dd===1?"day":"days"}</span>`:gone?` · <span class="qlxexpn gone">Expired</span>`:X.sort==="exp"&&x.exp&&!payOf(x)&&dd>=0?` · Expires ${fmtS(x.exp)}`:""/* sorted by expiry, every row shows the date it sorts by */}</span></td>
     ${projCell(x)}
@@ -6691,7 +6689,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   /* anywhere else on a row opens its Quick view again (Sam, Dec 3). It did from Nov 25; on Dec 1 a row click opened the quote or order
      (from Annie's notes, the side preview confused her), but in the Dec 1 sync the SCs liked the side panel because a wrong click
      doesn't lose your search. The eye at the row's end stays as the signifier, and the quote or order number still opens it directly.
-     Projects rows open the project; the "Quotes you haven't edited" divider has no data-qlxrow, so it does nothing. Text selection doesn't. */
+     Projects rows open the project. Text selection doesn't. */
   const pr=ev.target.closest("tr[data-qlxprow]"); if(pr&&!String(getSelection())){ openProject(pr.dataset.qlxprow); return; }
   const tr=ev.target.closest("tr[data-qlxrow]"); if(tr&&!String(getSelection())) qvOpen(tr.dataset.qlxrow,tr.querySelector(".qlxqvb")); });
 /* project rows open with Enter or Space too */
