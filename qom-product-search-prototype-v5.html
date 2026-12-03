@@ -5290,6 +5290,13 @@ body.qlx-on.page-quotes .ql h1{margin-top:0}
 .qlxt th button:is(:hover,:focus-visible) .si{color:var(--ink)}
 .qlxt th .si.on{opacity:1;color:inherit}
 .qlxt th .si.dn svg{transform:rotate(180deg)}
+/* two sorts in one header (Dec 3): "Quote / Expires", "Specifier / Customer"; each its own button, only the sorted one in bronze */
+.qlxt th.two{white-space:nowrap}
+.qlxt th.two button{width:auto;padding-right:2px}
+.qlxt th.two button+.thsep+button{padding-left:2px}
+.qlxt th .thsep{color:var(--ink-3,#8a8a8a);font-size:13px}
+body.qlx-bronze .qlxt th.two[aria-sort] button{color:var(--ink)}
+body.qlx-bronze .qlxt th.two button:has(.si.on){color:var(--bronze)}
 .qlxt td{height:var(--qlx-row);padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:middle;line-height:1.3}
 .qlxt tbody tr:last-child td{border-bottom:0}
 .qlxt tbody tr[data-qlxrow]{cursor:pointer}
@@ -5977,8 +5984,9 @@ const COLSO=[["odate","Order"],["id","Quote"],["proj","Project"],["spec","Specif
 /* every sort a tab offers, in the Sort menu's order; a sort whose key is also a column makes that column's header sortable.
    More sorting (Dec 1, Leslie Petty): "we want to be able to click on the word project or description and have it sort by those
    names", and sort by expiration date, pipeline status, customer and specifier too. That reverses Nov 25's "only the columns worth
-   sorting sort" (names and descriptions were left to search): Project, Description and Specifier now sort A to Z, and Customer
-   (sold-to), Expiration date and Est. conversion date, which have no column, sort from the Sort menu at the count row's right */
+   sorting sort" (names and descriptions were left to search): Project, Description and Specifier now sort A to Z. Customer (sold-to)
+   and Expiration date have no column; since the Sort menu went (Dec 1) they're second sorts in the Specifier and Quote headers (Dec 3).
+   "edited" and "conv" have no way in now */
 const SORTS={quotes:["mine","edited","id","proj","desc","spec","cust","pipe","tot","exp","conv"],orders:["odate","proj","spec","cust","tot","paid","ship"]};
 const SORTLBL={mine:"Your last edit",edited:"Last edited by anyone",id:"Quote date",odate:"Order date",proj:"Project",desc:"Description",spec:"Specifier",cust:"Customer",pipe:"Pipeline status",tot:"Total",paid:"Paid",ship:"Unshipped",exp:"Expiration date",conv:"Est. conversion date"};
 const TEXTSORT={proj:1,desc:1,spec:1,cust:1}; /* names: A to Z, ignoring case; a row with none sorts last either way */
@@ -6085,8 +6093,8 @@ function rowsFor(t,withHidden){ const ws=words();
     &&ws.every(w=>[x.id,x.ord,x.proj,rowAddr(x),x.desc,specOf(x).firm,specOf(x).name,x.cust,x.payer,x.m3,x.sc].some(v=>String(v||"").toLowerCase().includes(w)))); }
 function rowsX(){ const ws=words(); let r=rowsFor(X.tab);
   const ymd=s=>s?s.slice(6)+s.slice(0,2)+s.slice(3,5):"";
-  /* "Quote" sorts by date, so orders with no quote fall in among the quotes; rows with no pipeline status, expiry or conversion date sort last */
-  const k=X.sort, key=v=>k==="id"?(X.tab==="orders"&&v.oo?(X.dir>0?"9":"0"):ymd(v.date)+K(v)):k==="odate"?ymd(v.odate)+v.ord:k==="paid"?rowPaid(v):k==="ship"?rowShip(v):k==="exp"?(v.exp?ymd(v.exp):(X.dir>0?"9":"0")):k==="conv"?(rowConv(v)?ymd(rowConv(v)):(X.dir>0?"9":"0")):k==="edited"?edKey(v):k==="mine"?mineKey(v):k==="pipe"?(RANK[v.pipe]??(X.dir>0?99:-1)):k==="tot"?rowTotal(v):String(v[k]||"").toLowerCase();
+  /* "Quote" sorts by date, so orders with no quote fall in among the quotes; rows with no pipeline status, expiry or conversion date sort last; so do paid quotes by expiry, since a paid quote never expires */
+  const k=X.sort, key=v=>k==="id"?(X.tab==="orders"&&v.oo?(X.dir>0?"9":"0"):ymd(v.date)+K(v)):k==="odate"?ymd(v.odate)+v.ord:k==="paid"?rowPaid(v):k==="ship"?rowShip(v):k==="exp"?(v.exp&&!payOf(v)?ymd(v.exp):(X.dir>0?"9":"0")):k==="conv"?(rowConv(v)?ymd(rowConv(v)):(X.dir>0?"9":"0")):k==="edited"?edKey(v):k==="mine"?mineKey(v):k==="pipe"?(RANK[v.pipe]??(X.dir>0?99:-1)):k==="tot"?rowTotal(v):String(v[k]||"").toLowerCase();
   /* exact quote or order number first, then the chosen sort */
   const exact=v=>ws.length===1&&(v.id===ws[0]||v.ord===ws[0])?0:1;
   /* names (Dec 1): A to Z as people read it (case, accents and "&" don't matter, numbers in order); a row with no name sorts last either way */
@@ -6291,7 +6299,13 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   /* only the columns worth sorting sort (Sam, Nov 25): names and descriptions were left to search. Reversed Dec 1 (Leslie Petty):
      SCs sort by project, description and specifier too, so those headers sort A to Z (see SORTS). Sales consultant still doesn't */
   renderSort();
-  q("#qlxHead").innerHTML=COLS_.map(([k,l])=>`<th scope="col" class="c-${k}"${X.sort===k?` aria-sort="${X.dir>0?"ascending":"descending"}"`:""}>${sortsFor(X.tab).includes(k)?`<button type="button" data-qlxsort="${k}" title="Sort ${SORTSAY[k][sortNext(k)>0?0:1]}">${l}<span class="si${X.sort===k?" on":""}${(X.sort===k?X.dir:FIRST[k])<0?" dn":""}">${IC.up}</span></button>`:`<span class="th">${l}</span>`}</th>`).join("");
+  /* second sorts in a header (Dec 3, Leslie Petty asked to sort by expiration date and customer): neither has a column, so the column
+     whose second line shows it carries it as a second sort button, "Quote / Expires" and "Specifier / Customer". They were in the Sort
+     menu until it went on Dec 1 */
+  const SUBS={id:["exp","Expires"],spec:["cust","Customer"]}, ks=sortsFor(X.tab);
+  const sbtn=(k,l)=>`<button type="button" data-qlxsort="${k}" title="Sort by ${SORTLBL[k].toLowerCase()}, ${SORTSAY[k][sortNext(k)>0?0:1]}">${l}<span class="si${X.sort===k?" on":""}${(X.sort===k?X.dir:FIRST[k])<0?" dn":""}">${IC.up}</span></button>`;
+  q("#qlxHead").innerHTML=COLS_.map(([k,l])=>{ const sub=SUBS[k]&&ks.includes(SUBS[k][0])?SUBS[k]:null, on=X.sort===k?k:sub&&X.sort===sub[0]?sub[0]:"";
+    return `<th scope="col" class="c-${k}${sub?" two":""}"${on?` aria-sort="${X.dir>0?"ascending":"descending"}"`:""}>${ks.includes(k)?sbtn(k,l):`<span class="th">${l}</span>`}${sub?`<span class="thsep" aria-hidden="true">/</span>${sbtn(sub[0],sub[1])}`:""}</th>`; }).join("");
   /* body */
   const idCell=x=>`<span class="qlxid"><a href="#" data-qlxopen="${x.id}">${hl(x.id,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.id}" aria-label="Copy quote number ${x.id}" title="Copy">${IC.copy}</button></span>`;
   const qvb=x=>`<button type="button" class="qlxqvb" data-qlxqv="${K(x)}" aria-label="Quick view of ${x.oo?"order "+x.ord:"quote "+x.id}" title="Quick view">${IC.eye}<span>Quick view</span></button>`;
@@ -6323,7 +6337,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   const grp=`<tr class="qlxgrp"><td colspan="${COLS_.length}">Quotes you haven't edited · by their last edit</td></tr>`;
   q("#qlxBody").innerHTML=rows.length?rows.map((x,i_)=>(i_===gAt?grp:"")+(X.tab==="orders"?orderRow(x):(()=>{ const dd=x.exp&&!x.arch&&!payOf(x)?daysTo(x.exp):NaN, soon=dd>=0&&dd<=14, gone=dd<0, ad=rowAddr(x), tot=rowTotal(x);
     return `<tr data-qlxrow="${K(x)}" class="${x.built?"built":""}${x.oo?" oo":""}${x.arch?" arch":""}">
-    <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)}${x.exp?` · ${gone?"Expired":"Expires"} ${fmt(x.exp)}`:""}">${fmtS(x.date)} · ${x.type==="Commercial"?"Com.":"Resi."}${''/* the expiry note sits with the quote's date (Sam, Dec 1); it was under the last column, which stopped being Expires */}${soon?` · <span class="qlxexpn soon">Expires in ${dd} ${dd===1?"day":"days"}</span>`:gone?` · <span class="qlxexpn gone">Expired</span>`:""}</span></td>
+    <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)}${x.exp?` · ${gone?"Expired":"Expires"} ${fmt(x.exp)}`:""}">${fmtS(x.date)} · ${x.type==="Commercial"?"Com.":"Resi."}${''/* the expiry note sits with the quote's date (Sam, Dec 1); it was under the last column, which stopped being Expires */}${soon?` · <span class="qlxexpn soon">Expires in ${dd} ${dd===1?"day":"days"}</span>`:gone?` · <span class="qlxexpn gone">Expired</span>`:X.sort==="exp"&&x.exp&&!payOf(x)&&dd>=0?` · Expires ${fmtS(x.exp)}`:""/* sorted by expiry, every row shows the date it sorts by */}</span></td>
     ${projCell(x)}
     <td class="c-desc"><span class="p1" title="${esc(x.desc)}">${hl(x.desc,ws)}</span></td>
     ${custCell(x)}
