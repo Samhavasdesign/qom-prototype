@@ -453,7 +453,15 @@ function renderDatePop(){ const t=X.tab, pres=DTPRE[t]||DTPRE.quotes, ms=dtMonth
     ${custom?`<div class="qlxdtr"><label><span>From</span><input type="date" id="qlxDtFrom" value="${X.dt.from}"${X.dt.to?` max="${X.dt.to}"`:""}></label><label><span>To</span><input type="date" id="qlxDtTo" value="${X.dt.to}"${X.dt.from?` min="${X.dt.from}"`:""}></label></div>`
       :`<button type="button" class="qlxdtc" data-qlxdtc="1">Custom range</button>`}
     ${X.dt.from||X.dt.to?`<div class="qlxpopf"><button type="button" data-qlxclr="date">Clear</button></div>`:""}`; }
-function fitAttn(){ const m=q(".qlxmeta"), box=q("#qlxRec"), bar=root.querySelector(".qlxbar"); if(!m||!bar) return;
+/* the tabs' rule ends where the filter row's last control ends (Sam, Dec 3: it ran on past Clear filters to the page's edge, or to the
+   Action items box): .qlxtabs is as wide as the right edge of the furthest visible control in .qlxbar (the widest line when it wraps),
+   never narrower than its own tabs. Measured, since the tabs sit outside the tab panel that holds the filter row */
+function fitRule(){ const tabs=root.querySelector(".qlxtabs"), bar=root.querySelector(".qlxbar"); if(!tabs||!bar) return;
+  tabs.style.width=""; const tl=tabs.getBoundingClientRect().left; let r=0;
+  for(const el of bar.children){ if(!el.getClientRects().length) continue; const b=el.getBoundingClientRect(); if(b.width) r=Math.max(r,b.right); }
+  const last=tabs.lastElementChild; if(!r||!last||!last.getClientRects().length) return;
+  tabs.style.width=Math.ceil(Math.max(r,last.getBoundingClientRect().right)-tl)+"px"; }
+function fitAttn(){ const m=q(".qlxmeta"), box=q("#qlxRec"), bar=root.querySelector(".qlxbar"); fitRule(); if(!m||!bar) return;
   /* only once it is the right-hand column: mid-resize the width can be wide before the xl rules apply */
   box.style.top="";
   if(!root.classList.contains("qlx-attn")||box.hidden||getComputedStyle(box).position!=="absolute"){ m.style.paddingTop=""; return; }
@@ -467,7 +475,9 @@ function fitAttn(){ const m=q(".qlxmeta"), box=q("#qlxRec"), bar=root.querySelec
   m.style.paddingTop=need>0?need+"px":""; }
 addEventListener("load",()=>setTimeout(fitAttn,50));
 addEventListener("resize",fitAttn);
-if(window.ResizeObserver){ const ro_=new ResizeObserver(()=>fitAttn()); ro_.observe(q("#qlxRec")); ro_.observe(root.querySelector(".qlxbar")); } /* refit when its rows or the filter row change height (fonts loading, wrapping) */
+if(window.ResizeObserver){ const ro_=new ResizeObserver(()=>fitAttn()); ro_.observe(q("#qlxRec")); ro_.observe(root.querySelector(".qlxbar")); }
+if(window.MutationObserver){ new MutationObserver(()=>fitRule()).observe(root.querySelector(".qlxbar"),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]}); } /* a pill's label changing or Clear filters coming and going doesn't resize the row; one call per batch of changes */
+if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitRule); /* refit when its rows or the filter row change height (fonts loading, wrapping) */
 /* the project you're in: its name, specifier, address, and what's in it, over the Quotes and Orders tabs */
 function renderProjHead(){ const ph=q("#qlxProj"); ph.hidden=!X.proj; if(!X.proj){ ph.innerHTML=""; return; } const P=projOf(X.proj);
   ph.innerHTML=`<div class="qlxph-top"><button type="button" class="qlxback" data-qlx="projects">${IC.left}All projects</button><button type="button" class="qlxarchb" data-qlx="noproj">Show all quotes and orders</button></div>
