@@ -147,6 +147,11 @@ const ALL=()=>QL.rows.concat(ORD_ONLY);
 const OTYPES=["Sales order","Samples","Warranty replacement","Export"];
 (function seedOtype(){ ALL().filter(r=>r.ord&&!r.built).forEach((r,i)=>{ if(i%6===1){ r.otype="Samples"; r.nc=true; r.paidR=0; } else if(i%9===4){ r.otype="Warranty replacement"; r.nc=true; r.paidR=0; } else if(i%7===3) r.otype="Export"; }); })();
 const otypeOf=r=>r.otype||(r.nc?"Samples":"Sales order");
+/* Domestic or Export (Sam, Dec 3): production's Type reads "Residential Order Domestic"; the list showed only Resi. or Com. Quote rows
+   add "Export" when it is (it changes tax and shipping), and Quick view's header reads the full type, "Residential · Domestic". An
+   order's Export follows its order type. Mock: one open quote in eight is Export; 6000024967 reads its Order Subtype */
+const subOf=r=>r.built?(/export/i.test(tfv("osub"))?"Export":"Domestic"):r.ord?(otypeOf(r)==="Export"?"Export":"Domestic"):(r.osub||"Domestic");
+(function seedSub(){ QL.rows.filter(r=>!r.ord&&!r.built).forEach((r,i)=>{ if(i%8===5) r.osub="Export"; }); })();
 const K=x=>x.id||"o"+x.ord; /* a row's key: its quote number, or its order number when there's no quote */
 
 /* the open quote (6000024967) as the list sees it */
@@ -673,7 +678,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   const oName=TABS[other].name.toLowerCase(), tName=TABS[X.tab].name.toLowerCase();
   q("#qlxBody").innerHTML=rows.length?rows.map((x,i_)=>(X.tab==="orders"?orderRow(x):(()=>{ const dd=x.exp&&!x.arch&&!payOf(x)?daysTo(x.exp):NaN, soon=dd>=0&&dd<=14, gone=dd<0, ad=rowAddr(x), tot=rowTotal(x);
     return `<tr data-qlxrow="${K(x)}" class="${x.built?"built":""}${x.oo?" oo":""}${x.arch?" arch":""}">
-    <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)}${x.exp?` · ${gone?"Expired":"Expires"} ${fmt(x.exp)}`:""}">${fmtS(x.date)} · ${x.type==="Commercial"?"Com.":"Resi."}${''/* the expiry note sits with the quote's date (Sam, Dec 1); it was under the last column, which stopped being Expires */}${soon?` · <span class="qlxexpn soon">Expires in ${dd} ${dd===1?"day":"days"}</span>`:gone?` · <span class="qlxexpn gone">Expired</span>`:X.sort==="exp"&&x.exp&&!payOf(x)&&dd>=0?` · Expires ${fmtS(x.exp)}`:""/* sorted by expiry, every row shows the date it sorts by */}</span></td>
+    <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)} · ${subOf(x)}${x.exp?` · ${gone?"Expired":"Expires"} ${fmt(x.exp)}`:""}">${fmtS(x.date)} · ${x.type==="Commercial"?"Com.":"Resi."}${subOf(x)==="Export"?" · Export":""}${''/* the expiry note sits with the quote's date (Sam, Dec 1); it was under the last column, which stopped being Expires */}${soon?` · <span class="qlxexpn soon">Expires in ${dd} ${dd===1?"day":"days"}</span>`:gone?` · <span class="qlxexpn gone">Expired</span>`:X.sort==="exp"&&x.exp&&!payOf(x)&&dd>=0?` · Expires ${fmtS(x.exp)}`:""/* sorted by expiry, every row shows the date it sorts by */}</span></td>
     ${projCell(x)}
     <td class="c-desc"><span class="p1" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${incLine(x,ws)}</td>
     ${custCell(x)}
@@ -708,7 +713,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
   const fact=(l,v)=>`<div><dt>${l}</dt><dd>${v}</dd></div>`;
   q("#qlxQvP").innerHTML=`<div class="qvhead">
       <div class="qvnav"><button type="button" data-qvgo="-1"${i<=0?" disabled":""} aria-label="Previous quote" title="Previous quote (↑)">${IC.prev}</button><button type="button" data-qvgo="1"${i<0||i>=shown.length-1?" disabled":""} aria-label="Next quote" title="Next quote (↓)">${IC.next}</button></div>
-      <span class="qvid">Quote ${x.id} · ${esc(x.type)}</span>${''/* Copy sits by the number, as in the table, so the foot has room for Archive and Duplicate (Dec 1) */}<button type="button" class="qvcp" data-qlxcopy="${x.id}" aria-label="Copy quote number ${x.id}" title="Copy quote #">${IC.copy}</button>
+      <span class="qvid">Quote ${x.id} · ${esc(x.type)} · ${subOf(x)}</span>${''/* Copy sits by the number, as in the table, so the foot has room for Archive and Duplicate (Dec 1) */}<button type="button" class="qvcp" data-qlxcopy="${x.id}" aria-label="Copy quote number ${x.id}" title="Copy quote #">${IC.copy}</button>
       <button type="button" class="qvx" data-qvclose aria-label="Close quick view">${IC.x}</button></div>
     <div class="qvbody">
       <h2 id="qlxQvT" tabindex="-1">${esc(x.proj)}</h2>
@@ -739,7 +744,7 @@ function qvOrder(x){ const i=shown.findIndex(r=>K(r)===X.qv), lines=x.rooms[0].l
   const fact=(l,v)=>`<div><dt>${l}</dt><dd>${v}</dd></div>`;
   q("#qlxQvP").innerHTML=`<div class="qvhead">
       <div class="qvnav"><button type="button" data-qvgo="-1"${i<=0?" disabled":""} aria-label="Previous" title="Previous (↑)">${IC.prev}</button><button type="button" data-qvgo="1"${i<0||i>=shown.length-1?" disabled":""} aria-label="Next" title="Next (↓)">${IC.next}</button></div>
-      <span class="qvid">Order ${x.ord} · ${esc(x.type)}</span>
+      <span class="qvid">Order ${x.ord} · ${esc(x.type)} · ${esc(otypeOf(x))}</span>
       <button type="button" class="qvx" data-qvclose aria-label="Close quick view">${IC.x}</button></div>
     <div class="qvbody">
       <h2 id="qlxQvT" tabindex="-1">${esc(title(x.cust))}</h2>
