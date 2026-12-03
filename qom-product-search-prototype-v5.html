@@ -8032,7 +8032,8 @@ body.page-order .main>#orderPage{display:block !important}
 .op-facts a{color:var(--bronze,var(--ink));text-decoration:underline;text-underline-offset:3px}
 .op-acts{display:flex;gap:8px;flex-wrap:wrap}
 .op-acts .btn{display:inline-flex;align-items:center;gap:6px}
-.op-ro{display:flex;align-items:center;gap:6px;margin:14px 0 0;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-2)}
+.op-ro{display:flex;align-items:center;gap:6px;margin:14px 0 0;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:12px;font-weight:500;color:var(--warning,#a94e08)}
+.op-ro svg{flex:none;color:var(--warning,#a94e08)}
 .op-alert{display:flex;align-items:flex-start;gap:8px;margin:16px 0 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--warning,#a94e08) 30%,transparent);border-radius:var(--r-md,4px);background:color-mix(in srgb,var(--warning,#a94e08) 10%,var(--bg,#fff));font-size:13px;color:var(--ink)}
 .op-alert svg{flex:none;margin-top:2px;color:var(--warning,#a94e08)}
 .op-alert b{font-weight:500;color:var(--warning,#a94e08)}
@@ -8045,6 +8046,8 @@ body.page-order .main>#orderPage{display:block !important}
 .op-stat.due dd{color:var(--ink)}.op-stat.due dd small{color:var(--warning,#a94e08);font-weight:500}
 .op-stat.done dd small{color:var(--success,#047857);font-weight:500}
 .op-body{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start;margin-top:28px}
+/* the lines have no heading (Dec 3): the first room box and the Deliveries card share one top edge */
+.op-lines>.op-room:first-child{margin-top:0}
 .op-body h2{margin:0 0 10px;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
 /* lines, by room, like the quote's rooms */
 .op-room{margin-bottom:16px;border:1px solid var(--line);border-radius:var(--r-lg,6px);overflow:hidden}
@@ -8134,7 +8137,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
   <a href="#" class="qback op-back" data-op="back">${IC.left}Quotes &amp; orders</a>
   <div class="op-head">
     <div><h1 id="opTitle" tabindex="-1">Order ${e(d.ord)}</h1>
-      <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`No QOM quote (${e(d.src)})`}</p></div>
+      <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`No QOM quote (${e(d.src)})`}</p></div>
     <div class="op-acts"><button type="button" class="btn ghost" data-op="pdf">${IC.file}Preview PDF</button>${d.quote?`<button type="button" class="btn ghost" data-op="dup">Duplicate as a quote</button>`:""}</div>
   </div>
   <p class="op-ro">${IC.lock}Orders are managed by your CSS in M3. You can check them here, not change them.</p>
@@ -8147,7 +8150,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
     ${stat("Unshipped",usd(unVal),unN?[bo?`${bo} backordered`:"",pk?`${pk} picklist printed`:""].filter(Boolean).join(", "):`${IC.check}Everything shipped`,unN?"":"done")}
   </dl>
   <div class="op-body">
-    <section class="op-lines" aria-labelledby="opLinesT"><h2 id="opLinesT">${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""}</h2>
+    <section class="op-lines" aria-label="Lines">
       ${d.rooms.map(r=>`<div class="op-room"><div class="op-rn">${e(r.name)}<span>${r.lines.length} ${r.lines.length===1?"line":"lines"}</span></div>
         ${r.lines.map(l=>`<div class="op-line"><span class="op-q">${l.qty}</span><span class="op-n"><b>${e(l.name)}</b><small>${e(l.sku)} · ${l.status==="Shipped"?"Delivered":"Confirmed delivery"} ${fmt(m.cdd(l))}</small></span>${pill(l.status)}<span class="op-p">${usd(l.qty*l.unit)}</span></div>`).join("")}</div>`).join("")}
     </section>

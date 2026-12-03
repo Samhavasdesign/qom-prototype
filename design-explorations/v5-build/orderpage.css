@@ -12,7 +12,8 @@ body.page-order .main>#orderPage{display:block !important}
 .op-facts a{color:var(--bronze,var(--ink));text-decoration:underline;text-underline-offset:3px}
 .op-acts{display:flex;gap:8px;flex-wrap:wrap}
 .op-acts .btn{display:inline-flex;align-items:center;gap:6px}
-.op-ro{display:flex;align-items:center;gap:6px;margin:14px 0 0;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-2)}
+.op-ro{display:flex;align-items:center;gap:6px;margin:14px 0 0;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:12px;font-weight:500;color:var(--warning,#a94e08)}
+.op-ro svg{flex:none;color:var(--warning,#a94e08)}
 .op-alert{display:flex;align-items:flex-start;gap:8px;margin:16px 0 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--warning,#a94e08) 30%,transparent);border-radius:var(--r-md,4px);background:color-mix(in srgb,var(--warning,#a94e08) 10%,var(--bg,#fff));font-size:13px;color:var(--ink)}
 .op-alert svg{flex:none;margin-top:2px;color:var(--warning,#a94e08)}
 .op-alert b{font-weight:500;color:var(--warning,#a94e08)}
@@ -25,6 +26,8 @@ body.page-order .main>#orderPage{display:block !important}
 .op-stat.due dd{color:var(--ink)}.op-stat.due dd small{color:var(--warning,#a94e08);font-weight:500}
 .op-stat.done dd small{color:var(--success,#047857);font-weight:500}
 .op-body{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start;margin-top:28px}
+/* the lines have no heading (Dec 3): the first room box and the Deliveries card share one top edge */
+.op-lines>.op-room:first-child{margin-top:0}
 .op-body h2{margin:0 0 10px;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
 /* lines, by room, like the quote's rooms */
 .op-room{margin-bottom:16px;border:1px solid var(--line);border-radius:var(--r-lg,6px);overflow:hidden}

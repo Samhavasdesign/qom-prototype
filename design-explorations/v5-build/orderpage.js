@@ -44,7 +44,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
   <a href="#" class="qback op-back" data-op="back">${IC.left}Quotes &amp; orders</a>
   <div class="op-head">
     <div><h1 id="opTitle" tabindex="-1">Order ${e(d.ord)}</h1>
-      <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`No QOM quote (${e(d.src)})`}</p></div>
+      <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`No QOM quote (${e(d.src)})`}</p></div>
     <div class="op-acts"><button type="button" class="btn ghost" data-op="pdf">${IC.file}Preview PDF</button>${d.quote?`<button type="button" class="btn ghost" data-op="dup">Duplicate as a quote</button>`:""}</div>
   </div>
   <p class="op-ro">${IC.lock}Orders are managed by your CSS in M3. You can check them here, not change them.</p>
@@ -57,7 +57,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
     ${stat("Unshipped",usd(unVal),unN?[bo?`${bo} backordered`:"",pk?`${pk} picklist printed`:""].filter(Boolean).join(", "):`${IC.check}Everything shipped`,unN?"":"done")}
   </dl>
   <div class="op-body">
-    <section class="op-lines" aria-labelledby="opLinesT"><h2 id="opLinesT">${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""}</h2>
+    <section class="op-lines" aria-label="Lines">
       ${d.rooms.map(r=>`<div class="op-room"><div class="op-rn">${e(r.name)}<span>${r.lines.length} ${r.lines.length===1?"line":"lines"}</span></div>
         ${r.lines.map(l=>`<div class="op-line"><span class="op-q">${l.qty}</span><span class="op-n"><b>${e(l.name)}</b><small>${e(l.sku)} · ${l.status==="Shipped"?"Delivered":"Confirmed delivery"} ${fmt(m.cdd(l))}</small></span>${pill(l.status)}<span class="op-p">${usd(l.qty*l.unit)}</span></div>`).join("")}</div>`).join("")}
     </section>
