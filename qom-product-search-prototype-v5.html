@@ -6585,7 +6585,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
       <span class="qvid">Quote ${x.id} · ${esc(x.type)} · ${subOf(x)}</span>${''/* Copy sits by the number, as in the table, so the foot has room for Archive and Duplicate (Dec 1) */}<button type="button" class="qvcp" data-qlxcopy="${x.id}" aria-label="Copy quote number ${x.id}" title="Copy quote #">${IC.copy}</button>
       <button type="button" class="qvx" data-qvclose aria-label="Close quick view">${IC.x}</button></div>
     <div class="qvbody">
-      <h2 id="qlxQvT" tabindex="-1">${esc(x.proj)}</h2>
+      <h2 id="qlxQvT" tabindex="-1">${esc(rowName(x))}</h2>
       ${x.proj&&!X.proj?(P_=>`<button type="button" class="qvproj" data-qlxproj="${esc(x.proj)}">${IC.folder}Project: ${P_.open.length} open ${P_.open.length===1?"quote":"quotes"}, ${P_.orders.length} ${P_.orders.length===1?"order":"orders"}</button>`)(projOf(x.proj)):""}
       ${ad?`<p class="qvaddr">${esc(ad)}</p>`:`<p class="qvaddr none">No delivery address yet</p>`}
       ${''/* the total up top (Annie, Dec 1: "when you click the line I don't see a total"; it was at the foot, after every line) */}
@@ -6606,7 +6606,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
     </div>
     ${''/* Dec 1: Archive (or Unarchive) on the left, away from the main actions; Duplicate beside Open quote, the one filled button */}
     <div class="qvfoot">${x.arch?`<button type="button" class="btn ghost" data-qvunarch="${x.id}">${ADI.arch}Unarchive</button>`:canArch(x)?`<button type="button" class="btn ghost" data-qvarch="${x.id}">${ADI.arch}Archive</button>`:""}<span class="qvsp"></span>
-      <button type="button" class="btn ghost" data-qvdup="${x.id}">${ADI.dup}Duplicate</button><button type="button" class="btn" data-qlxopen="${x.id}">Open quote</button></div>`;
+      <button type="button" class="btn ghost" data-qvdup="${x.id}">${ADI.dup}Duplicate</button>${x.ord?`<button type="button" class="btn ghost" data-qlxopen="${x.id}">Open quote</button><button type="button" class="btn" data-qlxopen="o${x.ord}">Open order</button>`:`<button type="button" class="btn" data-qlxopen="${x.id}">Open quote</button>`}</div>`;
   q("#qlxQvP").querySelector("h2").focus({preventScroll:true});
   root.querySelectorAll("tr[data-qlxrow]").forEach(t=>t.classList.toggle("qvcur",t.dataset.qlxrow===X.qv)); }
 /* an order with no QOM quote: no pipeline, conversion or expiry; it opens the order */
@@ -6848,7 +6848,14 @@ function dupAsk(id,opener){ const src=QL.rows.find(r=>r.id===id); if(!src) retur
   dlg.w.querySelector('input[name="qdwhat"]:checked').focus(); }
 
 /* ---------- events ---------- */
-function openQuote(id){ if(id==="6000024967"){ fillOpenQuote(); setPage("quote"); } else if(id[0]==="o") showToast(`Opens order ${id.slice(1)} (the order page isn't built in the prototype).`); else showToast("Only quote 6000024967 is built in the prototype."); }
+/* an order's data for the order page (orderpage.js, Dec 3): everything the list knows about it, as plain values */
+window.qlxOrderData=ord=>{ const x=ALL().find(r=>r.ord===ord); if(!x) return null; const st=lineStats(x); let k=0;
+  return {ord:x.ord,odate:x.odate,type:x.type,sub:subOf(x),otype:otypeOf(x),cust:title(x.cust||""),proj:x.proj||"",addr:rowAddr(x)||x.addr||"",desc:x.desc||"",
+    spec:specOf(x),sc:x.sc||"",payer:payDiff(x)||title(x.cust||""),quote:x.oo?null:{id:x.id,date:x.date},src:x.src||"",nc:!!x.nc,m3:x.m3||"",
+    total:Math.round(rowTotal(x)),paid:rowPaid(x),unshipped:rowShip(x),tot:X.tot,
+    rooms:rowRooms(x).map(r=>({name:r.name||"Order",lines:r.lines.map(l=>({qty:l.qty,name:l.name,sku:l.sku,unit:x.nc?0:l.unit,status:st[k++]||"Shipped"}))}))}; };
+window.qlxOpenQuote=id=>openQuote(id); /* for the order page's From quote link */
+function openQuote(id){ if(id==="6000024967"){ fillOpenQuote(); setPage("quote"); } else if(id[0]==="o"){ if(window.qomOpenOrder) window.qomOpenOrder(id.slice(1)); else showToast(`Opens order ${id.slice(1)}.`); } else showToast("Only quote 6000024967 is built in the prototype."); }
 function closePops(){ root.querySelectorAll(".qlxpop").forEach(p=>{ p.hidden=true; p.parentNode.querySelector(".qlxpb").setAttribute("aria-expanded","false"); }); }
 function setTab(t,focus){ if(t==="projects") X.proj=""; if(t===X.tab){ render(); return; } X.sortBy[X.tab]=[X.sort,X.dir]; X.tab=t; [X.sort,X.dir]=X.sortBy[t]; X.page=1; X.found=""; X.archV=false; closePops(); Object.assign(X.dt,{f:"",from:"",to:"",pre:"",custom:false}); /* Closing and Ordered are different dates */
   try{ localStorage.setItem("qom-v5-qlxtab",t); }catch(e){} render(); if(focus) q("#qlxTab-"+t).focus(); }
@@ -7971,6 +7978,171 @@ const oSet=setPage; setPage=function(p){ const from=B.contains("page-quotes")?"l
 q("#qldMode").addEventListener("change",e=>{ QD.mode=e.target.value; clear();
   /* "opened from a link" is a refresh of the quote page, so it starts straight away there */
   if(QD.mode==="link"&&!B.contains("page-quotes")&&!B.contains("page-home")&&!B.contains("page-create")){ QD.tried=false; start("link"); } });
+})();
+</script>
+<style>/* ==== v5 (Dec 3): the order page (orderpage.js). On while body has .page-order; the Quotes & orders list stays underneath ==== */
+#orderPage{display:none}
+body.page-order .main>:not(#orderPage),body.page-order :is(#pbar,#sendPanel,#quotesPage){display:none !important}
+body.page-order .main>#orderPage{display:block !important}
+#orderPage{padding-bottom:48px;color:var(--ink)}
+#orderPage .op-back{display:inline-flex;align-items:center;gap:2px;margin:0 0 4px;font-size:13px;font-weight:500;color:var(--bronze,var(--brand,#8c704e));text-decoration:none}
+#orderPage .op-back:hover{color:var(--brand-hover,#5f4b34);text-decoration:underline;text-underline-offset:3px}
+.op-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
+.op-head h1{margin:0;font-family:var(--serif);font-weight:400;font-size:30px;line-height:36px;outline:none}
+.op-facts{margin:6px 0 0;font-size:13px;line-height:20px;color:var(--ink-2)}
+.op-facts b{color:var(--ink);font-weight:500}
+.op-facts a{color:var(--bronze,var(--ink));text-decoration:underline;text-underline-offset:3px}
+.op-acts{display:flex;gap:8px;flex-wrap:wrap}
+.op-acts .btn{display:inline-flex;align-items:center;gap:6px}
+.op-ro{display:flex;align-items:center;gap:6px;margin:14px 0 0;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-2)}
+.op-alert{display:flex;align-items:flex-start;gap:8px;margin:16px 0 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--warning,#a94e08) 30%,transparent);border-radius:var(--r-md,4px);background:color-mix(in srgb,var(--warning,#a94e08) 10%,var(--bg,#fff));font-size:13px;color:var(--ink)}
+.op-alert svg{flex:none;margin-top:2px;color:var(--warning,#a94e08)}
+.op-alert b{font-weight:500;color:var(--warning,#a94e08)}
+/* the money first: what SCs are asked about most (Kelli) */
+.op-money{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin:20px 0 0;border:1px solid var(--line);border-radius:var(--r-lg,6px);background:var(--line);overflow:hidden}
+.op-stat{padding:14px 16px;background:var(--bg,#fff)}
+.op-stat dt{font-size:12px;color:var(--ink-2)}
+.op-stat dd{margin:2px 0 0;font-size:20px;line-height:28px;font-weight:500;font-variant-numeric:tabular-nums}
+.op-stat dd small{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:12px;line-height:16px;font-weight:400;color:var(--ink-2)}
+.op-stat.due dd{color:var(--ink)}.op-stat.due dd small{color:var(--warning,#a94e08);font-weight:500}
+.op-stat.done dd small{color:var(--success,#047857);font-weight:500}
+.op-body{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start;margin-top:28px}
+.op-body h2{margin:0 0 10px;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+/* lines, by room, like the quote's rooms */
+.op-room{margin-bottom:16px;border:1px solid var(--line);border-radius:var(--r-lg,6px);overflow:hidden}
+.op-rn{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--surface-header,#ebebeb);font-size:14px;font-weight:500}
+.op-rn span{font-size:12px;font-weight:400;color:var(--ink-2)}
+.op-line{display:grid;grid-template-columns:40px minmax(0,1fr) auto 96px;align-items:center;gap:14px;padding:10px 14px;border-top:1px solid var(--line-2,#ebebeb);font-size:14px}
+.op-line:first-of-type{border-top:0}
+.op-q{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.op-n b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op-n small{display:block;font-size:12px;line-height:16px;color:var(--ink-2)}
+.op-p{text-align:right;font-variant-numeric:tabular-nums}
+.op-st{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.op-st.ok{background:color-mix(in srgb,var(--success,#047857) 10%,transparent);color:var(--success,#047857)}
+.op-st.bo{background:color-mix(in srgb,var(--warning,#a94e08) 10%,transparent);color:var(--warning,#a94e08)}
+.op-st.pk{background:var(--surface,#f3f3f3);color:var(--ink-2)}
+/* the side: deliveries with tracking, then the five production tabs' fields as Details */
+.op-side{display:flex;flex-direction:column;gap:16px}
+.op-card{padding:16px;border:1px solid var(--line);border-radius:var(--r-lg,6px)}
+.op-card h3{margin:16px 0 6px;font-size:13px;font-weight:500}
+.op-card h2+h3{margin-top:0}
+.op-kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;margin:0;font-size:13px}
+.op-kv>div{display:contents}
+.op-kv dt{color:var(--ink-2)}
+.op-kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.op-kv dd small{display:block;font-size:12px;color:var(--ink-2)}
+.op-none{color:var(--ink-3,#8a8a8a)}
+.op-del+.op-del{margin-top:14px;padding-top:14px;border-top:1px solid var(--line-2,#ebebeb)}
+.op-dh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px}
+.op-dh svg{color:var(--ink-2)}
+.op-dh b{font-weight:500}.op-dh span{margin-left:auto;font-size:12px;color:var(--ink-2)}
+.op-track{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.op-cp{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:var(--r-sm,3px);background:none;color:var(--ink-2);cursor:pointer}
+.op-cp:hover{background:var(--surface,#f3f3f3);color:var(--ink)}
+.op-dl{margin:8px 0 0;font-size:12px;color:var(--ink-2)}
+.op-empty{margin:0;font-size:13px;color:var(--ink-2)}
+@media (width < 1024px){ /* lg */
+  .op-body{grid-template-columns:minmax(0,1fr)}
+}
+@media (width < 640px){ /* sm */
+  .op-line{grid-template-columns:32px minmax(0,1fr) auto;grid-template-areas:"q n p" "q s s"}
+  .op-line .op-q{grid-area:q}.op-line .op-n{grid-area:n}.op-line .op-p{grid-area:p}.op-line .op-st{grid-area:s;justify-self:start}
+}
+</style>
+<script>
+/* ==== v5 (Dec 3): the order page. An order number in Quotes & orders (the Order column, Quick view's Open order) opens it.
+   Production's order page is five tabs of read-only fields (Essential Order Info, Header Information, Shipping Information,
+   Associations, Deliveries) and a side panel (PDF Preview, Order Information, Selected Products; Sam's screenshots). SCs use it to
+   check what shipped and what's owed: Annie looks at shipped, picklist printed, backordered and FedEx tracking, and can't change
+   anything; Kelli: the most common question is why a client was charged a balance. So one read-only page, no tabs: the money at
+   the top, the lines with their status, deliveries with tracking beside them, and the fields from the five tabs as Details.
+   Data from the list (window.qlxOrderData in quotes-list.js); deliveries, dates, contacts and terms are mock, made from the order
+   number. Not built: the order PDF. While body has .page-order the list stays where it was underneath, so Back returns to it. */
+(function(){
+const q=s=>document.querySelector(s), B=document.body;
+const svg=(d,w=16)=>`<svg width="${w}" height="${w}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const IC={left:svg('<path d="m15 18-6-6 6-6"/>'),copy:svg('<rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',14),
+  check:svg('<path d="M20 6 9 17l-5-5"/>',13),truck:svg('<path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/>',18),
+  clock:svg('<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',13),file:svg('<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>'),
+  lock:svg('<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',14),alert:svg('<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',15)};
+const e=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const usd=n=>(n<0?"-":"")+"$"+Math.abs(n).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const pd=s=>new Date(+s.slice(6),+s.slice(0,2)-1,+s.slice(3,5));
+const fmt=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+const add=(d,n)=>{ const x=new Date(d); x.setDate(x.getDate()+n); return x; };
+const NAMES=["Rae Kim","Theo Banks","Ivy Chen","Marcus Hale","Nina Ortiz","Sam Reyes"];
+
+const page=document.createElement("section"); page.id="orderPage"; page.setAttribute("aria-labelledby","opTitle"); q(".main").append(page);
+let prevTitle="", D=null;
+
+function mock(d){ /* the order page's own made-up fields, steady for each order number */
+  const h=+String(d.ord).slice(-4), od=pd(d.odate), lines=d.rooms.flatMap(r=>r.lines), shipped=lines.filter(l=>l.status==="Shipped");
+  const big=lines.length>4, carrier=big?"Freight (LTL)":"FedEx Parcel", method=big?"LTL":"Parcel";
+  const dels=[]; if(shipped.length){ const cut=Math.ceil(shipped.length/2), parts=shipped.length>2?[shipped.slice(0,cut),shipped.slice(cut)]:[shipped];
+    parts.forEach((ls,i)=>dels.push({id:5500+(h%400)+i,carrier,method,track:String(381478000000+h*37+i*911).slice(0,12),date:add(od,9+i*6),lines:ls})); }
+  const cdd=l=>l.status==="Backordered"?add(od,70+(h%20)):l.status==="Picklist printed"?add(od,24):add(od,8+(h%6));
+  return {rdd:add(od,35+(h%25)),cdd,dels,po:h%3?"PO-"+(4100+h%900):"",terms:d.nc?"No charge":h%2?"Requested date, paid in full":"50% deposit, balance before shipping",
+    service:big?"White glove delivery (W02)":"Standard Shipping (S01)",cost:d.type==="Commercial"?"Commercial":"Chicago showroom",resp:NAMES[h%6],
+    delC:NAMES[(h+2)%6],payC:NAMES[(h+4)%6],acct:String(33700000+h*7)}; }
+
+function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=lines.filter(l=>l.status==="Backordered").length, pk=lines.filter(l=>l.status==="Picklist printed").length;
+  /* a no-charge order (samples, warranty) is $0 throughout, as production shows it; its lines still ship */
+  const total=d.nc?0:d.total, unVal=d.nc?0:d.unshipped, shippedVal=Math.max(0,total-unVal), bal=total-d.paid, unN=bo+pk;
+  const stat=(l,v,sub,cls="")=>`<div class="op-stat ${cls}"><dt>${l}</dt><dd>${v}${sub?`<small>${sub}</small>`:""}</dd></div>`;
+  const fld=(l,v)=>`<div><dt>${l}</dt><dd>${v||'<span class="op-none">—</span>'}</dd></div>`;
+  const pill=s=>`<span class="op-st ${s==="Shipped"?"ok":s==="Backordered"?"bo":"pk"}">${s==="Shipped"?IC.check:s==="Backordered"?IC.alert:IC.clock}${s}</span>`;
+  page.innerHTML=`
+  <a href="#" class="qback op-back" data-op="back">${IC.left}Quotes &amp; orders</a>
+  <div class="op-head">
+    <div><h1 id="opTitle" tabindex="-1">Order ${e(d.ord)}</h1>
+      <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`No QOM quote (${e(d.src)})`}</p></div>
+    <div class="op-acts"><button type="button" class="btn ghost" data-op="pdf">${IC.file}Preview PDF</button>${d.quote?`<button type="button" class="btn ghost" data-op="dup">Duplicate as a quote</button>`:""}</div>
+  </div>
+  <p class="op-ro">${IC.lock}Orders are managed by your CSS in M3. You can check them here, not change them.</p>
+  ${bo?`<p class="op-alert">${IC.alert}<span><b>${bo} ${bo===1?"line is":"lines are"} backordered.</b> The dates below are M3's latest; ask your CSS if the client needs them sooner.</span></p>`:""}
+  <dl class="op-money">
+    ${d.tot?stat("Total",usd(total),d.nc?"No charge":""):""}
+    ${stat("Paid",d.nc?"$0.00":usd(d.paid),d.nc?"No charge":m.terms)}
+    ${d.tot?stat("Balance due",d.nc||bal<=0?"$0.00":usd(bal),d.nc?"No charge":bal<=0?`${IC.check}Paid in full`:"",bal>0&&!d.nc?"due":bal<=0||d.nc?"done":""):""}
+    ${stat("Shipped",usd(shippedVal),`${lines.length-bo-pk} of ${lines.length} lines`)}
+    ${stat("Unshipped",usd(unVal),unN?[bo?`${bo} backordered`:"",pk?`${pk} picklist printed`:""].filter(Boolean).join(", "):`${IC.check}Everything shipped`,unN?"":"done")}
+  </dl>
+  <div class="op-body">
+    <section class="op-lines" aria-labelledby="opLinesT"><h2 id="opLinesT">${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""}</h2>
+      ${d.rooms.map(r=>`<div class="op-room"><div class="op-rn">${e(r.name)}<span>${r.lines.length} ${r.lines.length===1?"line":"lines"}</span></div>
+        ${r.lines.map(l=>`<div class="op-line"><span class="op-q">${l.qty}</span><span class="op-n"><b>${e(l.name)}</b><small>${e(l.sku)} · ${l.status==="Shipped"?"Delivered":"Confirmed delivery"} ${fmt(m.cdd(l))}</small></span>${pill(l.status)}<span class="op-p">${usd(l.qty*l.unit)}</span></div>`).join("")}</div>`).join("")}
+    </section>
+    <aside class="op-side">
+      <section class="op-card" aria-labelledby="opDelT"><h2 id="opDelT">Deliveries</h2>
+        ${m.dels.length?m.dels.map(v=>`<div class="op-del"><div class="op-dh">${IC.truck}<b>Delivery ${v.id}</b><span>Shipped ${fmt(v.date)}</span></div>
+          <dl class="op-kv">${fld("Carrier",`${e(v.carrier)} · ${e(v.method)}`)}${fld("Tracking #",`<span class="op-track">${v.track}<button type="button" class="op-cp" data-op="copy" data-v="${v.track}" aria-label="Copy tracking number ${v.track}" title="Copy">${IC.copy}</button></span>`)}</dl>
+          <p class="op-dl">${v.lines.map(l=>`${l.qty} × ${e(l.sku)}`).join(", ")}</p></div>`).join(""):`<p class="op-empty">Nothing has shipped yet.</p>`}
+      </section>
+      <section class="op-card" aria-labelledby="opDetT"><h2 id="opDetT">Details</h2>
+        <h3>Order</h3><dl class="op-kv">${fld("Customer",`${m.acct} · ${e(d.cust)}`)}${fld("Order type",`${e(d.type)} · ${e(d.sub)} · ${e(d.otype)}`)}${fld("Requested delivery",fmt(m.rdd))}${fld("Payment terms",e(m.terms))}</dl>
+        <h3>Header</h3><dl class="op-kv">${fld("Sales consultant",e(d.sc))}${fld("Responsible",e(m.resp))}${fld("Payer (bill to)",e(d.payer))}${fld("Description",e(d.desc))}</dl>
+        <h3>Shipping</h3><dl class="op-kv">${fld("Delivery address",e(d.addr))}${fld("Service level",e(m.service))}${fld("Customer PO",e(m.po))}${fld("Cost center",e(m.cost))}</dl>
+        <h3>Contacts</h3><dl class="op-kv">${fld("Delivery contact",`${e(m.delC)}<small>${e(m.delC.toLowerCase().replace(" ","."))}@example.com</small>`)}${fld("Payer contact",`${e(m.payC)}<small>${e(m.payC.toLowerCase().replace(" ","."))}@example.com</small>`)}${fld("Specifier",d.spec.firm?`${e(d.spec.name||d.spec.firm)}<small>${e(d.spec.firm)}</small>`:"")}</dl>
+      </section>
+    </aside>
+  </div>`; }
+
+function open(ord){ const d=window.qlxOrderData?.(ord); if(!d){ showToast(`Order ${ord} isn't in the prototype's mock data.`); return; }
+  D=d; if(!B.classList.contains("page-order")) prevTitle=document.title; render(); B.classList.add("page-order"); document.title=`Order ${ord} · QOM`;
+  scrollTo(0,0); q("#opTitle").focus({preventScroll:true}); }
+function leave(){ if(!B.classList.contains("page-order")) return; B.classList.remove("page-order"); document.title=prevTitle||document.title; dispatchEvent(new Event("resize")); }
+window.qomOpenOrder=open;
+
+page.addEventListener("click",ev=>{ const b=ev.target.closest("[data-op]"); if(!b) return; ev.preventDefault(); const k=b.dataset.op;
+  if(k==="back"){ leave(); scrollTo(0,0); q("#qlxQ")?.focus({preventScroll:true}); return; }
+  if(k==="quote"){ leave(); window.qlxOpenQuote?window.qlxOpenQuote(D.quote.id):showToast("Only quote 6000024967 is built in the prototype."); return; }
+  if(k==="copy"){ navigator.clipboard?.writeText(b.dataset.v).catch(()=>{}); showToast("Copied "+b.dataset.v); return; }
+  if(k==="pdf"){ showToast("The order PDF isn't built in the prototype."); return; }
+  if(k==="dup"){ showToast(`Duplicate quote ${D.quote.id} from its Quick view on Quotes & orders.`); } });
+/* any page change leaves the order page first (the top bar, Home, a quote, New quote) */
+const oSet=setPage; setPage=function(){ leave(); return oSet.apply(this,arguments); };
+new MutationObserver(()=>{ if(B.classList.contains("page-order")&&(B.classList.contains("page-home")||B.classList.contains("page-create")||!B.classList.contains("page-quotes"))) leave(); }).observe(B,{attributes:true,attributeFilter:["class"]});
 })();
 </script>
 </body>

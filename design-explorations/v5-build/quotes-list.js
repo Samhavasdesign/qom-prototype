@@ -730,7 +730,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
       <span class="qvid">Quote ${x.id} · ${esc(x.type)} · ${subOf(x)}</span>${''/* Copy sits by the number, as in the table, so the foot has room for Archive and Duplicate (Dec 1) */}<button type="button" class="qvcp" data-qlxcopy="${x.id}" aria-label="Copy quote number ${x.id}" title="Copy quote #">${IC.copy}</button>
       <button type="button" class="qvx" data-qvclose aria-label="Close quick view">${IC.x}</button></div>
     <div class="qvbody">
-      <h2 id="qlxQvT" tabindex="-1">${esc(x.proj)}</h2>
+      <h2 id="qlxQvT" tabindex="-1">${esc(rowName(x))}</h2>
       ${x.proj&&!X.proj?(P_=>`<button type="button" class="qvproj" data-qlxproj="${esc(x.proj)}">${IC.folder}Project: ${P_.open.length} open ${P_.open.length===1?"quote":"quotes"}, ${P_.orders.length} ${P_.orders.length===1?"order":"orders"}</button>`)(projOf(x.proj)):""}
       ${ad?`<p class="qvaddr">${esc(ad)}</p>`:`<p class="qvaddr none">No delivery address yet</p>`}
       ${''/* the total up top (Annie, Dec 1: "when you click the line I don't see a total"; it was at the foot, after every line) */}
@@ -751,7 +751,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
     </div>
     ${''/* Dec 1: Archive (or Unarchive) on the left, away from the main actions; Duplicate beside Open quote, the one filled button */}
     <div class="qvfoot">${x.arch?`<button type="button" class="btn ghost" data-qvunarch="${x.id}">${ADI.arch}Unarchive</button>`:canArch(x)?`<button type="button" class="btn ghost" data-qvarch="${x.id}">${ADI.arch}Archive</button>`:""}<span class="qvsp"></span>
-      <button type="button" class="btn ghost" data-qvdup="${x.id}">${ADI.dup}Duplicate</button><button type="button" class="btn" data-qlxopen="${x.id}">Open quote</button></div>`;
+      <button type="button" class="btn ghost" data-qvdup="${x.id}">${ADI.dup}Duplicate</button>${x.ord?`<button type="button" class="btn ghost" data-qlxopen="${x.id}">Open quote</button><button type="button" class="btn" data-qlxopen="o${x.ord}">Open order</button>`:`<button type="button" class="btn" data-qlxopen="${x.id}">Open quote</button>`}</div>`;
   q("#qlxQvP").querySelector("h2").focus({preventScroll:true});
   root.querySelectorAll("tr[data-qlxrow]").forEach(t=>t.classList.toggle("qvcur",t.dataset.qlxrow===X.qv)); }
 /* an order with no QOM quote: no pipeline, conversion or expiry; it opens the order */
@@ -993,7 +993,14 @@ function dupAsk(id,opener){ const src=QL.rows.find(r=>r.id===id); if(!src) retur
   dlg.w.querySelector('input[name="qdwhat"]:checked').focus(); }
 
 /* ---------- events ---------- */
-function openQuote(id){ if(id==="6000024967"){ fillOpenQuote(); setPage("quote"); } else if(id[0]==="o") showToast(`Opens order ${id.slice(1)} (the order page isn't built in the prototype).`); else showToast("Only quote 6000024967 is built in the prototype."); }
+/* an order's data for the order page (orderpage.js, Dec 3): everything the list knows about it, as plain values */
+window.qlxOrderData=ord=>{ const x=ALL().find(r=>r.ord===ord); if(!x) return null; const st=lineStats(x); let k=0;
+  return {ord:x.ord,odate:x.odate,type:x.type,sub:subOf(x),otype:otypeOf(x),cust:title(x.cust||""),proj:x.proj||"",addr:rowAddr(x)||x.addr||"",desc:x.desc||"",
+    spec:specOf(x),sc:x.sc||"",payer:payDiff(x)||title(x.cust||""),quote:x.oo?null:{id:x.id,date:x.date},src:x.src||"",nc:!!x.nc,m3:x.m3||"",
+    total:Math.round(rowTotal(x)),paid:rowPaid(x),unshipped:rowShip(x),tot:X.tot,
+    rooms:rowRooms(x).map(r=>({name:r.name||"Order",lines:r.lines.map(l=>({qty:l.qty,name:l.name,sku:l.sku,unit:x.nc?0:l.unit,status:st[k++]||"Shipped"}))}))}; };
+window.qlxOpenQuote=id=>openQuote(id); /* for the order page's From quote link */
+function openQuote(id){ if(id==="6000024967"){ fillOpenQuote(); setPage("quote"); } else if(id[0]==="o"){ if(window.qomOpenOrder) window.qomOpenOrder(id.slice(1)); else showToast(`Opens order ${id.slice(1)}.`); } else showToast("Only quote 6000024967 is built in the prototype."); }
 function closePops(){ root.querySelectorAll(".qlxpop").forEach(p=>{ p.hidden=true; p.parentNode.querySelector(".qlxpb").setAttribute("aria-expanded","false"); }); }
 function setTab(t,focus){ if(t==="projects") X.proj=""; if(t===X.tab){ render(); return; } X.sortBy[X.tab]=[X.sort,X.dir]; X.tab=t; [X.sort,X.dir]=X.sortBy[t]; X.page=1; X.found=""; X.archV=false; closePops(); Object.assign(X.dt,{f:"",from:"",to:"",pre:"",custom:false}); /* Closing and Ordered are different dates */
   try{ localStorage.setItem("qom-v5-qlxtab",t); }catch(e){} render(); if(focus) q("#qlxTab-"+t).focus(); }

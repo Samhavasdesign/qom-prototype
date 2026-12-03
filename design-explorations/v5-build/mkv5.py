@@ -42,5 +42,8 @@ s=s[:i]+'<style>'+open(D+'orders.css').read()+'</style>\n'+open(D+'orders.js').r
 # Opening a quote, slow and failed (Dec 1): the demo bar's Quote load control; last, so its setPage wrapper sees every page change
 i=s.rindex('</body>')
 s=s[:i]+'<style>'+open(D+'quoteload.css').read()+'</style>\n'+open(D+'quoteload.js').read()+s[i:]
+# The order page (Dec 3): opens from an order number in Quotes & orders; last, so its setPage wrapper is the outermost
+i=s.rindex('</body>')
+s=s[:i]+'<style>'+open(D+'orderpage.css').read()+'</style>\n'+open(D+'orderpage.js').read()+s[i:]
 open('qom-product-search-prototype-v5.html','w').write(s)
 print('ok',len(s))

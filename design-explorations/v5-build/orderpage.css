@@ -1,0 +1,69 @@
+/* ==== v5 (Dec 3): the order page (orderpage.js). On while body has .page-order; the Quotes & orders list stays underneath ==== */
+#orderPage{display:none}
+body.page-order .main>:not(#orderPage),body.page-order :is(#pbar,#sendPanel,#quotesPage){display:none !important}
+body.page-order .main>#orderPage{display:block !important}
+#orderPage{padding-bottom:48px;color:var(--ink)}
+#orderPage .op-back{display:inline-flex;align-items:center;gap:2px;margin:0 0 4px;font-size:13px;font-weight:500;color:var(--bronze,var(--brand,#8c704e));text-decoration:none}
+#orderPage .op-back:hover{color:var(--brand-hover,#5f4b34);text-decoration:underline;text-underline-offset:3px}
+.op-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px 24px;flex-wrap:wrap}
+.op-head h1{margin:0;font-family:var(--serif);font-weight:400;font-size:30px;line-height:36px;outline:none}
+.op-facts{margin:6px 0 0;font-size:13px;line-height:20px;color:var(--ink-2)}
+.op-facts b{color:var(--ink);font-weight:500}
+.op-facts a{color:var(--bronze,var(--ink));text-decoration:underline;text-underline-offset:3px}
+.op-acts{display:flex;gap:8px;flex-wrap:wrap}
+.op-acts .btn{display:inline-flex;align-items:center;gap:6px}
+.op-ro{display:flex;align-items:center;gap:6px;margin:14px 0 0;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-2)}
+.op-alert{display:flex;align-items:flex-start;gap:8px;margin:16px 0 0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--warning,#a94e08) 30%,transparent);border-radius:var(--r-md,4px);background:color-mix(in srgb,var(--warning,#a94e08) 10%,var(--bg,#fff));font-size:13px;color:var(--ink)}
+.op-alert svg{flex:none;margin-top:2px;color:var(--warning,#a94e08)}
+.op-alert b{font-weight:500;color:var(--warning,#a94e08)}
+/* the money first: what SCs are asked about most (Kelli) */
+.op-money{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin:20px 0 0;border:1px solid var(--line);border-radius:var(--r-lg,6px);background:var(--line);overflow:hidden}
+.op-stat{padding:14px 16px;background:var(--bg,#fff)}
+.op-stat dt{font-size:12px;color:var(--ink-2)}
+.op-stat dd{margin:2px 0 0;font-size:20px;line-height:28px;font-weight:500;font-variant-numeric:tabular-nums}
+.op-stat dd small{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:12px;line-height:16px;font-weight:400;color:var(--ink-2)}
+.op-stat.due dd{color:var(--ink)}.op-stat.due dd small{color:var(--warning,#a94e08);font-weight:500}
+.op-stat.done dd small{color:var(--success,#047857);font-weight:500}
+.op-body{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:32px;align-items:start;margin-top:28px}
+.op-body h2{margin:0 0 10px;font-size:12px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-2)}
+/* lines, by room, like the quote's rooms */
+.op-room{margin-bottom:16px;border:1px solid var(--line);border-radius:var(--r-lg,6px);overflow:hidden}
+.op-rn{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;background:var(--surface-header,#ebebeb);font-size:14px;font-weight:500}
+.op-rn span{font-size:12px;font-weight:400;color:var(--ink-2)}
+.op-line{display:grid;grid-template-columns:40px minmax(0,1fr) auto 96px;align-items:center;gap:14px;padding:10px 14px;border-top:1px solid var(--line-2,#ebebeb);font-size:14px}
+.op-line:first-of-type{border-top:0}
+.op-q{font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.op-n b{display:block;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.op-n small{display:block;font-size:12px;line-height:16px;color:var(--ink-2)}
+.op-p{text-align:right;font-variant-numeric:tabular-nums}
+.op-st{display:inline-flex;align-items:center;gap:4px;height:20px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap}
+.op-st.ok{background:color-mix(in srgb,var(--success,#047857) 10%,transparent);color:var(--success,#047857)}
+.op-st.bo{background:color-mix(in srgb,var(--warning,#a94e08) 10%,transparent);color:var(--warning,#a94e08)}
+.op-st.pk{background:var(--surface,#f3f3f3);color:var(--ink-2)}
+/* the side: deliveries with tracking, then the five production tabs' fields as Details */
+.op-side{display:flex;flex-direction:column;gap:16px}
+.op-card{padding:16px;border:1px solid var(--line);border-radius:var(--r-lg,6px)}
+.op-card h3{margin:16px 0 6px;font-size:13px;font-weight:500}
+.op-card h2+h3{margin-top:0}
+.op-kv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:6px 12px;margin:0;font-size:13px}
+.op-kv>div{display:contents}
+.op-kv dt{color:var(--ink-2)}
+.op-kv dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.op-kv dd small{display:block;font-size:12px;color:var(--ink-2)}
+.op-none{color:var(--ink-3,#8a8a8a)}
+.op-del+.op-del{margin-top:14px;padding-top:14px;border-top:1px solid var(--line-2,#ebebeb)}
+.op-dh{display:flex;align-items:center;gap:8px;margin-bottom:8px;font-size:14px}
+.op-dh svg{color:var(--ink-2)}
+.op-dh b{font-weight:500}.op-dh span{margin-left:auto;font-size:12px;color:var(--ink-2)}
+.op-track{display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+.op-cp{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;padding:0;border:0;border-radius:var(--r-sm,3px);background:none;color:var(--ink-2);cursor:pointer}
+.op-cp:hover{background:var(--surface,#f3f3f3);color:var(--ink)}
+.op-dl{margin:8px 0 0;font-size:12px;color:var(--ink-2)}
+.op-empty{margin:0;font-size:13px;color:var(--ink-2)}
+@media (width < 1024px){ /* lg */
+  .op-body{grid-template-columns:minmax(0,1fr)}
+}
+@media (width < 640px){ /* sm */
+  .op-line{grid-template-columns:32px minmax(0,1fr) auto;grid-template-areas:"q n p" "q s s"}
+  .op-line .op-q{grid-area:q}.op-line .op-n{grid-area:n}.op-line .op-p{grid-area:p}.op-line .op-st{grid-area:s;justify-self:start}
+}
