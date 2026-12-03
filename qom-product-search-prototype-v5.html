@@ -6571,6 +6571,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
         ${canEd(x)?"":fact("Est. conversion",cv?fmt(cv)+(isStale(x)?`<small class="stale">${IC.clock}Date passed. Update it or the status.</small>`:isSoon(x)?`<small>${IC.cal}In ${daysTo(cv)} ${daysTo(cv)===1?"day":"days"}</small>`:""):"—")}
         ${x.arch?fact("Archived",`${fmt(x.arch.date)}<small>${x.arch.reason===(x.lost||x.pipe)||x.arch.reason==="Duplicate Quote"?"":esc(x.arch.reason)+". "}Opens read-only.</small>`):fact("Expires",fmt(x.exp)+(isExp(x)?`<small class="gone">Expired</small>`:""))+fact("Last edited",x.edited?fmt(x.edited)+", "+x.editedT+`<small>by ${lastByOf(x)===QL.ME?"you":esc(lastByOf(x))}</small>`:"—")+(lastByOf(x)!==QL.ME?fact("Your last edit",(m_=>m_?fmt(m_.d)+(m_.t?", "+m_.t:""):"You haven't edited it")(myEdOf(x))):"")}
         ${fact("Order",x.ord?esc(x.ord)+(x.m3?`<small>Project ${esc(x.m3)}</small>`:""):payOf(x)?(p=>p.st==="held"?`Not created<small class="paidq held">${IC.cash}Deposit paid ${fmtS(p.date)}. M3 rejected the order; it's on hold until someone releases it.</small>`:`Being created<small class="paidq">${IC.cash}Deposit paid ${fmtS(p.date)}, ${p.time}. M3 is creating the order.</small>`)(payOf(x)):isSent(x)?`Not converted<small class="sentq">${IC.send}Sent ${fmtS(x.sent.date)} with a payment link. Deposit ${usd0(rowTotal(x)*x.sent.depR)} not paid yet.</small>`:"Not converted")}
+      ${ordFacts(x,fact)}
       </dl>
       <h3>${nl?`${nl} ${nl===1?"line":"lines"} in ${rooms.length} ${rooms.length===1?"room":"rooms"}`:"No products yet"}</h3>
       ${rooms.map(r=>`<div class="qvroom"><div class="qvrn">${esc(r.name)}</div>${r.lines.map(l=>`<div class="qvline"><span class="qvq">${l.qty}</span><span class="qvn">${esc(l.name)}<small>${esc(l.sku)}</small></span><span class="qvp">${money(l.qty*l.unit)}</span></div>`).join("")||`<div class="qvline none">No lines</div>`}</div>`).join("")}
@@ -6581,6 +6582,13 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
   q("#qlxQvP").querySelector("h2").focus({preventScroll:true});
   root.querySelectorAll("tr[data-qlxrow]").forEach(t=>t.classList.toggle("qvcur",t.dataset.qlxrow===X.qv)); }
 /* an order with no QOM quote: no pipeline, conversion or expiry; it opens the order */
+/* an order's money in Quick view (Sam, Dec 3; Kelli, Nov 25: SCs are asked why a client was charged a balance more than anything else
+   about orders): Paid, Balance due and Unshipped, on converted orders and orders with no quote alike. Without quote totals in the list
+   (QOM-3336) Paid shows without its total and there's no balance */
+const ordFacts=(x,fact)=>{ if(!x.ord) return ""; const tot=Math.round(rowTotal(x)), paid=rowPaid(x), bal=tot-paid, sh=rowShip(x);
+  return fact("Paid",x.nc?`$0<small>No charge</small>`:usd0(paid)+(X.tot?`<small>of ${usd0(tot)}</small>`:""))
+    +(X.tot?fact("Balance due",x.nc?"None<small>No charge</small>":bal>0?usd0(bal):`$0<small class="qlxdone">${DONE}Paid in full</small>`):"")
+    +fact("Unshipped",sh?usd0(sh):`$0<small class="qlxdone">${DONE}Shipped</small>`); };
 function qvOrder(x){ const i=shown.findIndex(r=>K(r)===X.qv), lines=x.rooms[0].lines, tot=rowTotal(x);
   const fact=(l,v)=>`<div><dt>${l}</dt><dd>${v}</dd></div>`;
   q("#qlxQvP").innerHTML=`<div class="qvhead">
@@ -6595,6 +6603,7 @@ function qvOrder(x){ const i=shown.findIndex(r=>K(r)===X.qv), lines=x.rooms[0].l
         ${fact("Ordered",fmt(x.date))}
         ${fact("Source",esc(x.src))}
         ${fact("Quote","No QOM quote<small>Made outside QOM, so there's no quote to open</small>")}
+        ${ordFacts(x,fact)}
       </dl>
       <h3>${lines.length} ${lines.length===1?"line":"lines"}</h3>
       <div class="qvroom">${lines.map(l=>`<div class="qvline"><span class="qvq">${l.qty}</span><span class="qvn">${esc(l.name)}<small>${esc(l.sku)}</small></span><span class="qvp">${money(l.qty*l.unit)}</span></div>`).join("")}</div>
