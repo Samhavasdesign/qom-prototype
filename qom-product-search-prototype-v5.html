@@ -5968,11 +5968,11 @@ const usd0=n=>"$"+Math.round(n).toLocaleString("en-US");
 const TODAY=new Date(2026,10,24);
 /* ---------- Date filter: one date per tab (Sam, Dec 3, from the Dec 1 sync). Leslie wants "all of my open quotes for the month of
    January" and uses the conversion date to follow up; nobody asked to filter by quote date, last edit or expiry (last edit is the
-   sort, expiry is an action item and a sort). So Quotes filters the Est. conversion date, as "Closing", and Orders the order date, as
+   sort, expiry is an action item and a sort). So Quotes filters the Est. conversion date, as "Est. conversion" ("Closing" until later on Dec 3, which could read as closed), and Orders the order date, as
    "Ordered", each with quick ranges, a month, and a custom range out of the way. Dec 1 to 3 it was one Date pill that first asked which
    date (Quote date, Last edited, Est. conversion, Expiration; Order date, Quote date). Presets count from the mock's today (Nov 24,
    2026). A row with no such date drops out. The filter is cleared when you change tab, since the date differs ---------- */
-const DTF={quotes:[["conv","Closing"]],orders:[["odate","Ordered"]]};
+const DTF={quotes:[["conv","Est. conversion"]],orders:[["odate","Ordered"]]};
 const dtField=t=>(DTF[t]||DTF.quotes)[0][0];
 const dtVal=(x,f)=>f==="conv"?rowConv(x):f==="odate"?x.odate:"";
 const mdyKey=s_=>s_?s_.slice(6)+s_.slice(0,2)+s_.slice(3,5):"", isoKey=s_=>s_?s_.replace(/-/g,""):"";
@@ -6259,7 +6259,7 @@ function renderDatePop(){ const t=X.tab, pres=DTPRE[t]||DTPRE.quotes, ms=dtMonth
   const isM=d=>{ const [a,b]=monthRange(d.getFullYear(),d.getMonth()); return !X.dt.pre&&X.dt.from===a&&X.dt.to===b; };
   const custom=X.dt.custom||((X.dt.from||X.dt.to)&&!X.dt.pre&&!ms.some(isM));
   const ml=d=>d.toLocaleDateString("en-US",d.getFullYear()===Y0?{month:"short"}:{month:"short",year:"numeric"});
-  q("#qlxDatePop").innerHTML=`<p class="qlxpoph">${t==="orders"?"Ordered":"Expected to close"}</p>
+  q("#qlxDatePop").innerHTML=`<p class="qlxpoph">${t==="orders"?"Ordered":"Expected to convert"}</p>
     <div class="qlxdtpre" role="group" aria-label="Quick ranges">${pres.map(([k,l])=>`<button type="button" data-qlxdtp="${k}" aria-pressed="${X.dt.pre===k}">${l}</button>`).join("")}</div>
     <div class="qlxdtgrid" role="group" aria-label="Months">${ms.map(d=>`<button type="button" data-qlxdtm="${ymdIso(d)}" aria-pressed="${isM(d)}" aria-label="${d.toLocaleDateString("en-US",{month:"long",year:"numeric"})}">${ml(d)}</button>`).join("")}</div>
     ${custom?`<div class="qlxdtr"><label><span>From</span><input type="date" id="qlxDtFrom" value="${X.dt.from}"${X.dt.to?` max="${X.dt.to}"`:""}></label><label><span>To</span><input type="date" id="qlxDtTo" value="${X.dt.to}"${X.dt.from?` min="${X.dt.from}"`:""}></label></div>`
