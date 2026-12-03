@@ -639,7 +639,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
      until something new needs attention; the Needs attention filter still lists them all */
   const attK=({x,a})=>x.id+":"+a.l, attNew=att_.some(t=>!attnX.has(attK(t)));
   recOn=recOn&&attNew;
-  q("#qlxRec").hidden=!recOn; root.classList.toggle("qlx-attn",recOn); requestAnimationFrame(fitAttn); if(recOn){ q("#qlxRecL").innerHTML=att_.slice(0,5).map(attnRow).join(""); }
+  q("#qlxRec").hidden=!recOn; root.classList.toggle("qlx-attn",recOn); root.classList.toggle("qlx-sc",showSC()); requestAnimationFrame(fitAttn); if(recOn){ q("#qlxRecL").innerHTML=att_.slice(0,5).map(attnRow).join(""); }
   /* count */
   const allQ=X.tab==="quotes"?rowsFor("quotes",true):[], nArch=0, nExp=allQ.filter(isExp).length;
   const nInArch=X.archV?0:allQ.filter(x=>isHid(x)&&!vis(x)).length; /* lost or archived quotes that match the search and filters, for the link */
