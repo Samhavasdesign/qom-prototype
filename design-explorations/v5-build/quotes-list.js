@@ -118,6 +118,10 @@ const lostShort=l=>l==="Lost for Other Reasons"?"Other reasons":l.replace(/^Lost
 /* no quote starts archived (Sam, Dec 3: "we shouldn't auto archive anything"): a quote is archived only when an SC archives it from
    Quick view. Until Dec 3 the mock archived most Lost and Duplicate quotes and a third of On Hold ones (seedArch), which hid
    Duplicates that Leslie wants to see. Lost quotes are still hidden by default, a view setting, not archiving */
+(function seedBlocks(){ const BLK=["2 lines are discontinued","1 line is short of stock at USC","Autospec isn't finished on 1 custom-priced line","The quote is open in M3"];
+  const cand=QL.rows.filter(r=>!r.built&&!r.ord&&!r.pay&&!["Lost","Duplicate","Crossover Order"].includes(r.pipe));
+  const mine=cand.filter(r=>r.sc===QL.ME); if(mine[1]) mine[1].blk=BLK[0]; if(mine[3]) mine[3].frFail="11/21/2026";
+  cand.filter(r=>r.sc!==QL.ME).forEach((r,i)=>{ if(i%9===2) r.blk=BLK[(i/9|0)%BLK.length]; else if(i%11===5) r.frFail="11/2"+(i%4)+"/2026"; }); })();
 const payOf=r=>{ if(!r.built) return r.pay||null; const o=window.qomOrd; return o&&!o.ord&&(o.pay==="pending"||o.pay==="held")?{st:o.pay,date:o.paidDate,time:o.paidTime}:null; };
 const isPaid=r=>!!payOf(r);
 /* the open quote converts in the prototype (Convert to order, or M3 answering a paid quote): it moves to the Orders tab */
@@ -204,6 +208,14 @@ const pipeName=x=>x.pipe==="Lost"&&x.lost?"Lost · "+lostShort(x.lost):x.pipe;
 /* expiring in 2 weeks (Sam, Dec 3; Leslie in the Dec 1 sync grouped "conversion date passed, closing in 2 weeks, and expires"): an open
    quote that expires in the next 14 days, so it can be followed up or refreshed before changes stop saving and its payment link dies */
 const isExpSoon=r=>!r.ord&&!r.arch&&!payOf(r)&&STALE_OK(r.pipe)&&!!r.exp&&daysTo(r.exp)>=0&&daysTo(r.exp)<=14;
+/* three more action items (Sam, Dec 3). No activity: an open Predictable or Feasible quote nobody has edited in 30 days (Leslie, Dec 1:
+   "you totally forgot about Flatburn"; needs QOM-3571's last-saved time). Freight failed: M3 couldn't calculate freight, so it can't
+   be sent (QOM already notifies it). Can't be sent: a blocker the SC may not have seen (discontinued or short lines, Autospec, or a
+   block outside QOM); whether the list can know these before Send is for Pauline. Mock: x.frFail and x.blk on a few open quotes */
+const openQ=r=>!r.ord&&!r.arch&&!payOf(r)&&STALE_OK(r.pipe);
+const isQuiet=r=>openQ(r)&&["Predictable","Feasible"].includes(r.pipe)&&!!r.edited&&daysTo(r.edited)<=-30&&!(r.exp&&daysTo(r.exp)<0);
+const isFrFail=r=>openQ(r)&&!!r.frFail;
+const isBlocked=r=>openQ(r)&&!!r.blk;
 const isSoon=r=>!r.ord&&!r.arch&&!payOf(r)&&!(r.exp&&daysTo(r.exp)<0)&&STALE_OK(r.pipe)&&!!rowConv(r)&&daysTo(rowConv(r))>=0&&daysTo(rowConv(r))<=14;
 /* Quotes and Orders tabs (Sam, Nov 25): one page, one search across both, each tab with its own columns and quick filters.
    Quotes: quotes not converted yet (Lost and Duplicate included). Orders: converted quotes and orders with no QOM quote.
@@ -387,18 +399,23 @@ function closeProject(toList){ const p=X.proj; X.proj=""; X.page=1; if(toList) s
    save fails); Awaiting payment (Kelli's "follow-ups for unpaid deposits", now SC-facing, Nov 19); Closing in 2 weeks.
    Not here yet: freight that failed, quotes blocked outside QOM (open in M3, migrated, Manual Terms), and orders (balance due,
    backordered lines), which CSS manages. ---------- */
-function attnOf(x){ const p=payOf(x), dE=x.exp?daysTo(x.exp):NaN;
-  if(p&&p.st==="held") return {r:0,s:"red",ic:IC.cash,l:"Paid, order held",w:`Deposit paid ${fmtS(p.date)}. M3 rejected the order.`,a:"Ask your CSS to release it"};
-  if(isSent(x)&&dE<0) return {r:1,s:"red",ic:IC.send,l:"Payment link won’t work",w:`Sent ${fmtS(x.sent.date)}. The quote expired ${fmtS(x.exp)}.`,a:"Refresh the quote and send a new link"};
-  if(isSent(x)&&dE<=7) return {r:2,s:"amber",ic:IC.send,l:"Payment link expires soon",w:`It stops working when the quote expires ${fmtS(x.exp)}.`,a:"Follow up with the client"};
-  if(isStale(x)) return {r:3,s:"amber",ic:IC.clock,l:"Conv. date passed",w:`Expected to convert ${fmtS(rowConv(x))}.`,a:"Update the date or the status"};
-  if(isExp(x)) return {r:4,s:"amber",ic:IC.clock,l:"Expired",w:`Expired ${fmtS(x.exp)}. Changes won’t save until it’s refreshed.`,a:"Refresh Quote to revive it"};
-  if(isExpSoon(x)) return {r:4.5,s:"amber",ic:IC.clock,l:dE===0?"Expiring today":`Expiring in ${dE} ${dE===1?"day":"days"}`,w:`Expires ${fmtS(x.exp)}. After that, changes won’t save until it’s refreshed.`,a:"Follow up, or refresh it"};
-  if(isSent(x)) return {r:5,s:"amber",ic:IC.send,l:"Awaiting payment",w:`Link sent ${fmtS(x.sent.date)}. Deposit ${usd0(rowTotal(x)*x.sent.depR)} not paid.`,a:"Follow up with the client"};
-  if(isSoon(x)) return {r:6,s:"info",ic:IC.cal,l:"Closing in 2 weeks",w:`Expected to convert ${fmtS(rowConv(x))}.`,a:"Check in with the client"};
+/* one reason per quote, the most urgent, and the box runs most urgent first (Sam, Dec 3): money stuck, then what stops the quote
+   being sent or saved, then dates running out, then follow-ups. Within a reason, the nearest deadline or the longest wait first (u) */
+function attnOf(x){ const p=payOf(x), dE=x.exp?daysTo(x.exp):NaN, cv=rowConv(x), dC=cv?daysTo(cv):NaN, dQ=x.edited?-daysTo(x.edited):0;
+  if(p&&p.st==="held") return {r:0,u:0,s:"red",ic:IC.cash,l:"Paid, order held",w:`Deposit paid ${fmtS(p.date)}. M3 rejected the order.`,a:"Ask your CSS to release it"};
+  if(isSent(x)&&dE<0) return {r:1,u:dE,s:"red",ic:IC.send,l:"Payment link won’t work",w:`Sent ${fmtS(x.sent.date)}. The quote expired ${fmtS(x.exp)}.`,a:"Refresh the quote and send a new link"};
+  if(isBlocked(x)) return {r:2,u:0,s:"red",ic:IC.alert,l:"Can’t be sent",w:x.blk+".",a:"Open the quote to fix it"};
+  if(isFrFail(x)) return {r:3,u:0,s:"red",ic:IC.truck,l:"Freight failed",w:`${fmtS(x.frFail)}. M3 couldn’t find a freight rate for the delivery address.`,a:"Check the address and calculate again"};
+  if(isSent(x)&&dE<=7) return {r:4,u:dE,s:"amber",ic:IC.send,l:"Payment link expires soon",w:`It stops working when the quote expires ${fmtS(x.exp)}.`,a:"Follow up with the client"};
+  if(isExp(x)) return {r:5,u:dE,s:"amber",ic:IC.clock,l:"Expired",w:`Expired ${fmtS(x.exp)}. Changes won’t save until it’s refreshed.`,a:"Refresh Quote to revive it"};
+  if(isExpSoon(x)) return {r:6,u:dE,s:"amber",ic:IC.clock,l:dE===0?"Expiring today":`Expiring in ${dE} ${dE===1?"day":"days"}`,w:`Expires ${fmtS(x.exp)}. After that, changes won’t save until it’s refreshed.`,a:"Follow up, or refresh it"};
+  if(isStale(x)) return {r:7,u:dC,s:"amber",ic:IC.clock,l:"Conv. date passed",w:`Expected to convert ${fmtS(cv)}.`,a:"Update the date or the status"};
+  if(isSent(x)) return {r:8,u:daysTo(x.sent.date),s:"amber",ic:IC.send,l:"Awaiting payment",w:`Link sent ${fmtS(x.sent.date)}. Deposit ${usd0(rowTotal(x)*x.sent.depR)} not paid.`,a:"Follow up with the client"};
+  if(isSoon(x)) return {r:9,u:dC,s:"info",ic:IC.cal,l:"Closing in 2 weeks",w:`Expected to convert ${fmtS(cv)}.`,a:"Check in with the client"};
+  if(isQuiet(x)) return {r:10,u:-dQ,s:"info",ic:IC.clock,l:`No activity for ${dQ} days`,w:`Last edited ${fmtS(x.edited)}.`,a:"Check in, or update the status"};
   return null; }
 function attnList(){ return QL.rows.filter(x=>x.sc===QL.ME&&!x.ord&&!isHid(x)&&(X.com||x.type!=="Commercial")).map(x=>({x,a:attnOf(x)})).filter(o=>o.a)
-  .sort((m,n)=>m.a.r-n.a.r||(edKey(m.x)<edKey(n.x)?1:-1)); }
+  .sort((m,n)=>m.a.r-n.a.r||m.a.u-n.a.u||(edKey(m.x)<edKey(n.x)?1:-1)); }
 /* two columns (Sam, Dec 3): what the quote is and what needs doing; no quote number, since SCs never have it (Leslie, Dec 1 sync). The
    name falls back from the project to the quote description (what SCs use as the project name today), then the specifier, then the
    sold-to customer, which every quote has; the line beneath is the next of specifier and customer not already used. The quote
@@ -417,7 +434,7 @@ const attnRow=({x,a})=>{ const [n,sub]=attnName(x); return `<li><button type="bu
     <span class="hm-rc" aria-hidden="true">${IC.chr}</span></button></li>`; };
 window.qomAttention={list:attnList,html:n=>attnList().slice(0,n).map(attnRow).join("")};
 window.qlxShowAttention=()=>{ setPage("quotes"); X.proj=""; X.q=""; q("#qlxQ").value=""; syncQx(); X.who="me"; X.pipes.clear(); X.lostX.clear(); X.type=""; X.val=0;
-  QUEUES.forEach(k=>{ X[k]=["soon","stale","exp","expsoon","sent","paid"].includes(k); }); X.page=1; if(X.tab!=="quotes") setTab("quotes"); else render(); };
+  QUEUES.forEach(k=>{ X[k]=["paid","blocked","frfail","exp","expsoon","stale","sent","soon","quiet"].includes(k); }); X.page=1; if(X.tab!=="quotes") setTab("quotes"); else render(); };
 
 function pipeCell(x){ if(x.oo) return `<span class="qlxsrc">Order</span><span class="p2">${esc(x.src)}</span>`; const d=PIPE[RANK[x.pipe]];
   /* in the table the likelihood is a tooltip (it made the table too wide at 1440px); the filter shows it in full */
@@ -435,10 +452,10 @@ const payNote=p=>p.st==="held"
    thin progress bar, so the table doesn't jump while you type. An error keeps the search and filters and offers Try again (which works
    the second time, as a dropped connection would). Screen readers hear "Loading quotes" and the result count through the count row */
 const LD={mode:"ok",busy:false,err:false,sig:null,errSig:null,want:null,retried:false,prev:null,t:null};
-const lsig=()=>JSON.stringify([X.tab,X.q,X.who,X.type,[...X.specs],X.dt,[...X.pipes],[...X.lostX],X.stale,X.soon,X.exp,X.expsoon,X.paid,X.sent,X.arch,X.archV,X.expd,X.com,X.tot,X.due,X.ship,X.val,X.sort,X.dir,X.size,X.page]);
-const QUEUES=["sent","stale","soon","exp","expsoon","paid","due","ship"];
-const QFN={expsoon:x=>isExpSoon(x),sent:x=>isSent(x),stale:x=>isStale(x),soon:x=>isSoon(x),exp:x=>isExp(x),paid:x=>isPaid(x),due:x=>isDue(x),ship:x=>isShip(x)};
-const attOn=t=>(t==="quotes"?["soon","stale","exp","expsoon","sent","paid"]:["due","ship"]).filter(k=>X[k]);
+const lsig=()=>JSON.stringify([X.tab,X.q,X.who,X.type,[...X.specs],X.dt,[...X.pipes],[...X.lostX],X.stale,X.soon,X.exp,X.expsoon,X.blocked,X.frfail,X.quiet,X.paid,X.sent,X.arch,X.archV,X.expd,X.com,X.tot,X.due,X.ship,X.val,X.sort,X.dir,X.size,X.page]);
+const QUEUES=["sent","stale","soon","exp","expsoon","paid","blocked","frfail","quiet","due","ship"];
+const QFN={quiet:x=>isQuiet(x),frfail:x=>isFrFail(x),blocked:x=>isBlocked(x),expsoon:x=>isExpSoon(x),sent:x=>isSent(x),stale:x=>isStale(x),soon:x=>isSoon(x),exp:x=>isExp(x),paid:x=>isPaid(x),due:x=>isDue(x),ship:x=>isShip(x)};
+const attOn=t=>(t==="quotes"?["paid","blocked","frfail","exp","expsoon","stale","sent","soon","quiet"]:["due","ship"]).filter(k=>X[k]);
 /* a set filter says what it filters and what it's set to ("Status: Possible"), with an × that removes just that filter */
 const XBTN=k=>`<button type="button" class="qlxx" data-qlxclr="${k}" aria-label="Remove ${k==="type"?"Type":k==="pipe"?"Pipeline status":k==="att"?"Action items":k==="spec"?"Specifier":k==="date"?"Date":"Total"} filter" title="Remove filter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function pillX(id,k,on){ const w=q(id); let b=w.querySelector(".qlxx"); if(on&&!b) w.insertAdjacentHTML("beforeend",XBTN(k)); else if(!on&&b) b.remove(); }
@@ -552,13 +569,16 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   /* quick filters: the Sales Portal's pipeline pair on Quotes; on Orders, what SCs get asked about (Kelli, Nov 25) */
   const QF=X.tab==="quotes"?[["sent",IC.send,"Awaiting payment",isSent,"Sent to the client with a payment link; the deposit isn't paid yet"],["stale",IC.clock,"Conv. date passed",isStale,"Open quotes whose estimated conversion date has passed. Update the date or the status so the forecast stays right."],["soon",IC.cal,"Closing in 2 weeks",isSoon,"Open quotes expected to convert in the next 14 days"],["paid",IC.cash,"Paid, no order",isPaid,"The customer paid the deposit, but M3 hasn't created the order yet, or rejected it"]]
     :[...(X.tot?[["due",IC.cash,"Balance due",isDue,"Orders not paid in full yet"]]:[]),["ship",IC.truck,"Not fully shipped",isShip,"Orders with products still to ship"]];
-  if(X.tab==="quotes") QF.splice(2,0,["exp",IC.clock,"Expired",isExp,"Open quotes past their expiry date. Refresh Quote revives them."],["expsoon",IC.clock,"Expiring in 2 weeks",isExpSoon,"Open quotes that expire in the next 14 days. Follow up, or refresh them before changes stop saving."]);
-  QF.sort((a,b)=>["soon","stale","exp","expsoon","sent","paid","due","ship"].indexOf(a[0])-["soon","stale","exp","expsoon","sent","paid","due","ship"].indexOf(b[0]));
+  if(X.tab==="quotes") QF.splice(2,0,["exp",IC.clock,"Expired",isExp,"Open quotes past their expiry date. Refresh Quote revives them."],["expsoon",IC.clock,"Expiring in 2 weeks",isExpSoon,"Open quotes that expire in the next 14 days. Follow up, or refresh them before changes stop saving."],
+    ["blocked",IC.alert,"Can't be sent",isBlocked,"Something on the quote stops it being sent: lines, Autospec, or a block outside QOM"],["frfail",IC.truck,"Freight failed",isFrFail,"M3 couldn't calculate freight, so the quote can't be sent"],["quiet",IC.clock,"No activity in 30 days",isQuiet,"Predictable or Feasible quotes nobody has edited in 30 days"]);
+  /* most urgent first (Sam, Dec 3): money stuck, then what can't be sent or saved, then dates, then follow-ups */
+  const QORD=["paid","blocked","frfail","exp","expsoon","stale","sent","soon","quiet","due","ship"];
+  QF.sort((a,b)=>QORD.indexOf(a[0])-QORD.indexOf(b[0]));
   const att=attOn(X.tab), attName=k=>QF.find(f=>f[0]===k)?.[2]||"";
   q("#qlxAttPop").innerHTML=QF.map(([k,ic,l,fn,t])=>`<label class="qlxopt" title="${t}"><input type="checkbox" data-qlxatt="${k}"${X[k]?" checked":""}><span class="qlxatt">${ic}${l}</span><em>${base.filter(fn).length}</em></label>`).join("")
     +(att.length?`<div class="qlxpopf"><button type="button" data-qlxclr="att">Clear</button></div>`:"");
   q("#qlxAttW").classList.toggle("on",att.length>0); q("#qlxAttL").textContent=!att.length?"Action items":att.length===1?attName(att[0]):`Action items: ${att.length}`; /* "Action items", Leslie's words (Dec 1 sync: "action items… this is what needs attention"); it was "Needs attention" (Sam, Dec 3) */ pillX("#qlxAttW","att",att.length>0);
-  root.querySelector("[data-qlx=clear]").hidden=!(X.proj||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.expsoon||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.who!=="me"||X.q); /* Mine is the default (Sam, Nov 25), so it isn't a filter */
+  root.querySelector("[data-qlx=clear]").hidden=!(X.proj||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.expsoon||X.blocked||X.frfail||X.quiet||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.who!=="me"||X.q); /* Mine is the default (Sam, Nov 25), so it isn't a filter */
   /* Needs your attention (Dec 1): hidden while you search, filter or look at a project, and on Orders, so results come straight up */
   const att_=attnList(); let recOn=X.tab==="quotes"&&!X.archV&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
   /* dismissed (Sam, Dec 3: an × in place of the count and "Show all in the list"): the box stays away, remembered in the browser,
@@ -985,7 +1005,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlx==="archx"){ X.archV=false; X.page=1; X.found=""; render(); q("[data-qlx=archv]")?.focus()||q("#qlxQ")?.focus(); return; }
   if(d.qlx==="retry"){ LD.err=false; LD.errSig=null; LD.retried=true; render(); q("#qlxQ").focus(); return; }
   if(d.qlx==="everyone"){ X.who="all"; X.page=1; render(); return; }
-  if(d.qlx==="clear"){ X.archV=false; X.proj=""; X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.expsoon=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type=""; X.who="me"; X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
+  if(d.qlx==="clear"){ X.archV=false; X.proj=""; X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.expsoon=false; X.blocked=false; X.frfail=false; X.quiet=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type=""; X.who="me"; X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
   if(b) return;
   /* anywhere else on a row opens its Quick view again (Sam, Dec 3). It did from Nov 25; on Dec 1 a row click opened the quote or order
      (from Annie's notes, the side preview confused her), but in the Dec 1 sync the SCs liked the side panel because a wrong click
