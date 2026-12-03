@@ -592,3 +592,12 @@ html.warm .qlxdtgrid button[aria-pressed="true"]{border-color:var(--navy,#001e52
 .qvfacts .qvreason select.ph{color:var(--ink-2);font-weight:400}
 .qvfacts .qvlosthint{display:block}
 .qvlinkb{border:0;background:none;padding:0;font:inherit;font-weight:500;color:var(--bronze,var(--ink));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* Archived (Sam, Dec 3): archived quotes are out of the list, in their own view. The way in is a quiet link at the right of the count
+   row, "Archived 3", shown on Quotes when any archived quote matches the search and filters; the view has a header like a project's
+   with a way back, and hides the tabs and Action items */
+.qlxarchent{display:inline-flex;align-items:center;gap:6px;height:var(--control-h-sm,32px);padding:0 10px;border:0;border-radius:var(--r-sm,4px);background:none;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer}
+.qlxarchent[hidden]{display:none}
+.qlxarchent:hover{color:var(--ink);background:rgba(0,0,0,.05)}
+.qlxarchent em{font-style:normal;font-variant-numeric:tabular-nums;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--surface,#f3f3f3);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.qlx.qlx-archv .qlxtabs{display:none}

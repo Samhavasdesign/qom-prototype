@@ -5807,6 +5807,15 @@ html.warm .qlxdtgrid button[aria-pressed="true"]{border-color:var(--navy,#001e52
 .qvfacts .qvreason select.ph{color:var(--ink-2);font-weight:400}
 .qvfacts .qvlosthint{display:block}
 .qvlinkb{border:0;background:none;padding:0;font:inherit;font-weight:500;color:var(--bronze,var(--ink));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* Archived (Sam, Dec 3): archived quotes are out of the list, in their own view. The way in is a quiet link at the right of the count
+   row, "Archived 3", shown on Quotes when any archived quote matches the search and filters; the view has a header like a project's
+   with a way back, and hides the tabs and Action items */
+.qlxarchent{display:inline-flex;align-items:center;gap:6px;height:var(--control-h-sm,32px);padding:0 10px;border:0;border-radius:var(--r-sm,4px);background:none;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer}
+.qlxarchent[hidden]{display:none}
+.qlxarchent:hover{color:var(--ink);background:rgba(0,0,0,.05)}
+.qlxarchent em{font-style:normal;font-variant-numeric:tabular-nums;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--surface,#f3f3f3);display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+.qlx.qlx-archv .qlxtabs{display:none}
 </style>
 <script>
 /* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332; brief "Improved Quote Search") ====
@@ -5822,7 +5831,7 @@ html.warm .qlxdtgrid button[aria-pressed="true"]{border-color:var(--navy,#001e52
    link both ways); and an order with no QOM quote behind it (keyed in M3, or e-commerce), which needs its own row and opens the order. */
 (function(){
 const q=s=>document.querySelector(s);
-const X={on:true,q:"",who:"me",type:"",pipes:new Set(),stale:false,soon:false,paid:false,sent:false,arch:false,expd:false,com:true,tot:true,lostX:new Set(),due:false,ship:false,val:0,sort:"id",dir:-1,size:50,page:1,qv:null,
+const X={on:true,q:"",who:"me",type:"",pipes:new Set(),stale:false,soon:false,paid:false,sent:false,arch:false,archV:false,expd:false,com:true,tot:true,lostX:new Set(),due:false,ship:false,val:0,sort:"id",dir:-1,size:50,page:1,qv:null,
   tab:"quotes",sortBy:{quotes:["mine",-1],orders:["odate",-1],projects:["act",-1]},found:"",exp:false,proj:"",specs:new Set(),specQ:"",dt:{f:"",from:"",to:"",pre:""}};
 X.sort="mine"; /* your own last edit first (Sam, Dec 1; it was last edited by anyone first earlier the same day) */
 let attnX=new Set(); try{ attnX=new Set(JSON.parse(localStorage.getItem("qom-v5-attnx")||"[]")); }catch(e){}
@@ -6003,7 +6012,9 @@ const isSent=r=>!!r.sent&&!r.ord&&!r.arch&&!payOf(r);
 const isHid=x=>!!x.arch||x.pipe==="Lost";
 /* what the count row's link names: "lost", "archived" or "lost or archived", by what's actually hidden */
 const hidLbl=r=>{ const a=r.some(x=>x.arch), l=r.some(x=>!x.arch&&x.pipe==="Lost"); return a&&l?"lost or archived":a?"archived":"lost"; };
-const vis=x=>X.arch||!isHid(x)||(x.pipe==="Lost"&&!x.arch&&X.pipes.has("Lost"));
+/* archived quotes live in their own Archived view, never in the list (Sam, Dec 3: "if they're archived they shouldn't be in the list;
+   there should be an archived folder"). X.arch now only shows Lost quotes ("Show 10 lost"); X.archV is the Archived view */
+const vis=x=>X.archV?!!x.arch:!x.arch&&(x.pipe!=="Lost"||X.arch||X.pipes.has("Lost"));
 const pipeName=x=>x.pipe==="Lost"&&x.lost?"Lost · "+lostShort(x.lost):x.pipe;
 const isSoon=r=>!r.ord&&!r.arch&&!payOf(r)&&!(r.exp&&daysTo(r.exp)<0)&&STALE_OK(r.pipe)&&!!rowConv(r)&&daysTo(rowConv(r))>=0&&daysTo(rowConv(r))<=14;
 /* Quotes and Orders tabs (Sam, Nov 25): one page, one search across both, each tab with its own columns and quick filters.
@@ -6093,6 +6104,9 @@ root.innerHTML=`
   <div class="qlxsearch">${IC.search}<input type="search" id="qlxQ" placeholder="Search by project, address, specifier, customer or quote #" aria-label="Search quotes and orders" autocomplete="off"><button type="button" class="qlxqx" id="qlxQx" aria-label="Clear search" title="Clear search" hidden><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
   <div class="qlxphits" id="qlxProjHit" hidden></div>
   <section class="qlxph" id="qlxProj" hidden aria-labelledby="qlxProjT"></section>
+  <section class="qlxph qlxarchh" id="qlxArch" hidden aria-labelledby="qlxArchT"><div class="qlxph-top"><button type="button" class="qlxback" data-qlx="archx">${IC.left}Quotes &amp; orders</button></div>
+    <p class="qlxph-eye">${IC.arch}Archive</p><h2 id="qlxArchT" tabindex="-1">Archived quotes</h2>
+    <p class="qlxph-meta">Out of your pipeline and out of the list. They open read-only; Unarchive in a quote's Quick view puts it back in Quotes.</p></section>
   <div class="qlxtabs" role="tablist" aria-label="Quotes, orders or projects">${Object.entries(TABS).map(([k,t])=>`<button type="button" role="tab" class="qlxtab" id="qlxTab-${k}" data-qlxtab="${k}" aria-controls="qlxPanel">${t.icon}<span>${t.name}</span><em id="qlxTabN-${k}"></em></button>`).join("")}</div>
   <div id="qlxPanel" role="tabpanel">
   <div class="qlxbar">
@@ -6115,7 +6129,7 @@ root.innerHTML=`
       <div class="qlxpop" id="qlxAttPop" hidden role="group" aria-label="Action items"></div></div>
     <button type="button" class="qlxclear" data-qlx="clear" hidden>Clear filters</button>
   </div>
-  <div class="qlxmeta"><div class="qlxcount" id="qlxCount" aria-live="polite"></div></div>
+  <div class="qlxmeta"><div class="qlxcount" id="qlxCount" aria-live="polite"></div><button type="button" class="qlxarchent" data-qlx="archv" hidden>${IC.arch}<span>Archived</span><em></em></button></div>
     ${''/* no Sort menu (Sam, Dec 1): the column headers sort; the list opens on Your last edit. Sorts with no column (Customer, Expiration date, Est. conversion date, Last edited by anyone) went with it */}
   <div class="qlxwrap"><table class="qlxt"><caption class="sr">Select a row to open it, or its Quick view button to see what's on it.</caption><thead><tr id="qlxHead"></tr></thead><tbody id="qlxBody"></tbody></table></div>
   <div class="qlxfoot"><span id="qlxRange" class="qlxrange" aria-live="polite"></span><nav class="qlxpager" id="qlxPager" aria-label="Pages"></nav>
@@ -6232,7 +6246,7 @@ const payNote=p=>p.st==="held"
    thin progress bar, so the table doesn't jump while you type. An error keeps the search and filters and offers Try again (which works
    the second time, as a dropped connection would). Screen readers hear "Loading quotes" and the result count through the count row */
 const LD={mode:"ok",busy:false,err:false,sig:null,errSig:null,want:null,retried:false,prev:null,t:null};
-const lsig=()=>JSON.stringify([X.tab,X.q,X.who,X.type,[...X.specs],X.dt,[...X.pipes],[...X.lostX],X.stale,X.soon,X.exp,X.paid,X.sent,X.arch,X.expd,X.com,X.tot,X.due,X.ship,X.val,X.sort,X.dir,X.size,X.page]);
+const lsig=()=>JSON.stringify([X.tab,X.q,X.who,X.type,[...X.specs],X.dt,[...X.pipes],[...X.lostX],X.stale,X.soon,X.exp,X.paid,X.sent,X.arch,X.archV,X.expd,X.com,X.tot,X.due,X.ship,X.val,X.sort,X.dir,X.size,X.page]);
 const QUEUES=["sent","stale","soon","exp","paid","due","ship"];
 const QFN={sent:x=>isSent(x),stale:x=>isStale(x),soon:x=>isSoon(x),exp:x=>isExp(x),paid:x=>isPaid(x),due:x=>isDue(x),ship:x=>isShip(x)};
 const attOn=t=>(t==="quotes"?["soon","stale","exp","sent","paid"]:["due","ship"]).filter(k=>X[k]);
@@ -6326,7 +6340,7 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   root.classList.remove("qlx-busy","qlx-nodata"); }
 function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.sort,X.dir]=X.tab==="orders"?["odate",-1]:["id",-1];
   if(X.tab==="projects"&&!X.proj){ renderProjects(); return; } if(X.tab==="projects"){ X.tab="quotes"; [X.sort,X.dir]=X.sortBy.quotes; }
-  root.classList.remove("qlx-projs"); renderProjHead(); renderProjHits(); root.querySelector(".qlxseg").hidden=!!X.proj; /* a project shows everyone's quotes and orders */ q("#qlxPipeW").hidden=false; q("#qlxAttW").hidden=false;
+  root.classList.remove("qlx-projs"); if(X.tab!=="quotes"||X.proj) X.archV=false; renderProjHead(); renderProjHits(); q("#qlxArch").hidden=!X.archV; root.classList.toggle("qlx-archv",X.archV); root.querySelector(".qlxseg").hidden=!!X.proj; /* a project shows everyone's quotes and orders */ q("#qlxPipeW").hidden=false; q("#qlxAttW").hidden=false;
   if(LD.mode!=="ok"){ const sg=lsig(); if(sg!==LD.sig&&!LD.busy&&!(LD.err&&sg===LD.errSig)){ LD.busy=true; LD.err=false; LD.want=sg; clearTimeout(LD.t);
     LD.t=setTimeout(()=>{ LD.busy=false; if(LD.mode==="error"&&!LD.retried){ LD.err=true; LD.errSig=LD.want; } else { LD.sig=LD.want; LD.err=false; } render(); },LD.mode==="error"?900:1300); } }
   const all=rowsX(), pages=Math.max(1,Math.ceil(all.length/X.size)); X.page=Math.min(X.page,pages);
@@ -6342,7 +6356,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   renderSpecPill(); renderDatePill();
   const base=ALL().filter(x=>matchesBase(x)&&tabOk(x,X.tab)&&(X.tab!=="quotes"||vis(x)));
   /* Lost is eight M3 statuses; ticking Lost shows its reasons, all ticked, to narrow it */
-  const baseP=ALL().filter(x=>matchesBase(x)&&tabOk(x,X.tab)&&(X.arch||!x.arch));
+  const baseP=ALL().filter(x=>matchesBase(x)&&tabOk(x,X.tab)&&(X.archV?!!x.arch:!x.arch));
   q("#qlxPipePop").innerHTML=PIPE.map(([n,s,c])=>`<label class="qlxopt"><input type="checkbox" data-qlxpipe="${n}"${X.pipes.has(n)?" checked":""}><span class="qlxpipe ${c}"><i aria-hidden="true"></i>${n}${s?` <small>${s}</small>`:n==="Lost"?` <small>8 reasons</small>`:""}</span><em>${baseP.filter(x=>x.pipe===n).length}</em></label>`
     +(n==="Lost"&&X.pipes.has("Lost")?`<div class="qlxsub" role="group" aria-label="Lost reasons">${LOST.map(l=>`<label class="qlxopt sub"><input type="checkbox" data-qlxlost="${l}"${X.lostX.has(l)?"":" checked"}><span>${lostShort(l)}</span><em>${baseP.filter(x=>x.lost===l).length}</em></label>`).join("")}</div>`:"")).join("")
     +(np?`<div class="qlxpopf"><button type="button" data-qlx="clearpipe">Clear</button></div>`:"");
@@ -6357,21 +6371,23 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   q("#qlxAttW").classList.toggle("on",att.length>0); q("#qlxAttL").textContent=!att.length?"Action items":att.length===1?attName(att[0]):`Action items: ${att.length}`; /* "Action items", Leslie's words (Dec 1 sync: "action items… this is what needs attention"); it was "Needs attention" (Sam, Dec 3) */ pillX("#qlxAttW","att",att.length>0);
   root.querySelector("[data-qlx=clear]").hidden=!(X.proj||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.who!=="me"||X.q); /* Mine is the default (Sam, Nov 25), so it isn't a filter */
   /* Needs your attention (Dec 1): hidden while you search, filter or look at a project, and on Orders, so results come straight up */
-  const att_=attnList(); let recOn=X.tab==="quotes"&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
+  const att_=attnList(); let recOn=X.tab==="quotes"&&!X.archV&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
   /* dismissed (Sam, Dec 3: an × in place of the count and "Show all in the list"): the box stays away, remembered in the browser,
      until something new needs attention; the Needs attention filter still lists them all */
   const attK=({x,a})=>x.id+":"+a.l, attNew=att_.some(t=>!attnX.has(attK(t)));
   recOn=recOn&&attNew;
   q("#qlxRec").hidden=!recOn; root.classList.toggle("qlx-attn",recOn); requestAnimationFrame(fitAttn); if(recOn){ q("#qlxRecL").innerHTML=att_.slice(0,5).map(attnRow).join(""); }
   /* count */
-  const allQ=X.tab==="quotes"?rowsFor("quotes",true):[], nArch=allQ.filter(x=>!X.arch&&!vis(x)||X.arch&&isHid(x)).length, nExp=allQ.filter(isExp).length;
+  const allQ=X.tab==="quotes"?rowsFor("quotes",true):[], nArch=X.archV?0:allQ.filter(x=>!x.arch&&x.pipe==="Lost"&&(X.arch||!vis(x))).length, nExp=allQ.filter(isExp).length;
+  const nInArch=X.archV?0:allQ.filter(x=>x.arch).length; /* archived quotes that match the search and filters, for the Archived link */
   const hideLink=(k,n,l)=>n?(X[k]?` · including ${n} ${l} · <button type="button" class="qlxarchb" data-qlxhide="${k}">Hide ${l}</button>`:` · <button type="button" class="qlxarchb" data-qlxhide="${k}">Show ${n} ${l}</button>`):"";
-  const nHid=X.arch?0:nArch;
+  const nHid=X.arch?0:nArch, nHidA=nInArch;
   const mq=X.q?` matching “${esc(X.q)}”`:"", nOO=all.filter(x=>x.oo).length, n=all.length.toLocaleString("en-US");
-  q("#qlxCount").innerHTML=(X.tab==="quotes"?`<b>${n}</b> ${all.length===1?"quote":"quotes"} not converted yet${mq}`
+  q("#qlxCount").innerHTML=(X.archV?`<b>${n}</b> archived ${all.length===1?"quote":"quotes"}${mq}`:X.tab==="quotes"?`<b>${n}</b> ${all.length===1?"quote":"quotes"} not converted yet${mq}`
     :`<b>${n}</b> ${all.length===1?"order":"orders"}${mq}${all.length?` · ${all.length-nOO} from quotes · ${nOO} with no quote`:""}`)
-    +hideLink("arch",nArch,hidLbl(allQ.filter(isHid)))
+    +hideLink("arch",nArch,"lost")
     +(X.found?` · <span class="qlxfound">${X.found}</span>`:"");
+  { const ae=root.querySelector(".qlxarchent"); ae.hidden=X.archV||X.tab!=="quotes"||!nInArch; ae.querySelector("em").textContent=nInArch; ae.setAttribute("aria-label",`Archived: ${nInArch} ${nInArch===1?"quote":"quotes"}`); }
   /* head */
   const COLS_=COLS();
   /* only the columns worth sorting sort (Sam, Nov 25): names and descriptions were left to search. Reversed Dec 1 (Leslie Petty):
@@ -6421,7 +6437,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
     <td class="c-exp c-edited c-mine c-qv">${edCell(x,"")}
       ${qvb(x)}</td></tr>`; })())).join("")
     /* empty: point to the other tab when the search finds something there */
-    :`<tr><td colspan="${COLS_.length}" class="qlxempty"><b>No ${tName} match${X.q?` “${esc(X.q)}”`:""}.</b><span>${X.tab==="quotes"&&nHid?`${nHid} lost or archived ${nHid===1?"quote matches":"quotes match"}. <button type="button" data-qlx="showhidden">Show ${nHid===1?"it":"them"}</button>`:nOther?`${nOther.toLocaleString("en-US")} ${nOther===1?TABS[other].one:oName} ${nOther===1?"matches":"match"}. <button type="button" data-qlxtab="${other}">Show ${oName}</button>`
+    :`<tr><td colspan="${COLS_.length}" class="qlxempty"><b>No ${tName} match${X.q?` “${esc(X.q)}”`:""}.</b><span>${X.tab==="quotes"&&nHid?`${nHid} lost ${nHid===1?"quote matches":"quotes match"}. <button type="button" data-qlx="showhidden">Show ${nHid===1?"it":"them"}</button>`:X.tab==="quotes"&&nHidA?`${nHidA} archived ${nHidA===1?"quote matches":"quotes match"}. <button type="button" data-qlx="archv">Open Archived</button>`:X.archV?`Nothing archived matches. <button type="button" data-qlx="archx">Back to Quotes &amp; orders</button>`:nOther?`${nOther.toLocaleString("en-US")} ${nOther===1?TABS[other].one:oName} ${nOther===1?"matches":"match"}. <button type="button" data-qlxtab="${other}">Show ${oName}</button>`
       :X.who!=="all"?`They may belong to someone else. <button type="button" data-qlx="everyone">Search everyone's ${tName}</button>`:`Check the number or spelling, or <button type="button" data-qlx="clear">clear filters</button>.`}</span></td></tr>`;
   /* foot */
   q(".qlxsize").hidden=all.length<=25; /* Rows per page only matters once there's more than the smallest page (Nov 25 audit) */
@@ -6511,8 +6527,10 @@ qv.addEventListener("click",ev=>{ if(ev.target===qv){ qvClose(); const under=doc
   else if(d.qlxproj){ const p_=d.qlxproj; qvClose(); openProject(p_); }
   else if(d.qvarch) archAsk(d.qvarch,b);
   else if(d.qvdup) dupAsk(d.qvdup,b);
-  else if(d.qvunarch){ const x=QL.rows.find(r=>r.id===d.qvunarch); if(!x) return; x.arch=null; render(); qvRender();
-    barToast(`Quote ${x.id} unarchived`,"It's back in your pipeline. Update its pipeline status if it's live again."); } });
+  else if(d.qvunarch){ const x=QL.rows.find(r=>r.id===d.qvunarch); if(!x) return; const i=shown.findIndex(r=>K(r)===K(x)); x.arch=null; render();
+    /* in Archived it leaves the view, so Quick view moves on, as after Archive */
+    if(shown.some(r=>K(r)===K(x))) qvRender(); else if(shown.length){ X.qv=K(shown[Math.min(Math.max(i,0),shown.length-1)]); qvRender(); } else { qvClose(); q("#qlxQ").focus(); }
+    barToast(`Quote ${x.id} unarchived`,x.pipe==="Lost"?"It's back in Quotes with the lost quotes. Change its pipeline status if it's live again.":"It's back in Quotes. Update its pipeline status if it's live again."); } });
 qv.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"){ ev.preventDefault(); ev.stopPropagation(); qvClose(); }
   else if((ev.key==="ArrowDown"||ev.key==="ArrowUp")&&!ev.target.closest("input,select")){ ev.preventDefault(); qvGo(ev.key==="ArrowDown"?1:-1); }
@@ -6592,7 +6610,7 @@ function archDo(x,reason){ const snap=["pipe","lost","arch"].map(k=>[k,k in x,x[
   /* Quick view stays on the row if it's still listed (lost or archived shown), else moves to the row that took its place, so a run
      of old quotes can be archived one after another; with nothing left on the page it closes */
   if(inQv){ if(shown.some(r=>K(r)===K(x))) qvRender(); else if(shown.length){ X.qv=K(shown[Math.min(Math.max(i,0),shown.length-1)]); qvRender(); } else { qvClose(); q("#qlxQ").focus(); } }
-  undoToast(`Quote ${x.id} archived`,X.arch?`${reason}.`:`${reason}. It's hidden from the list; show lost or archived quotes to find it.`,()=>{
+  undoToast(`Quote ${x.id} archived`,`${reason}. It's in Archived now, out of the list.`,()=>{
     snap.forEach(([k,has,v])=>{ if(has) x[k]=v; else delete x[k]; }); render();
     if(!qv.hidden){ X.qv=K(x); qvRender(); } else adFlash(K(x));
     barToast(`Quote ${x.id} is back`,"Archive undone. Its pipeline status is what it was."); }); }
@@ -6702,14 +6720,14 @@ function dupAsk(id,opener){ const src=QL.rows.find(r=>r.id===id); if(!src) retur
 /* ---------- events ---------- */
 function openQuote(id){ if(id==="6000024967"){ fillOpenQuote(); setPage("quote"); } else if(id[0]==="o") showToast(`Opens order ${id.slice(1)} (the order page isn't built in the prototype).`); else showToast("Only quote 6000024967 is built in the prototype."); }
 function closePops(){ root.querySelectorAll(".qlxpop").forEach(p=>{ p.hidden=true; p.parentNode.querySelector(".qlxpb").setAttribute("aria-expanded","false"); }); }
-function setTab(t,focus){ if(t==="projects") X.proj=""; if(t===X.tab){ render(); return; } X.sortBy[X.tab]=[X.sort,X.dir]; X.tab=t; [X.sort,X.dir]=X.sortBy[t]; X.page=1; X.found=""; closePops(); Object.assign(X.dt,{f:"",from:"",to:"",pre:"",custom:false}); /* Closing and Ordered are different dates */
+function setTab(t,focus){ if(t==="projects") X.proj=""; if(t===X.tab){ render(); return; } X.sortBy[X.tab]=[X.sort,X.dir]; X.tab=t; [X.sort,X.dir]=X.sortBy[t]; X.page=1; X.found=""; X.archV=false; closePops(); Object.assign(X.dt,{f:"",from:"",to:"",pre:"",custom:false}); /* Closing and Ordered are different dates */
   try{ localStorage.setItem("qom-v5-qlxtab",t); }catch(e){} render(); if(focus) q("#qlxTab-"+t).focus(); }
 /* an exact quote or order number that's only on the other tab switches to it, and says why
    (a converted quote's number finds its order) */
 function search(v){ X.q=v.trim(); X.page=1; X.found=""; const ws=words();
   if(ws.length===1&&/^\d{8,}$/.test(ws[0])&&!rowsFor(X.tab).length){ const o=X.tab==="quotes"?"orders":"quotes", hit=rowsFor(o).find(x=>x.id===ws[0]||x.ord===ws[0]);
-    const ah=o&&rowsFor("quotes",true).find(x=>!vis(x)&&x.id===ws[0]);
-    if(ah&&X.tab==="quotes"){ X.arch=true; X.found=ah.arch?`Quote ${ah.id} is archived: ${esc(ah.arch.reason)}`:`Quote ${ah.id} is ${esc(pipeName(ah))}`; render(); return; }
+    const ah=o&&!X.archV&&rowsFor("quotes",true).find(x=>!vis(x)&&x.id===ws[0]);
+    if(ah&&X.tab==="quotes"){ if(ah.arch){ X.archV=true; X.found=`Quote ${ah.id} is archived: ${esc(ah.arch.reason)}`; } else { X.arch=true; X.found=`Quote ${ah.id} is ${esc(pipeName(ah))}`; } render(); return; }
     /* stay on this tab (Annie, Dec 1: Quotes should never pull up orders, and the other way round); say where it is instead */
     if(hit) X.found=(o==="orders"&&hit.id===ws[0]?`Quote ${hit.id} was converted to order ${hit.ord}, so it's on Orders`:`${TABS[o].one[0].toUpperCase()+TABS[o].one.slice(1)} ${ws[0]} is on ${TABS[o].name}`)+`. <button type="button" class="qlxarchb" data-qlxtab="${o}">Show it</button>`; }
   render(); }
@@ -6774,9 +6792,11 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlx==="clearpipe"){ X.pipes.clear(); X.lostX.clear(); render(); return; }
   if(d.qlxhide){ const k=d.qlxhide; X[k]=!X[k]; X.page=1; render(); root.querySelector(`[data-qlxhide="${k}"]`)?.focus(); return; }
   if(d.qlx==="showhidden"){ X.arch=true; X.expd=true; X.page=1; render(); return; }
+  if(d.qlx==="archv"){ X.archV=true; X.arch=false; X.page=1; X.found=""; closePops(); render(); q("#qlxArchT")?.focus(); return; }
+  if(d.qlx==="archx"){ X.archV=false; X.page=1; X.found=""; render(); q("[data-qlx=archv]")?.focus()||q("#qlxQ")?.focus(); return; }
   if(d.qlx==="retry"){ LD.err=false; LD.errSig=null; LD.retried=true; render(); q("#qlxQ").focus(); return; }
   if(d.qlx==="everyone"){ X.who="all"; X.page=1; render(); return; }
-  if(d.qlx==="clear"){ X.proj=""; X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type=""; X.who="me"; X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
+  if(d.qlx==="clear"){ X.archV=false; X.proj=""; X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type=""; X.who="me"; X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
   if(b) return;
   /* anywhere else on a row opens its Quick view again (Sam, Dec 3). It did from Nov 25; on Dec 1 a row click opened the quote or order
      (from Annie's notes, the side preview confused her), but in the Dec 1 sync the SCs liked the side panel because a wrong click
