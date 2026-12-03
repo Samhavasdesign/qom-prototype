@@ -579,3 +579,16 @@ html.warm .qlxdtgrid button:hover{background:var(--navy-wash,#eef1f6)}
 html.warm .qlxdtgrid button[aria-pressed="true"]{border-color:var(--navy,#001e52);background:var(--navy-wash,#eef1f6);color:var(--navy,#001e52)}
 .qlxdtc{display:block;margin:0 2px 4px;padding:4px 0;border:0;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--bronze,var(--ink));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .qlxdtc:hover{color:var(--brand-hover,#5f4b34)}
+
+/* Quick view: pipeline status and Est. conversion as fields (Sam, Dec 3) */
+.qvfacts .qved dt label{font:inherit;color:inherit}
+.qvfacts .qvsel{position:relative;display:flex;align-items:center}
+.qvfacts .qvsel .qlxpipe{position:absolute;left:10px;pointer-events:none}
+.qvfacts .qvsel select,.qvfacts .qved input{width:100%;height:var(--control-h-sm,32px);padding:0 28px 0 26px;border:1px solid var(--control-line,#8a8a8a);border-radius:var(--r-sm,4px);background:var(--bg);font:inherit;font-size:14px;font-weight:500;color:var(--ink);appearance:none;-webkit-appearance:none}
+.qvfacts .qved input{padding:0 8px}
+.qvfacts .qvsel .pf-caret{position:absolute;right:10px;pointer-events:none}
+.qvfacts .qvreason{margin-top:6px}
+.qvfacts .qvreason select{padding-left:8px}
+.qvfacts .qvreason select.ph{color:var(--ink-2);font-weight:400}
+.qvfacts .qvlosthint{display:block}
+.qvlinkb{border:0;background:none;padding:0;font:inherit;font-weight:500;color:var(--bronze,var(--ink));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
