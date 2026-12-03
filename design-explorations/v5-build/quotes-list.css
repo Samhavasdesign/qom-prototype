@@ -446,7 +446,7 @@ html:not(#a) .qdopt input{margin-top:2px}
 .qlxt th:is(.c-proj,.c-desc,.c-spec) button{white-space:nowrap}
 /* ---- Needs your attention (Dec 1): the list's block above the search, and Home's. Rows from quotes-list.js ---- */
 .qlx .qlxatn{max-width:1040px}
-.qlxat-row{grid-template-columns:96px minmax(0,.9fr) minmax(0,1.4fr) minmax(0,.8fr) 16px !important;min-height:56px}
+.qlxat-row{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr) minmax(0,.8fr) 16px !important;min-height:56px} /* name, reason, what to do (Dec 3: no quote number column) */
 .qlxat{display:flex;align-items:flex-start;gap:8px;min-width:0;font-size:13px}
 .qlxat svg{flex:none;margin-top:3px}
 .qlxat>span{min-width:0}
@@ -459,7 +459,7 @@ html:not(#a) .qdopt input{margin-top:2px}
 .hm-attn .hm-row:hover .hm-rp b,.qlxatn .hm-row:hover .hm-rp b{text-decoration:underline;text-underline-offset:3px}
 .hm-recent[hidden]{display:none}
 @media (width < 1024px){ /* lg */
-  .qlxat-row{grid-template-columns:84px minmax(0,1fr) minmax(0,1.2fr) 16px !important}
+  .qlxat-row{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) 16px !important}
   .qlxat-act{display:none}
 }
 @media (width < 640px){ /* sm: the project over the reason, so each row still says which quote */
@@ -558,9 +558,9 @@ html.warm .qlxdtpre button[aria-pressed="true"]{border-color:var(--navy,#001e52)
   html:not(.tnav) .qlx.qlx-attn .qlxatn{top:60px} /* with the side nav the title row has New quote at its right */
   .qlx.qlx-attn :is(.qlxtabs,.qlxbar){margin-right:552px}
   .qlx.qlx-attn .qlxsearch{max-width:min(720px,calc(100% - 552px))}
-  .qlx .qlxatn .qlxat-row{grid-template-columns:96px minmax(0,1fr) minmax(0,1.35fr) 16px !important;min-height:46px;gap:12px}
-  .qlx .qlxatn :is(.qlxat-act,.hm-rp small){display:none}
-  .qlx .qlxatn li:nth-child(n+5){display:none}
+  .qlx .qlxatn .qlxat-row{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr) 16px !important;min-height:46px;gap:12px}
+  .qlx .qlxatn .qlxat-act{display:none}
+  .qlx .qlxatn li:nth-child(n+4){display:none} /* three, two columns (Sam, Dec 3; it was four, with the quote number) */
 }
 @media (width >= 1536px){ /* 2xl */
   .qlx.qlx-attn .qlxatn{width:600px}

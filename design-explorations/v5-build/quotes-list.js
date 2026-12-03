@@ -377,12 +377,17 @@ function attnOf(x){ const p=payOf(x), dE=x.exp?daysTo(x.exp):NaN;
   return null; }
 function attnList(){ return QL.rows.filter(x=>x.sc===QL.ME&&!x.ord&&!isHid(x)&&(X.com||x.type!=="Commercial")).map(x=>({x,a:attnOf(x)})).filter(o=>o.a)
   .sort((m,n)=>m.a.r-n.a.r||(edKey(m.x)<edKey(n.x)?1:-1)); }
-const attnRow=({x,a})=>`<li><button type="button" class="hm-row qlxat-row" data-hmq="${x.id}">
-    <span class="hm-rq">${x.id}<small>${esc(x.type==="Commercial"?"Com.":"Resi.")}</small></span>
-    <span class="hm-rp"><b>${esc(x.proj||"")}</b><small>${esc(specOf(x).firm||title(x.cust))}</small></span>
+/* two columns (Sam, Dec 3): what the quote is and what needs doing; no quote number, since SCs never have it (Leslie, Dec 1 sync). The
+   name falls back from the project to the quote description (what SCs use as the project name today), then the specifier, then the
+   sold-to customer, which every quote has; the line beneath is the next of specifier and customer not already used. The quote
+   number is in the tooltip and read out to screen readers */
+const attnName=x=>{ const sp=specOf(x).firm, cu=title(x.cust||""), n=x.proj||x.desc;
+  return n?[n,sp||cu]:sp?[sp,cu]:[cu||"Quote "+x.id,""]; };
+const attnRow=({x,a})=>{ const [n,sub]=attnName(x); return `<li><button type="button" class="hm-row qlxat-row" data-hmq="${x.id}" title="Quote ${x.id} · ${esc(x.type)}" aria-label="Quote ${x.id}, ${esc(n)}: ${esc(a.l)}. ${esc(a.w)}">
+    <span class="hm-rp"><b>${esc(n)}</b>${sub?`<small>${esc(sub)}</small>`:""}</span>
     <span class="qlxat ${a.s}">${a.ic}<span><b>${a.l}</b><small>${a.w}</small></span></span>
     <span class="qlxat-act">${a.a}</span>
-    <span class="hm-rc" aria-hidden="true">${IC.chr}</span></button></li>`;
+    <span class="hm-rc" aria-hidden="true">${IC.chr}</span></button></li>`; };
 window.qomAttention={list:attnList,html:n=>attnList().slice(0,n).map(attnRow).join("")};
 window.qlxShowAttention=()=>{ setPage("quotes"); X.proj=""; X.q=""; q("#qlxQ").value=""; syncQx(); X.who="me"; X.pipes.clear(); X.lostX.clear(); X.type=""; X.val=0;
   QUEUES.forEach(k=>{ X[k]=["soon","stale","exp","sent","paid"].includes(k); }); X.page=1; if(X.tab!=="quotes") setTab("quotes"); else render(); };
