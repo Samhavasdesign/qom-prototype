@@ -1004,7 +1004,9 @@ window.qlxOrderData=ord=>{ const x=ALL().find(r=>r.ord===ord); if(!x) return nul
     spec:specOf(x),sc:x.sc||"",payer:payDiff(x)||title(x.cust||""),quote:x.oo?null:{id:x.id,date:x.date},src:x.src||"",nc:!!x.nc,m3:x.m3||"",
     total:Math.round(rowTotal(x)),paid:rowPaid(x),unshipped:rowShip(x),tot:X.tot,
     rooms:rowRooms(x).map(r=>({name:r.name||"Order",lines:r.lines.map(l=>({qty:l.qty,name:l.name,sku:l.sku,unit:x.nc?0:l.unit,status:st[k++]||"Shipped"}))}))}; };
-window.qlxOpenQuote=id=>openQuote(id); /* for the order page's From quote link */
+window.qlxOpenQuote=id=>openQuote(id);
+/* every order, for global search's Orders group (proposal.js, Dec 3) */
+window.qlxOrders=()=>ALL().filter(r=>r.ord&&(X.com||r.type!=="Commercial")).map(r=>({ord:r.ord,cust:title(r.cust||""),proj:r.proj||"",quote:r.oo?"":r.id})); /* for the order page's From quote link */
 function openQuote(id){ if(id==="6000024967"){ fillOpenQuote(); setPage("quote"); } else if(id[0]==="o"){ if(window.qomOpenOrder) window.qomOpenOrder(id.slice(1)); else showToast(`Opens order ${id.slice(1)}.`); } else showToast("Only quote 6000024967 is built in the prototype."); }
 function closePops(){ root.querySelectorAll(".qlxpop").forEach(p=>{ p.hidden=true; p.parentNode.querySelector(".qlxpb").setAttribute("aria-expanded","false"); }); }
 function setTab(t,focus){ if(t==="projects") X.proj=""; if(t===X.tab){ render(); return; } X.sortBy[X.tab]=[X.sort,X.dir]; X.tab=t; [X.sort,X.dir]=X.sortBy[t]; X.page=1; X.found=""; X.archV=false; closePops(); Object.assign(X.dt,{f:"",from:"",to:"",pre:"",custom:false}); /* Closing and Ordered are different dates */

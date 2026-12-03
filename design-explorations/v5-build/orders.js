@@ -116,7 +116,7 @@ function confirmConvert(){
   d.addEventListener("click",ev=>{ if(busy) return; const b=ev.target.closest("[data-oc]"); if(!b){ if(ev.target===d) close(); return; }
     const k=b.dataset.oc;
     if(k==="cancel"||k==="close"){ close(); return; }
-    if(k==="open"){ close(); barToast(`Opens order ${O.ord}`,"The order page isn't built in the prototype."); return; }
+    if(k==="open"){ close(); openOrd(); return; }
     if(k==="go"){ busy=true; b.disabled=true; b.innerHTML=`${IC.spin}Converting in M3…`; d.querySelector('[data-oc="cancel"]').disabled=true; $("#sendLive").textContent="Converting the quote to an order in M3.";
       setTimeout(()=>{ busy=false; O.ord=NEW_ORD; O.nc=true; O.ordDate="11/25/2026"; O.convAt=nowTime(); renderQuote();
         d.innerHTML=`<div class="dlg ocdlg" role="alertdialog" aria-modal="true" aria-labelledby="ocT" aria-describedby="ocD"><div class="ocok" aria-hidden="true">${IC.check}</div><h2 id="ocT" tabindex="-1">Converted to order ${O.ord}</h2>
@@ -124,7 +124,9 @@ function confirmConvert(){
           <div class="dlgbtns"><button type="button" class="btn ghost" data-oc="close">Close</button><button type="button" class="btn" data-oc="open">Open order</button></div></div>`;
         d.querySelector("#ocT").focus(); $("#sendLive").textContent=`Converted to order ${O.ord}.`; },1600); } });
 }
-bn.addEventListener("click",ev=>{ if(ev.target.closest('[data-ord="open"]')) barToast(`Opens order ${O.ord}`,"The order page isn't built in the prototype."); });
+/* Open order goes to the order page (Dec 3), by way of Quotes & orders, so its back link returns to the list */
+function openOrd(){ setPage("quotes"); if(window.qomOpenOrder) window.qomOpenOrder(O.ord); }
+bn.addEventListener("click",ev=>{ if(ev.target.closest('[data-ord="open"]')) openOrd(); });
 renderQuote();
 })();
 </script>

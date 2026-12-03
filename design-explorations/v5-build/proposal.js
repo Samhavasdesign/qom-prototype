@@ -137,8 +137,12 @@ const IDX=(()=>{ const out=[], seen=new Set();
   QL.rows.forEach(r=>{ out.push({g:"Quotes",t:`${r.id} · ${title(r.cust)}`,m:`${r.desc} · ${r.type}`,id:r.id,kind:"quote"});
     if(!seen.has("c"+r.cust)){ seen.add("c"+r.cust); out.push({g:"Clients",t:title(r.cust),m:"Client",kind:"client"}); }
     if(r.project&&r.project!=="-"&&!seen.has("p"+r.project+r.cust)){ seen.add("p"+r.project+r.cust); out.push({g:"Projects",t:r.project,m:title(r.cust),kind:"project"}); }
-    if(r.m3) out.push({g:"Orders",t:`Order ${r.m3}`,m:`${title(r.cust)} · from quote ${r.id}`,kind:"order"}); });
+    });
   return out; })();
+/* Orders come from the Quotes & orders list (converted quotes and orders keyed in M3), read when the palette opens so they match it;
+   picking one opens the order page (Dec 3). They were made-up numbers from the old list's M3 ID column, and opened nothing */
+const ordIdx=()=>(window.qlxOrders?window.qlxOrders():[]).map(o=>({g:"Orders",t:`Order ${o.ord}`,m:`${o.cust}${o.proj?" · "+o.proj:""}${o.quote?" · from quote "+o.quote:" · no QOM quote"}`,kind:"order",ord:o.ord}));
+const syncOrdIdx=()=>{ for(let i=IDX.length-1;i>=0;i--) if(IDX[i].kind==="order") IDX.splice(i,1); IDX.push(...ordIdx()); };
 const GROUPS=["Clients","Projects","Quotes","Orders"];
 const RECENT=()=>[IDX.find(x=>x.id==="6000024967"),IDX.find(x=>x.kind==="client"&&x.t==="Quality Finishes"),IDX.find(x=>x.kind==="project"),IDX.filter(x=>x.kind==="quote")[3],IDX.find(x=>x.kind==="order")].filter(Boolean);
 let gsHits=[], gsCur=0, gsFrom=null;
@@ -153,11 +157,12 @@ function gsRender(){ const v=q("#gsQ").value.trim().toLowerCase(), words=v.split
 function item(x,i,words){ const ic={client:IC.user,project:IC.folder,quote:IC.quote,order:IC.order}[x.kind];
   return `<button type="button" class="gsit" role="option" id="gsi${i}" data-gsi="${i}" aria-selected="false"><span class="gsic">${ic}</span><span class="gst">${hl(x.t,words)}</span><span class="gsm">${hl(x.m,words)}</span></button>`; }
 function gsSel(){ document.querySelectorAll(".gsit").forEach(b=>b.setAttribute("aria-selected",String(+b.dataset.gsi===gsCur))); const c=q("#gsi"+gsCur); q("#gsQ").setAttribute("aria-activedescendant",c?c.id:""); c?.scrollIntoView({block:"nearest"}); }
-function gsOpen(){ if(!P.on) return; gsFrom=document.activeElement; pal.hidden=false; q("#gsQ").value=""; gsCur=0; gsRender(); q("#gsQ").focus(); }
+function gsOpen(){ if(!P.on) return; syncOrdIdx(); gsFrom=document.activeElement; pal.hidden=false; q("#gsQ").value=""; gsCur=0; gsRender(); q("#gsQ").focus(); }
 function gsClose(){ pal.hidden=true; (gsFrom&&gsFrom.isConnected?gsFrom:gs).focus(); }
 function gsGo(x){ if(!x) return; gsClose();
   const onQuote=!document.body.classList.contains("page-quotes")&&!document.body.classList.contains("page-create");
   if(x.kind==="quote"&&x.id==="6000024967"){ if(onQuote){ showToast("You're on quote 6000024967."); return; } leaveCreate(); setPage("quote"); return; }
+  if(x.kind==="order"&&window.qomOpenOrder){ const o=()=>{ leaveCreate(); setPage("quotes"); window.qomOpenOrder(x.ord); }; if(onQuote&&S.dirty) guard(o); else o(); return; }
   const go=()=>showToast(`Opening ${x.kind==="quote"?"quote "+x.id:x.t} isn't built in the prototype.`);
   if(onQuote&&S.dirty) guard(go); else go(); }
 gs.addEventListener("click",gsOpen);
