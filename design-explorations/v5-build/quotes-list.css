@@ -161,15 +161,15 @@ body.qlx-bronze .qlxt .c-ord a{color:var(--bronze)}
    view eye (td.c-qv), so the heading does too */
 .qlxt th:is(.c-paid,.c-ship){text-align:right}
 .qlxt th:is(.c-paid,.c-ship) :is(button,.th){justify-content:flex-end}
-.qlxt th.c-ship:last-child :is(button,.th){padding-right:40px}
+.qlxt th.c-ship:last-child :is(button,.th){padding-right:60px}
 .qlxt .c-tot .none{color:var(--ink-2)}
 /* the estimated conversion date has passed: amber, under the status */
 .qlxt .p2.stale,.qlxqv .stale{display:flex;align-items:center;gap:4px;color:var(--amber);font-weight:500;white-space:nowrap}
 .qlxhint{display:block;font-size:12px;color:var(--ink-2);margin-top:1px}
 .qlxpopsep{border-top:1px solid var(--line);margin:6px -6px}
 /* Quick view button: an eye at the end of the row, shown on hover or focus */
-.qlxt td.c-qv{position:relative;padding-right:40px}
-.qlxqvb{position:absolute;right:6px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg);color:var(--ink);box-shadow:0 1px 2px 0 rgb(0 0 0 / .05);opacity:0}
+.qlxt td.c-qv{position:relative;padding-right:60px} /* room for the Quick view eye, 12px in from the table's edge (Sam, Dec 3; it was 40px with the eye 6px in) */
+.qlxqvb{position:absolute;right:12px;top:50%;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;width:30px;height:30px;padding:0;border:1px solid var(--line);border-radius:var(--r-md);background:var(--bg);color:var(--ink);box-shadow:0 1px 2px 0 rgb(0 0 0 / .05);opacity:0}
 .qlxqvb span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 tr:hover .qlxqvb,.qlxqvb:focus-visible,tr.qvcur .qlxqvb{opacity:1}
 .qlxqvb:hover{background:var(--surface)}
