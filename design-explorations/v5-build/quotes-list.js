@@ -261,8 +261,10 @@ const TABS={quotes:{name:"Quotes",one:"quote",
   projects:{name:"Projects",one:"project",
     icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>'}};
 const tabOk=(x,t)=>t==="quotes"?!x.ord:t==="orders"?!!x.ord:false;
-const COLSQ=[["id","Quote"],["proj","Project"],["desc","Description"],["spec","Specifier"],["pipe","Pipeline status"],["tot","Total"],["sc","Sales consultant"],["mine","Last edited"]];
-const COLSO=[["odate","Order"],["proj","Project"],["desc","Description"],["spec","Specifier"],["tot","Total"],["paid","Paid"],["ship","Unshipped"],["sc","Sales consultant"]];
+/* Delivery address is its own column (Sam, Dec 3): it was a grey line under the project, which read as the project's address and cut
+   off the town. It's the quote's (or order's) Delivery Address from Shipping Information, street over town; QOM has no project address */
+const COLSQ=[["id","Quote"],["proj","Project"],["addr","Delivery address"],["desc","Description"],["spec","Specifier"],["pipe","Pipeline status"],["tot","Total"],["sc","Sales consultant"],["mine","Last edited"]];
+const COLSO=[["odate","Order"],["proj","Project"],["addr","Delivery address"],["desc","Description"],["spec","Specifier"],["tot","Total"],["paid","Paid"],["ship","Unshipped"],["sc","Sales consultant"]];
 /* every sort a tab offers, in the Sort menu's order; a sort whose key is also a column makes that column's header sortable.
    More sorting (Dec 1, Leslie Petty): "we want to be able to click on the word project or description and have it sort by those
    names", and sort by expiration date, pipeline status, customer and specifier too. That reverses Nov 25's "only the columns worth
@@ -404,7 +406,7 @@ function rowsX(){ const ws=words(); let r=rowsFor(X.tab);
   /* exact quote or order number first, then the chosen sort */
   const exact=v=>ws.length===1&&(v.id===ws[0]||v.ord===ws[0])?0:1;
   /* names (Dec 1): A to Z as people read it (case, accents and "&" don't matter, numbers in order); a row with no name sorts last either way */
-  const name=v=>String((k==="proj"?rowName(v):k==="desc"?v.desc:k==="spec"?specOf(v).firm:k==="cust"?v.cust:"")||"").trim();
+  const name=v=>String((k==="proj"?v.proj:k==="desc"?v.desc:k==="spec"?specOf(v).firm:k==="cust"?v.cust:"")||"").trim();
   const cmp=TEXTSORT[k]?(a,b)=>{ const x=name(a), y=name(b); return !x!==!y?(x?-1:1):x.localeCompare(y,"en",{sensitivity:"base",numeric:true})*X.dir; }
     :(a,b)=>key(a)<key(b)?-X.dir:key(a)>key(b)?X.dir:0;
   return [...r].sort((a,b)=>exact(a)-exact(b)||cmp(a,b)||(a.id<b.id?1:-1)); }
@@ -464,11 +466,10 @@ function attnList(){ return QL.rows.filter(x=>x.sc===QL.ME&&!x.ord&&!isHid(x)&&(
    name falls back from the project to the quote description (what SCs use as the project name today), then the specifier, then the
    sold-to customer, which every quote has; the line beneath is the next of specifier and customer not already used. The quote
    number is in the tooltip and read out to screen readers */
-/* the Project column uses the same fallback (Sam, Dec 3): a quote with no project name shows its description, then the specifier,
-   then the sold-to customer, in the same style (to SCs the description is the name), with a tooltip saying which; it isn't a
-   project link, since there's no project to open, and the Project sort uses the name shown */
+/* the Project column used the same fallback for a few hours (Sam, Dec 3), then dropped it the same day (Sam): a quote with no project
+   name shows a grey "—", as Description and Delivery address do when empty, since the fallback repeated the description or specifier
+   from the next columns. The Project sort puts those rows last. Quick view's title still falls back, since it needs a name */
 const rowName=x=>attnName(x)[0];
-const nameSrc=x=>x.proj?"project":x.desc?"description":specOf(x).firm?"specifier":"customer";
 const attnName=x=>{ const sp=specOf(x).firm, cu=title(x.cust||""), n=x.proj||x.desc;
   return n?[n,sp||cu]:sp?[sp,cu]:[cu||"Quote "+x.id,""]; };
 const attnRow=({x,a})=>{ const [n,sub]=attnName(x); return `<li><button type="button" class="hm-row qlxat-row" data-hmq="${x.id}" title="Quote ${x.id} · ${esc(x.type)}" aria-label="Quote ${x.id}, ${esc(n)}: ${esc(a.l)}. ${esc(a.w)}">
@@ -667,7 +668,11 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   /* body */
   const idCell=x=>`<span class="qlxid"><a href="#" data-qlxopen="${x.id}">${hl(x.id,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.id}" aria-label="Copy quote number ${x.id}" title="Copy">${IC.copy}</button></span>`;
   const qvb=x=>`<button type="button" class="qlxqvb" data-qlxqv="${K(x)}" aria-label="Quick view of ${x.oo?"order "+x.ord:"quote "+x.id}" title="Quick view">${IC.eye}<span>Quick view</span></button>`;
-  const projCell=x=>{ const ad=rowAddr(x); return `<td class="c-proj">${x.proj?(X.proj?`<span class="p1" title="${esc(x.proj)}">${hl(x.proj,ws)}</span>`:`<button type="button" class="p1 qlxplink" data-qlxproj="${esc(x.proj)}" title="Everything for ${esc(x.proj)}">${hl(x.proj,ws)}</button>`):`<span class="p1" title="No project name. Shown: ${esc(nameSrc(x))}">${hl(rowName(x),ws)}</span>`}${ad?`<span class="p2" title="${esc(ad)}">${hl(ad,ws)}</span>`:""}</td>`; };
+  const projCell=x=>`<td class="c-proj">${x.proj?(X.proj?`<span class="p1" title="${esc(x.proj)}">${hl(x.proj,ws)}</span>`:`<button type="button" class="p1 qlxplink" data-qlxproj="${esc(x.proj)}" title="Everything for ${esc(x.proj)}">${hl(x.proj,ws)}</button>`):`<span class="p1 none" title="No project name">—</span>`}</td>`;
+  /* street on top, the town and state beneath (split at the last comma; the ZIP is left off to keep the column narrow, and the full
+     address is the tooltip and in Quick view); none yet reads "—", since it's only needed before sending */
+  const addrCell=x=>{ const ad=String(rowAddr(x)||"").trim(), i=ad.lastIndexOf(", "), st=i>0?ad.slice(0,i):ad, tw=i>0?ad.slice(i+2).replace(/\s+\d{5}(-\d{4})?$/,""):"";
+    return `<td class="c-addr">${ad?`<span class="p1" title="${esc(ad)}">${hl(st,ws)}</span>${tw?`<span class="p2" title="${esc(ad)}">${hl(tw,ws)}</span>`:""}`:`<span class="p1 none" title="No delivery address yet">—</span>`}</td>`; };
   /* Specifier on top, the sold-to customer beneath (Annie, Dec 1: customer and payer are always the same; the specifier is what differs) */
   /* copy buttons on the customer and the description (Sam, Dec 3; production had them, for pasting into M3 or an email) */
   const cpB=(v,what)=>v?`<button type="button" class="qlxcp" data-qlxcopy="${esc(v)}" aria-label="Copy ${what} ${esc(v)}" title="Copy">${IC.copy}</button>`:"";
@@ -684,7 +689,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   const orderRow=x=>{ const tot=rowTotal(x), paid=rowPaid(x), sh=rowShip(x), bal=Math.round(tot)-paid;
     return `<tr data-qlxrow="${K(x)}" data-qlxgo="o${x.ord}" class="${x.oo?"oo":""}">
     <td class="c-ord"><span class="qlxid"><a href="#" data-qlxopen="o${x.ord}">${hl(x.ord,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.ord}" aria-label="Copy order number ${x.ord}" title="Copy">${IC.copy}</button></span><span class="p2" title="Ordered ${fmt(x.odate)} · ${esc(x.type)} · ${otypeOf(x)}">${fmtS(x.odate)} · ${x.type==="Commercial"?"Com.":"Resi."}${otypeOf(x)!=="Sales order"?` · <span class="qlxotype">${otypeOf(x)}</span>`:""}</span></td>
-    ${projCell(x)}<td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)}</td>${''/* Description on Orders too (Sam, Dec 3; production's Orders list has it) */}${custCell(x)}
+    ${projCell(x)}${addrCell(x)}<td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)}</td>${''/* Description on Orders too (Sam, Dec 3; production's Orders list has it) */}${custCell(x)}
     ${X.tot?`<td class="c-tot">${tot?usd0(tot):`<span class="none">$0</span>`}</td>`:""}
     <td class="c-tot c-paid">${!X.tot?(x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:usd0(paid)):x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:`${usd0(paid)}<span class="p2">${bal>0?`${usd0(bal)} due`:`<span class="qlxdone">${DONE}Paid in full</span>`}</span>`}</td>
     <td class="c-tot c-ship${showSC()?"":" c-qv"}">${sh?usd0(sh)+shipNote(x):`<span class="qlxdone">${DONE}Shipped</span>`}${showSC()?"":qvb(x)}</td>
@@ -693,7 +698,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   q("#qlxBody").innerHTML=rows.length?rows.map((x,i_)=>(X.tab==="orders"?orderRow(x):(()=>{ const dd=x.exp&&!x.arch&&!payOf(x)?daysTo(x.exp):NaN, soon=dd>=0&&dd<=14, gone=dd<0, ad=rowAddr(x), tot=rowTotal(x);
     return `<tr data-qlxrow="${K(x)}" class="${x.built?"built":""}${x.oo?" oo":""}${x.arch?" arch":""}">
     <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)} · ${subOf(x)}${x.exp?` · ${gone?"Expired":"Expires"} ${fmt(x.exp)}`:""}">${fmtS(x.date)} · ${x.type==="Commercial"?"Com.":"Resi."}${subOf(x)==="Export"?" · Export":""}${''/* the expiry note sits with the quote's date (Sam, Dec 1); it was under the last column, which stopped being Expires */}${soon?` · <span class="qlxexpn soon">Expires in ${dd} ${dd===1?"day":"days"}</span>`:gone?` · <span class="qlxexpn gone">Expired</span>`:X.sort==="exp"&&x.exp&&!payOf(x)&&dd>=0?` · Expires ${fmtS(x.exp)}`:""/* sorted by expiry, every row shows the date it sorts by */}</span></td>
-    ${projCell(x)}
+    ${projCell(x)}${addrCell(x)}
     <td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)}</td>
     ${custCell(x)}
     <td class="c-pipe">${pipeCell(x)}</td>
