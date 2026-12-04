@@ -3,6 +3,8 @@
 .qcrumbs{display:none}
 html.tnav:not(.topnav) body:not(.page-quotes):not(.page-home):not(.page-create) .qcrumbs{display:block;margin:0 0 6px}
 html .qback.qback{display:none!important}
+/* the order page has the same breadcrumb: Quotes & orders › Order 1000479634 (Sam, Dec 4) */
+#orderPage .qcrumbs{display:block;margin:0 0 6px}
 .qcrumbs ol{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:4px;font-size:14px;line-height:20px;color:var(--muted-foreground,#666)}
 .qcrumbs li{display:inline-flex;align-items:center;gap:4px}
 .qcrumbs a{color:var(--bronze,var(--brand,#8c704e));font-weight:500;text-decoration:none}
