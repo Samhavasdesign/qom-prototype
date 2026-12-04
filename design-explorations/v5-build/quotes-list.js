@@ -1278,6 +1278,8 @@ const NAME="Quotes & orders";
 /* Tabs or separate pages (Sam, Dec 4; demo bar "List navigation"): separate pages puts Quotes, Orders and Projects in the nav
    as pages of their own, with no tabs except inside a project. Same data and list either way */
 try{ X.pages=localStorage.getItem("qom-v5-qlxpages")==="on"; }catch(e){}
+/* a link can pick it (Sam, Dec 4, for sending to SCs): ?nav=tabs or ?nav=pages, which is then remembered like the switch */
+try{ const nv=new URLSearchParams(location.search).get("nav"); if(nv==="tabs"||nv==="pages"){ X.pages=nv==="pages"; localStorage.setItem("qom-v5-qlxpages",X.pages?"on":"off"); } }catch(e){}
 document.body.classList.toggle("qlx-pages",!!X.pages);
 const pageName=()=>X.pages?(X.archV?"Quotes":TABS[X.tab].name):NAME;
 window.qlxNavName=t=>X.on&&X.pages?(t?TABS[t].name:pageName()):NAME; /* breadcrumbs on the quote and order pages */
