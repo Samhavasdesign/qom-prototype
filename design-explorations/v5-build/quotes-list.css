@@ -700,3 +700,89 @@ body.qlx-bronze .qvtri .qlxarchb{color:var(--brand-on-fill,#7a6143)} /* on the g
 .qlxt tbody tr.qlxattr-row:has(+ tr.qlxwhy:hover) td,.qlxt tbody tr.qlxattr-row:hover + tr.qlxwhy td{background:var(--surface)}
 html.warm .qlxt tbody tr.qlxattr-row:not(.qvcur):has(+ tr.qlxwhy:hover) td,html.warm .qlxt tbody tr.qlxattr-row:not(.qvcur):hover + tr.qlxwhy td{background:var(--navy-wash)}
 @media (prefers-reduced-motion:reduce){.qlxghb svg{transition:none}}
+
+/* ---- One toolbar under the tabs (Sam, Dec 4). Rhythm: title to tabs 24px; tabs to toolbar 20px; the toolbar's two rows 8px apart
+   (they're one group); toolbar to the results count 20px; count to table 8px. Every control is --control-h (36px) with --r-md corners ---- */
+.qlx .qlxtabs{margin:24px 0 0;width:auto !important} /* the rule runs the full content width; it stopped at the filter row's end until today */
+.qlxtools{display:flex;flex-direction:column;gap:8px;margin:20px 0 0}
+.qlxtrow{display:flex;align-items:center;flex-wrap:wrap;gap:8px 12px}
+.qlx .qlxtools .qlxsearch{flex:1 1 360px;max-width:560px;margin:0}
+.qlx .qlxtools .qlxsearch input{height:var(--control-h,36px);padding-left:36px;font-size:14px;border-radius:var(--r-md)}
+.qlx .qlxtools .qlxsearch > svg{left:12px;width:20px;height:20px;stroke-width:2} /* the product search's icon: same drawing, 20px, stroke 2 */
+.qlx .qlxtools .qlxsearch .qlxqx{height:28px;width:28px}
+/* Lost and archived: a quiet link at the toolbar's far right, with its count; not another level of tabs */
+/* a quiet toolbar button (Sam, Dec 4; it was a 13px text link): 36px like the pills, no edge or fill at rest, 14px charcoal, the count in the
+   tab counts' grey pill; hover takes the pills' wash (navy wash in the navy trial, grey otherwise) and ink text; focus keeps the button ring */
+.qlx .qlxtrow .qlxarchent{margin-left:auto;height:var(--control-h,36px);gap:8px;padding:0 10px;border-radius:var(--r-md);font-size:14px;color:var(--ink-2)}
+.qlx .qlxtrow .qlxarchent svg{width:16px;height:16px;stroke-width:1.8}
+.qlx .qlxtrow .qlxarchent:hover{color:var(--ink);background:var(--surface,#f3f3f3)}
+html.warm .qlx .qlxtrow .qlxarchent:hover{background:var(--navy-wash)}
+.qlx .qlxtrow .qlxarchent em{min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--surface,#f3f3f3);color:var(--ink-2);font-size:12px;font-weight:500}
+html.warm .qlx .qlxtrow .qlxarchent:hover em{background:#fff}
+.qlx .qlxtools .qlxbar{margin:0;gap:8px}
+/* whose, then a hairline, then the filters: the scope picks the set, the filters narrow it */
+.qlx .qlxtools .qlxseg{position:relative;margin-right:9px}
+.qlx .qlxtools .qlxseg::after{content:"";position:absolute;right:-9px;top:8px;bottom:8px;width:1px;background:var(--line)}
+.qlx .qlxtools .qlxclear{height:var(--control-h,36px);padding:0 8px}
+/* the results count: understated, right on the table */
+.qlx .qlxmeta{margin:20px 0 8px;min-height:0;padding-top:0}
+.qlx .qlxcount{font-size:13px;line-height:20px;color:var(--ink-2)}
+.qlx .qlxcount b{color:var(--ink);font-weight:500}
+.qlx .qlxphits{max-width:720px;margin:12px 0 0}
+
+/* ---- Quick view's alert and head (Sam, Dec 4: progressive disclosure; the table says what and what to do, the flyout explains) ----
+   Three levels: the status in its colour (the only coloured text), the recommended action in ink, the supporting context in charcoal.
+   A light tint of the severity sets it apart from the neutral facts below */
+.qvtri.qvalert{padding:14px 20px 16px;background:var(--surface,#f3f3f3)}
+.qvtri.qvalert.red{background:color-mix(in srgb,var(--destructive,#c62828) 6%,#fff);border-bottom-color:color-mix(in srgb,var(--destructive,#c62828) 20%,#fff)}
+.qvtri.qvalert.amber{background:color-mix(in srgb,var(--warning,#a94e08) 7%,#fff);border-bottom-color:color-mix(in srgb,var(--warning,#a94e08) 22%,#fff)}
+.qvalert .qvtri-n{margin-bottom:8px !important}
+.qvalert-s{display:flex;align-items:center;gap:6px;font-size:14px;line-height:20px;margin:0}
+.qvalert-s b{font-weight:500}
+.qvalert-s svg{flex:none;width:14px;height:14px}
+.qvalert.red .qvalert-s{color:var(--destructive,#c62828)}
+.qvalert.amber .qvalert-s{color:var(--warning,#a94e08)}
+.qvalert-a{margin:4px 0 0 !important;font-size:14px;line-height:20px;font-weight:500;color:var(--ink)}
+.qvalert-c{margin:4px 0 0 !important;font-size:13px;line-height:18px;color:var(--ink-2)}
+.qvalert .qlxarchb{margin-top:8px}
+/* the Order field's short status, in the facts' secondary grey */
+.qvos{color:var(--ink-2)}
+/* the subtotal's descriptor under the price, not beside it */
+.qvsum{flex-direction:column;align-items:flex-start;gap:0}
+.qvsum span{font-size:12px;line-height:16px}
+/* the count row with nothing to add (Sam, Dec 4): no height, so the toolbar sits 20px over the table; the count is still read to screen readers */
+.qlx .qlxmeta.quiet{margin:20px 0 0;height:0;min-height:0;overflow:visible}
+
+/* Spacing pass (Sam, Dec 4): search to filter row 12px, filter row to table 24px, cells 12px each side (16px at the table's outer
+   edges, so the urgency edge has room and headers line up with their cells), 4px between a cell's two lines, group headings 36px,
+   and the reason line 8px under its row with 8px below it. Only spacing changes. */
+.qlxtools{gap:12px}
+.qlx .qlxmeta.quiet{margin-top:24px}
+.qlxt td{padding-left:12px;padding-right:12px}
+.qlxt th button,.qlxt th .th{padding-left:12px;padding-right:12px}
+.qlxt th.two button{padding-right:2px}
+.qlxt th.two button+.thsep+button{padding-left:2px}
+.qlxt tr > :first-child,.qlxt th:first-child :is(button,.th):first-of-type{padding-left:16px}
+.qlxt tr > :last-child,.qlxt th:last-child :is(button,.th):last-of-type{padding-right:16px}
+.qlxt th:first-child,.qlxt th:last-child{padding-left:0;padding-right:0}
+.qlxt .p2{margin-top:4px}
+.qlxt .qlxattb th{padding-left:12px;padding-right:12px}
+.qlxgh th{padding:4px 12px 4px 16px !important}
+.qlxgh.all th{padding:8px 12px 8px 16px !important}
+.qlxgmore td{padding:6px 12px 6px 16px !important}
+.qlxt tbody tr.qlxattr-row td{height:auto;padding-top:8px;padding-bottom:0}
+.qlxt tbody tr.qlxwhy td{padding:8px 12px 8px 16px}
+/* the wider cells cost 20px with Sales consultant showing at 1440 (Commercial SC, Everyone ran past the border), so the project name
+   gives it back there, below 2xl: 144px instead of 164 */
+@media (width < 1536px){ .qlx.qlx-sc .qlxt .c-proj :is(.p1,.p2){max-width:144px} } /* 2xl */
+
+/* Expires as its own last column (Sam, Dec 4): the date, with "In 5 days" (amber) or "Expired" (red) beneath; it carries the Quick
+   view eye now, so Last edited is a plain column. Width for it comes from Description when Sales consultant shows (measured at 1440) */
+.qlxt .c-exp{white-space:nowrap}
+.qlxt .c-exp .p2{display:block}
+/* room for Expires with Sales consultant showing at 1440 (Sam, Dec 4): the "Since: Casey Morgan, Sep 12" line under Last edited is
+   capped at 120px (full text in its tooltip), and Description gives 8px, below 2xl */
+@media (width < 1536px){ /* 2xl */
+  .qlx.qlx-sc{--qlx-desc-w:96px}
+  .qlx.qlx-sc .qlxt .qlxsince{max-width:120px;overflow:hidden;text-overflow:ellipsis}
+}

@@ -26,6 +26,8 @@ html body .tnnotif .nmain:focus-visible{outline:2px solid var(--ink);outline-off
 .tnnotif .nic{flex:none;display:inline-flex;margin-top:2px}
 .tnnotif .nic.ok{color:var(--success,#047857)}
 .tnnotif .nic.bad{color:var(--destructive,#c62828)}
+/* Needs your attention (Dec 4): a risk is amber, with Lucide's triangle-alert (the line alerts' icon); a block stays red */
+.tnnotif .nic.warn{color:var(--warning,#a94e08)}
 .tnnotif .ntx{display:flex;flex-direction:column;gap:2px;min-width:0}
 .tnnotif .nwhen{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .tnnotif .ndot{width:8px;height:8px;border-radius:50%;background:var(--info,#1d4ed8)}
