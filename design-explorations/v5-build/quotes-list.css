@@ -801,3 +801,8 @@ html.warm .qlx .qlxtrow .qlxarchent:hover em{background:#fff}
 #quotesPage.qlx-inproj .qlx #qlxProj .qlxback:hover{color:var(--brand-hover,#5f4b34)}
 #quotesPage.qlx-inproj .qlx .qlxtab:not([aria-selected="true"]) em{background:var(--bg,#fff)}
 body.qlx-bronze #quotesPage.qlx-inproj .qlx .qlxtab[aria-selected="true"]{border-bottom-color:var(--brand-on-fill,#7a6143)}
+/* Specifier and Customer as two columns, no Delivery address column (Sam, Dec 4, from Annie). The specifier firm with its contact beneath */
+.qlxt .c-spec :is(.p1,.p2){display:block;max-width:172px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* with Sales consultant showing below 2xl the two columns cost about 60px more than Specifier / Customer and Delivery address did
+   (Commercial SC, Everyone ran 48px past the border at 1440), so both names cap at 128px there (140 still ran 3px over), with "…" and the full name on hover */
+@media (width < 1536px){ .qlx.qlx-sc .qlxt :is(.c-spec :is(.p1,.p2),.c-cust .qlxcpt){max-width:128px} } /* 2xl */

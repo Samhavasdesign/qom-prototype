@@ -279,8 +279,11 @@ const TABS={quotes:{name:"Quotes",one:"quote",
 const tabOk=(x,t)=>t==="quotes"?!x.ord:t==="orders"?!!x.ord:false;
 /* Delivery address is its own column (Sam, Dec 3): it was a grey line under the project, which read as the project's address and cut
    off the town. It's the quote's (or order's) Delivery Address from Shipping Information, street over town; QOM has no project address */
-const COLSQ=[["id","Quote"],["proj","Project"],["addr","Delivery address"],["desc","Description"],["spec","Specifier"],["pipe","Pipeline status"],["tot","Total"],["sc","Sales consultant"],["exp","Expires"],["mine","Last edited"]]; /* Last edited last (Sam, Dec 4, later; Expires was last for an hour) */
-const COLSO=[["odate","Order"],["proj","Project"],["addr","Delivery address"],["desc","Description"],["spec","Specifier"],["tot","Total"],["paid","Paid"],["ship","Unshipped"],["sc","Sales consultant"]];
+/* No Delivery address column, and Specifier and Customer as two columns (Sam, Dec 4, from Annie: the address may be the site, the GC or a
+   freight forwarder, so it says less than the project name or description; and "Specifier / Customer" read as one or the other when
+   they're often different parties). The address stays in search (a match shows under the description) and in Quick view */
+const COLSQ=[["id","Quote"],["proj","Project"],["desc","Description"],["spec","Specifier"],["cust","Customer"],["pipe","Pipeline status"],["tot","Total"],["sc","Sales consultant"],["exp","Expires"],["mine","Last edited"]]; /* Last edited last (Sam, Dec 4, later; Expires was last for an hour) */
+const COLSO=[["odate","Order"],["proj","Project"],["desc","Description"],["spec","Specifier"],["cust","Customer"],["tot","Total"],["paid","Paid"],["ship","Unshipped"],["sc","Sales consultant"]];
 /* every sort a tab offers, in the Sort menu's order; a sort whose key is also a column makes that column's header sortable.
    More sorting (Dec 1, Leslie Petty): "we want to be able to click on the word project or description and have it sort by those
    names", and sort by expiration date, pipeline status, customer and specifier too. That reverses Nov 25's "only the columns worth
@@ -722,7 +725,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   /* second sorts in a header (Dec 3, Leslie Petty asked to sort by expiration date and customer): neither has a column, so the column
      whose second line shows it carries it as a second sort button, "Quote / Expires" and "Specifier / Customer". They were in the Sort
      menu until it went on Dec 1 */
-  const SUBS={spec:["cust","Customer"]}, ks=sortsFor(X.tab);
+  const SUBS={}, ks=sortsFor(X.tab); /* Customer has its own column since Dec 4 (Annie), so no second sorts are left */
   const sbtn=(k,l)=>`<button type="button" data-qlxsort="${k}"${X.sort===k?' class="qlxson"':""} title="${X.sort===k&&!REV[k]?"Sorted":"Sort"} by ${SORTLBL[k].toLowerCase()}, ${SORTSAY[k][sortNext(k)>0?0:1]}">${l}${REV[k]?`<span class="si${X.sort===k?" on":""}${(X.sort===k?X.dir:FIRST[k])<0?" dn":""}">${IC.up}</span>`:""}</button>`;
   /* arrows only where a click can reverse (Sam, Dec 3): Total, Last edited, Order date, Paid, Unshipped. One-way headings have no
      arrow; they still sort on a click, and the sorted one is bronze */
@@ -736,8 +739,12 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   /* Specifier on top, the sold-to customer beneath (Annie, Dec 1: customer and payer are always the same; the specifier is what differs) */
   /* copy buttons on the customer and the description (Sam, Dec 3; production had them, for pasting into M3 or an email) */
   const cpB=(v,what)=>v?`<button type="button" class="qlxcp" data-qlxcopy="${esc(v)}" aria-label="Copy ${what} ${esc(v)}" title="Copy">${IC.copy}</button>`:"";
+  /* two columns since Dec 4 (Annie): the specifier firm with its contact beneath, then the sold-to customer */
   const custCell=x=>{ const sp=specOf(x);
-    return `<td class="c-cust c-spec">${sp.firm?`<span class="p1" title="${esc(sp.firm)}${sp.name?" · "+esc(sp.name):""}">${hl(sp.firm,ws)}</span>`:`<span class="p1 none" title="No specifier">—</span>`}<span class="p2 qlxid qlxcpw"><span class="qlxcpt" title="Sold to: ${esc(title(x.cust))}">${hl(title(x.cust),ws)}</span>${cpB(title(x.cust),"customer")}</span></td>`; };
+    return `<td class="c-spec">${sp.firm?`<span class="p1" title="${esc(sp.firm)}${sp.name?" · "+esc(sp.name):""}">${hl(sp.firm,ws)}</span>${sp.name?`<span class="p2" title="${esc(sp.name)}">${hl(sp.name,ws)}</span>`:""}`:`<span class="p1 none" title="No specifier">—</span>`}</td>`
+      +`<td class="c-cust">${x.cust?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="Sold to: ${esc(title(x.cust))}">${hl(title(x.cust),ws)}</span>${cpB(title(x.cust),"customer")}</span>`:`<span class="p1 none">—</span>`}</td>`; };
+  /* a search word found in the delivery address, which has no column since Dec 4: say so under the description, as a line match does */
+  const adLine=x=>{ const a=String(rowAddr(x)||""), al=a.toLowerCase(); return ws.length&&ws.some(w=>al.includes(w))?`<span class="p2 qlxinc" title="Delivery address: ${esc(a)}">Delivery address ${hl(a,ws)}</span>`:""; };
   /* Your last edit: when you last edited it, or, if you never have, its last edit in grey with who made it. If someone edited it after
      you, that shows beneath ("Since: Jordan Lee, Nov 23"), unless the expiry note needs the space (it's in the tooltip then) */
   const edLbl=(d,t)=>d==="11/24/2026"?"Today, "+t:d==="11/23/2026"?"Yesterday, "+t:fmtS(d);
@@ -749,7 +756,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   const orderRow=x=>{ const tot=rowTotal(x), paid=rowPaid(x), sh=rowShip(x), bal=Math.round(tot)-paid;
     return `<tr data-qlxrow="${K(x)}" data-qlxgo="o${x.ord}" class="${x.oo?"oo":""}">
     <td class="c-ord"><span class="qlxid"><a href="#" data-qlxopen="o${x.ord}">${hl(x.ord,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.ord}" aria-label="Copy order number ${x.ord}" title="Copy">${IC.copy}</button></span><span class="p2" title="Ordered ${fmt(x.odate)} · ${esc(x.type)} · ${otypeOf(x)}">${fmtS(x.odate)}${tyL(x)}${otypeOf(x)!=="Sales order"?` · <span class="qlxotype">${otypeOf(x)}</span>`:""}</span></td>
-    ${projCell(x)}${addrCell(x)}<td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)}</td>${''/* Description on Orders too (Sam, Dec 3; production's Orders list has it) */}${custCell(x)}
+    ${projCell(x)}<td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)||adLine(x)}</td>${''/* Description on Orders too (Sam, Dec 3; production's Orders list has it) */}${custCell(x)}
     ${X.tot?`<td class="c-tot">${tot?usd0(tot):`<span class="none">$0</span>`}</td>`:""}
     <td class="c-tot c-paid">${!X.tot?(x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:usd0(paid)):x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:`${usd0(paid)}<span class="p2">${bal>0?`${usd0(bal)} due`:`<span class="qlxdone">${DONE}Paid in full</span>`}</span>`}</td>
     <td class="c-tot c-ship${showSC()?"":" c-qv"}">${sh?usd0(sh)+shipNote(x):`<span class="qlxdone">${DONE}Shipped</span>`}${showSC()?"":qvb(x)}</td>
@@ -765,8 +772,8 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   const qRow=(x,att)=>{ const dd=x.exp&&!x.arch&&!payOf(x)?daysTo(x.exp):NaN, xr=att&&/^exp/.test(att.k), soon=!xr&&dd>=0&&dd<=14, gone=!xr&&dd<0, ad=rowAddr(x), tot=rowTotal(x);
     return `<tr data-qlxrow="${K(x)}"${att?" data-qlxtri":""} class="${att?`qlxattr-row qlxs-${att.s} `:""}${x.built?"built":""}${x.oo?" oo":""}${x.arch?" arch":""}">
     <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)} · ${subOf(x)}">${fmtS(x.date)}${tyL(x)}${subOf(x)==="Export"?" · Export":""}</span></td>
-    ${projCell(x)}${addrCell(x)}
-    <td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)}</td>
+    ${projCell(x)}
+    <td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)||adLine(x)}</td>
     ${custCell(x)}
     <td class="c-pipe">${pipeCell(x,att)}</td>
     ${X.tot?`<td class="c-tot">${tot?usd0(tot):`<span class="none">$0</span>`}</td>`:""}
