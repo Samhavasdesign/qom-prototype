@@ -287,6 +287,44 @@ body.qld :is(#quotePane,#ptView) .lmeta :is(.lmw,.lma){visibility:hidden}
 @container quote (min-width:441px) and (max-width:600px){ /* narrow panel: the price drops under the title on every line */
   html body .line.compact>.thumb{grid-column:3;grid-row:1/span 2;align-self:start}
 }
+/* Commercial pricing on compact lines is one quiet row (Sam, Dec 4; SC call, Dec 3, 28:40: the unit price "isn't so important"
+   and its field needn't be "so prominent"). With Show details off, List $, Unit $, Line $ and Margin % sit on one row at the
+   compact control height (32px), each label in front of its figure in the caption grey, the figures 13px like the line title.
+   Unit $ and Line $ stay fields but only as wide as a five-figure price (88px), not stretched across the line, and fixed column
+   widths keep the figures lined up down a room. "Below default" stays amber. Default margin shows only when the margin differs
+   from it, beside the margin, or under it where the panel is too narrow (under 780px, as at 1280); the cost ⓘ always stays. The
+   same-item checkbox is one caption line under the row, only once the line's price has been changed (below). A quote panel 441 to 600px wide (as at 1024) takes the same cells in two columns, List and Unit, then
+   Line and Margin. A line with nothing changed goes from 153px to 83px at 1440 and 1280 (103px at
+   1280 when Default shows) and from 236px to 117px at 1024.
+   Show details on keeps the labelled boxes; compact lines in a panel 440px or narrower keep them too, at 32px. */
+html:not(#a) body .line.compact .cpx input[type=text]{height:var(--control-h-sm,32px);font-size:13px;padding:0 8px}
+html body .line.compact .cpx .cv{height:var(--control-h-sm,32px);font-size:13px}
+@container quote (min-width:441px){
+  html body .line.compact .cpx .cf{display:flex;align-items:center;gap:6px;min-width:0}
+  html body .line.compact .cpx .cl{display:inline;margin:0;white-space:nowrap}
+  html:not(#a) body .line.compact .cpx .cf input[type=text]{width:88px;flex:none}
+  html body .line.compact .cpx .mg{flex-wrap:wrap;column-gap:6px;row-gap:0}
+  html body .line.compact .cpx .cinfo{margin-right:-8px} /* the 32px target overhangs the icon's right side */
+}
+@container quote (min-width:441px) and (max-width:600px){
+  html body .pane.quote .line.compact .cpx{grid-template-columns:124px minmax(0,1fr);gap:4px 12px;align-items:start}
+}
+@container quote (min-width:601px){
+  html body .line.compact .cpx{grid-template-columns:96px 124px 124px minmax(0,1fr);gap:4px 12px;align-items:start}
+  html body .line.compact .cpx .mg{grid-column:4;grid-row:1/span 2}
+  html body .line.compact .cpx :is(.like,.imnote){grid-column:1/4;grid-row:2}
+}
+@container quote (min-width:780px){ /* room for Default beside the margin, so the checkbox can run the row's full width */
+  html body .line.compact .cpx .mg{grid-row:1}
+  html body .line.compact .cpx :is(.like,.imnote){grid-column:1/-1}
+}
+/* Only what's useful (Sam, Dec 4; proposal.js's quietPricing() sets the classes): "Default: 60.00" is screen-reader text when it
+   matches the margin, and the same-item checkbox waits until the line's price has been changed (or it's ticked). */
+html body .line.compact .cpx .mg.atdef .dmt{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html body .line.compact .cpx .mg.atdef .dm{margin-left:-6px} /* the ⓘ's own 8px padding is the gap after the margin, so "Margin % 25.00 ⓘ" fits one line at 1280 */
+html body .line.compact .cpx .mg.atdef .cinfo{margin-left:-4px}
+html body .line.compact .cpx .mg.atdef{grid-row:1} /* nothing under the margin, so no empty second row */
+html body .line.compact .cpx .like.lkoff{display:none}
 /* Product search filters match the Quotes list (Sam, Nov 25): a set filter is the Design Audit's "pressed filter", a bronze
    edge on the bronze tint (grey fill and black edge with Bronze accent off; the navy trial's wash with a 1px edge, like the
    list's), its × is the thin grey one (darker on hover), and "Clear all" reads "Clear filters". Black stays for selected scope

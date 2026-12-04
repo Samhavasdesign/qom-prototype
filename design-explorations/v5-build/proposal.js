@@ -560,3 +560,31 @@ apply();
   paint(); spy();
 })();
 </script>
+<script>
+/* Commercial pricing, quieter still (Sam, Dec 4; the row's layout is in proposal.css). On compact lines (Show details off):
+   - "Default: 60.00" shows only when the margin differs from it. When they match, screen readers still hear it, and the
+     cost ⓘ stays beside the margin.
+   - "Apply this unit price to the same item…" shows only once that line's price has been changed in this visit (Unit $,
+     Line $ or Margin %), or while it's ticked (a copy ticked from another line shows it too). Ticking it applies the line's
+     current price to the other copies straight away (v2's syncLike), so it still works after the edit.
+   Show details on keeps v2's behaviour: both always shown. */
+(function(){
+  const EDITED=new WeakSet(), PEND=[];
+  const lineOf=key=>{ const [room,sku]=String(key).split("|"); return S.quote.rooms.find(x=>x.name===room)?.lines.find(x=>x.sku===sku); };
+  // before v2's change handler: note the line's price, so the next render can tell whether it really changed
+  document.addEventListener("change",e=>{ const t=e.target; if(!t.dataset?.cp||!t.dataset.key) return; const l=lineOf(t.dataset.key); if(l) PEND.push([l,l.unit]); },true);
+  function quietPricing(){
+    PEND.splice(0).forEach(([l,u])=>{ if(l.unit!==u) EDITED.add(l); });
+    if(S.det) return;
+    document.querySelectorAll("#rooms .line.compact .cpx").forEach(c=>{
+      const mg=c.querySelector(".mg"), cv=mg&&mg.querySelector(".cv"), dm=mg&&mg.querySelector(".dm");
+      if(dm&&!dm.querySelector(".dmt")){ const tn=[...dm.childNodes].find(n=>n.nodeType===3&&n.textContent.trim()); if(tn){ const s=document.createElement("span"); s.className="dmt"; tn.replaceWith(s); s.append(tn); } }
+      const dt=dm&&dm.querySelector(".dmt"), dv=dt?dt.textContent.replace(/[^0-9.-]/g,""):"", mv=cv?cv.textContent.trim():"";
+      if(mg) mg.classList.toggle("atdef",!!dv&&dv===mv);
+      const box=c.querySelector(".like input[data-like]");
+      if(box){ const l=lineOf(box.dataset.like); box.closest(".like").classList.toggle("lkoff",!(box.checked||(l&&EDITED.has(l)))); }
+    }); }
+  const oRQ=renderQuote; renderQuote=function(){ const r=oRQ.apply(this,arguments); quietPricing(); return r; };
+  quietPricing();
+})();
+</script>
