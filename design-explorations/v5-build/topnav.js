@@ -33,6 +33,9 @@ bar.innerHTML=`<a href="#" class="tnmark" data-nav="home" aria-label="Waterworks
       </div></div>
   </div>`;
 q(".app").before(bar);
+/* New quote beside the list links, and no search field in the bar (Sam, Dec 4): New quote follows Quotes & orders (or Orders with
+   separate pages), the place it belongs to, rather than sitting with the utilities on the right. Global search stays on ⌘K / Ctrl+K */
+{ const cta=bar.querySelector(".tncta"), sr=bar.querySelector(".tnsearch"); if(cta) bar.querySelector(".tnlinks").append(cta); if(sr) sr.hidden=true; }
 const menu=q("#tnMenu"), acct=bar.querySelector('[data-tn="acct"]');
 function closeMenu(focus){ if(menu.hidden) return; menu.hidden=true; acct.setAttribute("aria-expanded","false"); if(focus) acct.focus(); }
 bar.addEventListener("click",ev=>{ const b=ev.target.closest("[data-tn]"); if(!b) return; ev.preventDefault(); const k=b.dataset.tn;

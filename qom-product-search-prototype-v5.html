@@ -6257,7 +6257,7 @@ body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
 /* Quotes & orders + Projects (Sam, Dec 4; ?nav=split): Projects is its own page, so it has no tabs (a project still does) */
 .qlx.qlx-splitproj .qlxtabs{display:none}
 /* Quotes & orders first in the bar, then Projects: the SC's daily list before the folders */
-body.qlx-split #tnBar .tnlinks a[data-tn="Projects"]{order:1}
+/* Projects before Quotes & orders (Sam, Dec 4): client, project, then its quotes and orders, as in the DOM; it was moved after them */
 
 /* the project as a record page (Sam, Dec 4, later; with Projects its own page): it reads like the quote and order pages. The grey band
    over the header and tabs goes; a breadcrumb ("Projects › Henry bar and club house") replaces "‹ Projects"; the stats are one grey
@@ -7736,6 +7736,10 @@ html.tnav:not(.topnav) body.proposal .ptools{top:68px}
 .tnrecent .udot{width:8px;height:8px;border-radius:50%;background:var(--block)}
 .tnrecent button[data-rq="all"]{font-weight:500}
 body.qlx-bronze .tnrecent .rq,body.qlx-bronze .tnrecent button[data-rq="all"]{color:var(--brand)}
+
+/* New quote at the end of the links (Sam, Dec 4), centred on the bar; the search field is hidden (⌘K still opens global search) */
+.tnlinks .tncta{order:9;align-self:center;margin-left:16px}
+.tnbar .tnsearch[hidden]{display:none!important}
 </style>
 <script>
 /* ==== v5 (Nov 25): top navigation bar, a trial (see topnav.css). The demo bar's "Top navigation bar" switch turns it on;
@@ -7772,6 +7776,9 @@ bar.innerHTML=`<a href="#" class="tnmark" data-nav="home" aria-label="Waterworks
       </div></div>
   </div>`;
 q(".app").before(bar);
+/* New quote beside the list links, and no search field in the bar (Sam, Dec 4): New quote follows Quotes & orders (or Orders with
+   separate pages), the place it belongs to, rather than sitting with the utilities on the right. Global search stays on ⌘K / Ctrl+K */
+{ const cta=bar.querySelector(".tncta"), sr=bar.querySelector(".tnsearch"); if(cta) bar.querySelector(".tnlinks").append(cta); if(sr) sr.hidden=true; }
 const menu=q("#tnMenu"), acct=bar.querySelector('[data-tn="acct"]');
 function closeMenu(focus){ if(menu.hidden) return; menu.hidden=true; acct.setAttribute("aria-expanded","false"); if(focus) acct.focus(); }
 bar.addEventListener("click",ev=>{ const b=ev.target.closest("[data-tn]"); if(!b) return; ev.preventDefault(); const k=b.dataset.tn;

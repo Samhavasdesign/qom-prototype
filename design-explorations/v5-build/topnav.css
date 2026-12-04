@@ -96,3 +96,7 @@ html.tnav:not(.topnav) body.proposal .ptools{top:68px}
 .tnrecent .udot{width:8px;height:8px;border-radius:50%;background:var(--block)}
 .tnrecent button[data-rq="all"]{font-weight:500}
 body.qlx-bronze .tnrecent .rq,body.qlx-bronze .tnrecent button[data-rq="all"]{color:var(--brand)}
+
+/* New quote at the end of the links (Sam, Dec 4), centred on the bar; the search field is hidden (⌘K still opens global search) */
+.tnlinks .tncta{order:9;align-self:center;margin-left:16px}
+.tnbar .tnsearch[hidden]{display:none!important}

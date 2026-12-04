@@ -811,7 +811,7 @@ body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
 /* Quotes & orders + Projects (Sam, Dec 4; ?nav=split): Projects is its own page, so it has no tabs (a project still does) */
 .qlx.qlx-splitproj .qlxtabs{display:none}
 /* Quotes & orders first in the bar, then Projects: the SC's daily list before the folders */
-body.qlx-split #tnBar .tnlinks a[data-tn="Projects"]{order:1}
+/* Projects before Quotes & orders (Sam, Dec 4): client, project, then its quotes and orders, as in the DOM; it was moved after them */
 
 /* the project as a record page (Sam, Dec 4, later; with Projects its own page): it reads like the quote and order pages. The grey band
    over the header and tabs goes; a breadcrumb ("Projects › Henry bar and club house") replaces "‹ Projects"; the stats are one grey
