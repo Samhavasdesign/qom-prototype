@@ -45,5 +45,8 @@ s=s[:i]+'<style>'+open(D+'quoteload.css').read()+'</style>\n'+open(D+'quoteload.
 # The order page (Dec 3): opens from an order number in Quotes & orders; last, so its setPage wrapper is the outermost
 i=s.rindex('</body>')
 s=s[:i]+'<style>'+open(D+'orderpage.css').read()+'</style>\n'+open(D+'orderpage.js').read()+s[i:]
+# Getting between the list and a quote (Sam, Dec 4): Back and Forward, Last opened, Enter in Quick view, the breadcrumb; last, so it sees every page change
+i=s.rindex('</body>')
+s=s[:i]+'<style>'+open(D+'wayback.css').read()+'</style>\n'+open(D+'wayback.js').read()+s[i:]
 open('qom-product-search-prototype-v5.html','w').write(s)
 print('ok',len(s))

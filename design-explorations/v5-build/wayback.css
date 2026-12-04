@@ -1,0 +1,13 @@
+/* wayback.js (Sam, Dec 4): the quote page's breadcrumb and the list's "Last opened" row */
+/* 4. the breadcrumb replaces the 13px "‹ Quotes & orders" link; it shows where the back link did (top bar on, quote page) */
+.qcrumbs{display:none}
+html.tnav:not(.topnav) body:not(.page-quotes):not(.page-home):not(.page-create) .qcrumbs{display:block;margin:0 0 6px}
+html .qback.qback{display:none!important}
+.qcrumbs ol{list-style:none;margin:0;padding:0;display:flex;align-items:center;gap:4px;font-size:14px;line-height:20px;color:var(--muted-foreground,#666)}
+.qcrumbs li{display:inline-flex;align-items:center;gap:4px}
+.qcrumbs a{color:var(--bronze,var(--brand,#8c704e));font-weight:500;text-decoration:none}
+.qcrumbs a:hover{text-decoration:underline;text-underline-offset:3px;color:var(--brand-hover,#5f4b34)}
+.qcrumbs svg{color:var(--muted-foreground,#666);flex:none}
+/* 2. the quote or order you came from: the pale bronze tile wash (a step lighter than a selected row) and a bronze note */
+#quotesPage tr.qlxlast>td{background:var(--brand-wash,#f9f5ef)}
+#quotesPage .qlxlastn{color:var(--brand-on-fill,#7a6143);font-weight:500}
