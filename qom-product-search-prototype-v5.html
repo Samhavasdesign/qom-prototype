@@ -7616,7 +7616,7 @@ html.tnav:not(.topnav) .protoshow{top:56px}
    black bar and on white). White with Bronze accent off. The label stays white */
 .tnlinks a[aria-current="page"]{border-bottom-color:transparent}
 .tnlinks > a{position:relative}
-.tnlinks > a[aria-current="page"]::after{content:"";position:absolute;left:var(--tn-pad);right:var(--tn-pad);bottom:0;height:3px;border-radius:2px 2px 0 0;background:var(--rail-ink)}
+.tnlinks > a[aria-current="page"]::after{content:"";position:absolute;left:var(--tn-pad);right:var(--tn-pad);bottom:-2px;/* -2px: an absolute box sits inside the link's 2px transparent bottom border, which left a 2px gap under the bar (Sam, Dec 4) */height:3px;border-radius:2px 2px 0 0;background:var(--rail-ink)}
 body.qlx-bronze .tnlinks > a[aria-current="page"]::after{background:var(--brand,#8c704e)}
 
 /* sticky (Sam, Nov 25): the bar stays at the top of the window while the page scrolls, so search, New quote, notifications and
