@@ -293,23 +293,52 @@ function ncSpecHtml(e){ const s=NC.spec, bad=NC.tried&&e.spec;
     <span class="pf-hint" id="nc-spec-hint">The designer or architect, saved as the Primary Specifier Contact. Needed before you send, so add it now if you know it.</span>${ncErr("spec",e)}`; }
 function ncDescHtml(e){ const bad=NC.tried&&e.desc;
   return `<div class="pf"><div class="pf-l"><label for="nc-desc">Project name / quote description${NC_REQ}</label></div><div class="pf-box${bad?" bad":""}"><input id="nc-desc" value="${e_(NC.desc)}" autocomplete="off" placeholder="Like Smith residence or 1240 Lakeshore Drive" aria-required="true" aria-invalid="${!!bad}" aria-describedby="${ncDesc("desc",e,1)}"></div><span class="pf-hint" id="nc-desc-hint">How you'll find it in Quotes &amp; orders.</span>${ncErr("desc",e)}</div>`; }
-/* Pipeline status with the Sales Portal's pipeline dots (Sam, Dec 3), the same dots as the Quotes list and Quick view (.qlxpipe in
-   quotes-list.css). A native select can't colour its options, so it's a select-only combobox: the button shows the current status
-   with its dot, and the list (the customer search's .nclist) a dot on every option and a check on the current one. Arrow keys, Home,
-   End or a first letter move; Enter, Space or Tab pick; Esc closes. Focus stays on the button. */
-const NC_STAT_DOT={Predictable:"pr",Feasible:"fe",Possible:"po",Lead:"le","On Hold":"oh"};
-const ncStatLabel=s=>{ const m=s.match(/^(.*?)(?: \((.*)\))?$/); return `<span class="qlxpipe ${NC_STAT_DOT[m[1]]||""}"><i aria-hidden="true"></i>${e_(m[1])}</span>${m[2]?`<small>${e_(m[2])}</small>`:""}`; };
-const NC_CHECK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+/* Pipeline status picker, with the Sales Portal's pipeline dots (Sam, Dec 3), the same dots as the Quotes list (.qlxpipe in
+   quotes-list.css). A native select can't colour its options, so it's a select-only combobox: the button shows the current status's
+   dot, name and likelihood, and the list (the customer search's .nclist) a dot on every option and a check on the current one.
+   Arrow keys, Home, End or a first letter move; Enter or Space pick; Esc or Tab close without picking (in Quick view a pick saves).
+   Focus stays on the button. Shared by New quote and Quick view (quotes-list.js, through window.qomPipe). Keys are taken at the
+   document's capture phase, so Quick view's own arrows (next quote) and Esc (close the panel) don't fire while the list is in use. */
+const PIPE_DOT={Predictable:"pr",Feasible:"fe",Possible:"po",Lead:"le","On Hold":"oh",Duplicate:"du",Lost:"lo","Crossover Order":"xo"};
+const PIPE_LIK={Predictable:">95%",Feasible:"75–95%",Possible:"<75%"}; /* as the Quotes list writes them */
+const ppLabel=v=>`<span class="qlxpipe ${PIPE_DOT[v]||""}"><i aria-hidden="true"></i>${e_(v)}</span>${PIPE_LIK[v]?`<small>${e_(PIPE_LIK[v])}</small>`:""}`;
+const PP_CHECK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const PP={}; /* button id -> {opts: status names, cur, act, pick(name)} */
+/* the button (opts are status names; pick runs only when the status changes) and its list, which goes in the same positioned box */
+function ppButton(id,{opts,cur,pick,label,attrs}){ PP[id]={opts,cur,act:0,pick};
+  return `<button type="button" id="${id}" class="ppb" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}-list" aria-labelledby="${label} ${id}"${attrs||""}>${ppLabel(cur)}</button>`; }
+const ppList=(id,label)=>`<ul class="nclist pplist" id="${id}-list" role="listbox" aria-labelledby="${label}" hidden></ul>`;
+const ppEl=id=>[document.getElementById(id),document.getElementById(id+"-list")];
+const ppCur=id=>Math.max(0,PP[id].opts.indexOf(PP[id].cur));
+const ppFind=(id,ch,from)=>{ const o=PP[id].opts; ch=ch.toLowerCase(); for(let d=1;d<=o.length;d++){ const j=(from+d)%o.length; if(o[j].toLowerCase().startsWith(ch)) return j; } return -1; };
+function ppOpen(id,i){ const p=PP[id], [b,ul]=ppEl(id); if(!p||!b||!ul) return; p.act=Math.max(0,Math.min(p.opts.length-1,i));
+  ul.innerHTML=p.opts.map((v,k)=>`<li role="option" id="${id}-o${k}" data-ppo="${k}" aria-selected="${k===p.act}"${v===p.cur?' class="cur"':""}>${ppLabel(v)}${PP_CHECK}</li>`).join("");
+  ul.hidden=false; b.setAttribute("aria-expanded","true"); b.setAttribute("aria-activedescendant",id+"-o"+p.act); document.getElementById(id+"-o"+p.act)?.scrollIntoView({block:"nearest"}); }
+function ppClose(id){ const [b,ul]=ppEl(id); if(ul) ul.hidden=true; if(b){ b.setAttribute("aria-expanded","false"); b.removeAttribute("aria-activedescendant"); } }
+function ppPick(id,i){ const p=PP[id], v=p&&p.opts[i]; if(v==null) return; ppClose(id); if(v===p.cur) return;
+  p.cur=v; const [b]=ppEl(id); if(b) b.innerHTML=ppLabel(v); p.pick(v); }
+document.addEventListener("click",ev=>{ const b=ev.target.closest?.(".ppb"); if(!b||!PP[b.id]) return; if(ppEl(b.id)[1]?.hidden) ppOpen(b.id,ppCur(b.id)); else ppClose(b.id); },true);
+document.addEventListener("keydown",ev=>{ const b=ev.target; if(!b.classList?.contains("ppb")||!PP[b.id]) return;
+  const id=b.id, p=PP[id], n=p.opts.length, k=ev.key, open=!ppEl(id)[1]?.hidden, take=()=>{ ev.preventDefault(); ev.stopPropagation(); };
+  const letter=k.length===1&&/\S/.test(k)&&!ev.metaKey&&!ev.ctrlKey&&!ev.altKey;
+  if(!open){ if(["ArrowDown","ArrowUp","Enter"," "].includes(k)){ take(); ppOpen(id,ppCur(id)); }
+    else if(k==="Home"||k==="End"){ take(); ppOpen(id,k==="Home"?0:n-1); }
+    else if(letter){ const j=ppFind(id,k,ppCur(id)); if(j>=0){ take(); ppOpen(id,j); } }
+    return; }
+  if(k==="ArrowDown"||k==="ArrowUp"){ take(); ppOpen(id,p.act+(k==="ArrowDown"?1:-1)); }
+  else if(k==="Home"||k==="End"){ take(); ppOpen(id,k==="Home"?0:n-1); }
+  else if(k==="Enter"||k===" "){ take(); ppPick(id,p.act); }
+  else if(k==="Escape"){ take(); ppClose(id); }
+  else if(k==="Tab") ppClose(id);
+  else if(letter){ const j=ppFind(id,k,p.act); take(); if(j>=0) ppOpen(id,j); } },true);
+document.addEventListener("mousedown",ev=>{ const o=ev.target.closest?.("[data-ppo]"), ul=o&&o.closest(".pplist"); if(!ul) return; ev.preventDefault(); ppPick(ul.id.slice(0,-5),+o.dataset.ppo); },true);
+document.addEventListener("focusout",ev=>{ if(ev.target.classList?.contains("ppb")) ppClose(ev.target.id); },true);
+window.qomPipe={button:ppButton,list:ppList};
+/* New quote's Pipeline status: NC_STAT keeps production's wording ("Feasible (75% - 95%)") as the saved value */
+const ncStatName=s=>s.replace(/ \(.*\)$/,"");
 function ncStatHtml(){ return `<div class="pf ncstat"><div class="pf-l"><label id="nc-stat-l" for="nc-stat">Pipeline status${NC_REQ}</label></div>
-  <div class="ncwrap"><div class="pf-box ncstatbox"><button type="button" id="nc-stat" class="ncstatb" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="ncStatList" aria-labelledby="nc-stat-l nc-stat" aria-required="true" aria-describedby="nc-stat-hint">${ncStatLabel(NC.stat)}</button><span class="pf-caret" aria-hidden="true"></span></div><ul class="nclist ncstatlist" id="ncStatList" role="listbox" aria-labelledby="nc-stat-l" hidden></ul></div>
+  <div class="ncwrap"><div class="pf-box ncstatbox">${ppButton("nc-stat",{opts:NC_STAT.map(ncStatName),cur:ncStatName(NC.stat),pick:v=>{ NC.stat=NC_STAT.find(s=>ncStatName(s)===v); },label:"nc-stat-l",attrs:' aria-required="true" aria-describedby="nc-stat-hint"'})}<span class="pf-caret" aria-hidden="true"></span></div>${ppList("nc-stat","nc-stat-l")}</div>
   <span class="pf-hint" id="nc-stat-hint">How likely it is to become an order.</span></div>`; }
-const ncStatCur=()=>Math.max(0,NC_STAT.indexOf(NC.stat));
-const ncStatFind=(ch,from)=>{ ch=ch.toLowerCase(); for(let d=1;d<=NC_STAT.length;d++){ const j=(from+d)%NC_STAT.length; if(NC_STAT[j].toLowerCase().startsWith(ch)) return j; } return -1; };
-function ncStatOpen(i){ const ul=q("#ncStatList"), b=q("#nc-stat"); if(!ul||!b) return; NC.pact=Math.max(0,Math.min(NC_STAT.length-1,i));
-  ul.innerHTML=NC_STAT.map((s,k)=>`<li role="option" id="ncP${k}" data-ncp="${k}" aria-selected="${k===NC.pact}"${s===NC.stat?' class="cur"':""}>${ncStatLabel(s)}${NC_CHECK}</li>`).join("");
-  ul.hidden=false; b.setAttribute("aria-expanded","true"); b.setAttribute("aria-activedescendant","ncP"+NC.pact); q("#ncP"+NC.pact)?.scrollIntoView({block:"nearest"}); }
-function ncStatClose(){ const ul=q("#ncStatList"), b=q("#nc-stat"); if(ul) ul.hidden=true; if(b){ b.setAttribute("aria-expanded","false"); b.removeAttribute("aria-activedescendant"); } }
-function ncStatPick(i){ NC.stat=NC_STAT[i]; ncStatClose(); const b=q("#nc-stat"); if(b) b.innerHTML=ncStatLabel(NC.stat); }
 function ncDefHtml(){ const c=NC.cust;
   return `<div><b>Filled in for you:</b> Responsible <b>Samantha Havas (you)</b> · Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days, or 18 months if Commercial"}</b></div>
     <div class="ncnote">Payer comes from the customer in M3, and Cost Center from your showroom, once the quote is created. You can change these later in Details, and the expiry can be extended.</div>`; }
@@ -362,21 +391,6 @@ nc.addEventListener("keydown",ev=>{ if(ev.target.id!=="nc-cust"||NC.cust) return
 nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-nci]"); if(o){ ev.preventDefault(); ncPick(NC.res[+o.dataset.nci]); } });
 nc.addEventListener("focusout",ev=>{ if(ev.target.id==="nc-cust") setTimeout(()=>{ const ul=q("#ncList"); if(ul&&document.activeElement?.id!=="nc-cust"){ ul.hidden=true; q("#nc-cust")?.setAttribute("aria-expanded","false"); } },0); });
 nc.addEventListener("focusin",ev=>{ if(ev.target.id==="nc-cust"&&!NC.cust&&NC.query) ncList(); });
-/* Pipeline status combobox */
-nc.addEventListener("click",ev=>{ if(!ev.target.closest("#nc-stat")) return; if(q("#ncStatList").hidden) ncStatOpen(ncStatCur()); else ncStatClose(); });
-nc.addEventListener("keydown",ev=>{ if(ev.target.id!=="nc-stat") return; const open=!q("#ncStatList").hidden, n=NC_STAT.length, k=ev.key;
-  if(!open){ if(["ArrowDown","ArrowUp","Enter"," "].includes(k)){ ev.preventDefault(); ncStatOpen(ncStatCur()); }
-    else if(k==="Home"||k==="End"){ ev.preventDefault(); ncStatOpen(k==="Home"?0:n-1); }
-    else if(k.length===1&&/\S/.test(k)){ const j=ncStatFind(k,ncStatCur()); if(j>=0) ncStatOpen(j); }
-    return; }
-  if(k==="ArrowDown"||k==="ArrowUp"){ ev.preventDefault(); ncStatOpen(NC.pact+(k==="ArrowDown"?1:-1)); }
-  else if(k==="Home"||k==="End"){ ev.preventDefault(); ncStatOpen(k==="Home"?0:n-1); }
-  else if(k==="Enter"||k===" "){ ev.preventDefault(); ncStatPick(NC.pact); }
-  else if(k==="Escape"){ ev.preventDefault(); ev.stopPropagation(); ncStatClose(); }
-  else if(k==="Tab") ncStatPick(NC.pact);
-  else if(k.length===1&&/\S/.test(k)){ const j=ncStatFind(k,NC.pact); if(j>=0) ncStatOpen(j); } });
-nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-ncp]"); if(o){ ev.preventDefault(); ncStatPick(+o.dataset.ncp); } });
-nc.addEventListener("focusout",ev=>{ if(ev.target.id==="nc-stat") ncStatClose(); });
 function openCreate(){ NC={cust:null,query:"",act:0,res:[],sub:"",rdd:"",conv:"",spec:null,squery:"",sact:0,sres:[],desc:"",stat:NC_STAT[0],tried:false}; renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
 function leaveCreate(){ document.body.classList.remove("page-create"); }
 nc.addEventListener("click",ev=>{ if(ev.target.closest("#ncDiscard")){ leaveCreate(); setPage("quotes"); return; }

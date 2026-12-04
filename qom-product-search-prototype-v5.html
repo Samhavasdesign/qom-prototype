@@ -413,6 +413,7 @@ table.res .name .pn{font-size:14px;line-height:1.3} /* product names in results 
   .pane.quote .line .lmove{grid-column:1;grid-row:3;margin-top:-9px} /* beside the stepper, which drops to its own row here */
   .pane.quote .line>.qty{margin-top:0}
   .pane.quote .line>.thumb{grid-column:2;grid-row:1;width:64px;height:64px} /* only the line photo, not the smaller kit photos */
+  .pane.quote .line.compact>.thumb{width:40px;height:40px}
   .pane.quote .line .nm{grid-column:3;grid-row:1;min-width:0;overflow-wrap:anywhere}
   .pane.quote .line .more{grid-column:4;grid-row:1}
   .pane.quote .line .amt{grid-column:2/-1;grid-row:2;text-align:left}
@@ -741,21 +742,21 @@ button.thumb:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 @media (prefers-reduced-motion:reduce){.toast.ok,.toast.warn{animation:none}}
 /* ---- commercial line pricing: List $ · Unit $ · Line $ · Margin % under the product, like-items box under Unit $ ---- */
 .line.com{grid-template-columns:18px 80px var(--lthumb,72px) 1fr 28px}
-.line.nothumb{--lthumb:0px} /* Show details off (Sam, Nov 16): no picture column */
-.line.nothumb{padding-top:6px;padding-bottom:6px} /* details off: slimmer rows, the same space above and below (Sam, Nov 16) */
-.line.nothumb .lmove{margin:-5px 0;align-self:center} /* the 38px arrow stack overhangs the 28px stepper by 5px each side, so the title row is only as tall as the stepper or the title */
-.line.nothumb .lmv{height:12px}
+.line.compact{--lthumb:40px} /* Show details off: a 40px photo column (SC call, Dec 3: the photo is how SCs scan a room; it was hidden from Sam, Nov 16) */
+.line.compact>.thumb{width:40px;height:40px;font-size:0!important} /* "no image" and "image failed" keep their grey box or dashed edge, without the words (!important beats FAILED_THUMB's inline 10px) */
+.line.compact{padding-top:6px;padding-bottom:6px} /* details off: slimmer rows, the same space above and below (Sam, Nov 16) */
+.line.compact .lmove{margin:-5px 0;align-self:center} /* the 38px arrow stack overhangs the 28px stepper by 5px each side, so the title row is only as tall as the stepper or the title */
+.line.compact .lmv{height:12px}
 .line .pn .kitinl{margin:0 0 0 6px;vertical-align:1px;font-weight:400;line-height:1.3} /* details off: the Kit tag sits after the title */
-.line.nothumb .lmove .grip{height:14px} /* a 38px move-arrow stack */
-.line.nothumb .qty .stepper{height:28px}
-.line.nothumb>.qty{margin-top:0;align-self:center}
+.line.compact .lmove .grip{height:14px} /* a 38px move-arrow stack */
+.line.compact .qty .stepper{height:28px}
+.line.compact>.qty{margin-top:0;align-self:center}
 /* details off, alerts under the title (Sam, Nov 16): 4px under the title and between alerts, and 8px under the last alert, the same as above the stepper */
-.line.nothumb{row-gap:4px}
-/* details off: no picture column, so everything under the title starts at the title's left edge, not 10px before it (Sam, Nov 16) */
-@container quote (min-width:441px){ .line.nothumb>.cpx,.line.nothumb>.rb,.line.nothumb>.lflag,.line.nothumb>.kitbox,.line.nothumb>.pdet,.line.nothumb>.shiprow{grid-column:4/-1} }
-.line.nothumb .rb{margin-top:0}
+.line.compact{row-gap:4px}
+/* details off: everything under the title starts at the title's left edge, beside the small photo (Sam, Nov 16) */
+@container quote (min-width:441px){ .line.compact>.cpx,.line.compact>.rb,.line.compact>.lflag,.line.compact>.kitbox,.line.compact>.pdet,.line.compact>.shiprow{grid-column:4/-1} }
+.line.compact .rb{margin-top:0}
 
-.line>.thumboff{width:0;height:0;overflow:hidden}
 .line .cpx{grid-column:3/-1;display:grid;grid-template-columns:80px minmax(0,1fr) minmax(0,1fr) 124px;gap:4px 16px;align-items:start;margin:6px 0 4px}
 .cpx .cl{display:block;font-size:12px;color:var(--ink-3);margin-bottom:3px}
 /* List $ (80px) and Margin % (124px) are fixed, just wide enough for their content, so every line's columns line up; Unit $ and Line $ share the rest (Sam, Nov 16) */
@@ -3258,7 +3259,7 @@ function renderQuote(){
     const isOpen=(S.allOpen?!S.folded.includes(r.name):(S.room===r.name&&S.collapsedFor!==r.name))||SEND.focus?.room===r.name; // a room the checklist points into opens too
     const lines=!isOpen?"":r.lines.map((l,li)=>{ const p=CAT.find(x=>x.sku===l.sku); const line=l.qty*l.unit; const open=S.open.includes(l.sku+r.name);
       const com=S.view==="commercial";
-      return `<div class="line${com?" com":""}${crIsAtt(r,l)?" rpatt":""}${S.det?"":" nothumb"}${fcCls(r,l)}${lineFocus(r,l)?" lfocus":""}${findCur(r,l)?" findcur":""}" data-lroom="${esc(r.name)}" data-lsku="${esc(l.sku)}">${lineMove(r,l,p)}${qtyCell(r,l,p,"q"+ri+"_"+li)}${S.det?thumbHtml(p):'<span class="thumboff" aria-hidden="true"></span>'}<div class="nm"><span class="pn">${findHl(p.name,isFindHit(r.name,l.sku))} in ${findHl(p.fin,isFindHit(r.name,l.sku))}${p.kit&&!S.det?' <span class="tag note kitinl">Kit</span>':""}</span>${fcState(r,l)}${crLabel(r,l)}${p.kit&&S.det?kitToggle(r,l,p):""}</div>${com?"":priceCell(l,p,line)}<span class="lacts"><button type="button" class="more" data-more="${esc(r.name)}|${esc(l.sku)}" aria-haspopup="menu" aria-expanded="${S.lmenu===r.name+"|"+l.sku}" aria-label="More actions for ${esc(p.name)}"><svg width="9" height="2.5" viewBox="0 0 14 4" aria-hidden="true"><circle cx="2" cy="2" r="1.5" fill="currentColor"/><circle cx="7" cy="2" r="1.5" fill="currentColor"/><circle cx="12" cy="2" r="1.5" fill="currentColor"/></svg></button></span>${com?comRow(r,l,p,"c"+ri+"_"+li):""}${lineFlag(r,l)}${S.det?pdetails(p,l,isFindHit(r.name,l.sku),"d"+ri+"_"+li):""}${lineAlert(r,l,p)}${fcNote(r,l,p)}${p.kit&&S.det?kitBox(r,l,p):""}${shipRow(r,l)}${S.lmenu===r.name+"|"+l.sku?lineMenu(r,l,p):""}</div>${crAfter(r,l,p)}`; }).join("");
+      return `<div class="line${com?" com":""}${crIsAtt(r,l)?" rpatt":""}${S.det?"":" compact"}${fcCls(r,l)}${lineFocus(r,l)?" lfocus":""}${findCur(r,l)?" findcur":""}" data-lroom="${esc(r.name)}" data-lsku="${esc(l.sku)}">${lineMove(r,l,p)}${qtyCell(r,l,p,"q"+ri+"_"+li)}${thumbHtml(p)}<div class="nm"><span class="pn">${findHl(p.name,isFindHit(r.name,l.sku))} in ${findHl(p.fin,isFindHit(r.name,l.sku))}${p.kit&&!S.det?' <span class="tag note kitinl">Kit</span>':""}</span>${fcState(r,l)}${crLabel(r,l)}${p.kit&&S.det?kitToggle(r,l,p):""}</div>${com?"":priceCell(l,p,line)}<span class="lacts"><button type="button" class="more" data-more="${esc(r.name)}|${esc(l.sku)}" aria-haspopup="menu" aria-expanded="${S.lmenu===r.name+"|"+l.sku}" aria-label="More actions for ${esc(p.name)}"><svg width="9" height="2.5" viewBox="0 0 14 4" aria-hidden="true"><circle cx="2" cy="2" r="1.5" fill="currentColor"/><circle cx="7" cy="2" r="1.5" fill="currentColor"/><circle cx="12" cy="2" r="1.5" fill="currentColor"/></svg></button></span>${com?comRow(r,l,p,"c"+ri+"_"+li):""}${lineFlag(r,l)}${S.det?pdetails(p,l,isFindHit(r.name,l.sku),"d"+ri+"_"+li):""}${lineAlert(r,l,p)}${fcNote(r,l,p)}${p.kit&&S.det?kitBox(r,l,p):""}${shipRow(r,l)}${S.lmenu===r.name+"|"+l.sku?lineMenu(r,l,p):""}</div>${crAfter(r,l,p)}`; }).join("");
     return `<div class="rmblock" data-rm="${esc(r.name)}"><div class="roomhdr${S.room===r.name?' active':''}${S.rmenu===r.name?' menuopen':''}" data-roomhdr="${esc(r.name)}"><span>${rooms.length>1?grip("room",r.name,"",r.name)+" ":""}${roomName(r)} <span class="rcount">· ${r.lines.length} line${r.lines.length===1?"":"s"}</span>${(m=>m?`<span class="rfind">· ${m} match${m===1?"":"es"}</span>`:"")(S.lineQ.trim()?roomHitLines(r.name):0)}${S.room===r.name?'<span class="addtag">Adding here</span>':""}</span><span class="hdrend">${(()=>{ const a=isOpen?{n:0}:roomAttention(r); return a.n?`<span class="rwarn ${a.sev}" title="${a.n} line${a.n===1?"":"s"} in this room need${a.n===1?"s":""} attention">${RI.bad}${a.n} need${a.n===1?"s":""} attention</span>`:""; })()}<button type="button" class="more rmore" data-rmore="${esc(r.name)}" aria-haspopup="menu" aria-expanded="${S.rmenu===r.name}" aria-label="More actions for ${esc(r.name)}">${MORE_DOTS}</button>${S.rmenu===r.name?roomMenu(r):""}<button type="button" class="rchev" data-toggleroom="${esc(r.name)}" aria-expanded="${isOpen}" aria-label="${isOpen?"Fold up":"Open"} ${esc(r.name)}"><svg width="12" height="8" viewBox="0 0 12 8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 1.5l5 5 5-5"/></svg></button></span></div>${!isOpen?'':(lines||`<div class="empty-quote"><b>No products in this room yet</b><button type="button" class="tolink addprod" data-addprod="${esc(r.name)}">Search for products to add here <span aria-hidden="true">→</span></button></div>`)}</div>`;
   }).join("");
   // once any room has products, a full-width row at the end adds another room
@@ -4597,6 +4598,16 @@ html body .ptitle > #quoteTitle{margin-top:0;margin-bottom:0}
 html body .ptitle:has(> #quoteTitle){padding-top:0}
 html.tnav:not(.topnav) body:not(.page-quotes):not(.page-home):not(.page-create) .main>.qback{margin-bottom:4px}
 body.proposal .pfacts{margin-bottom:12px;padding-bottom:10px}
+/* Header alignment (Sam, Dec 4). The Residential / Commercial tag is centred on the title line, sharing the infor badge's centre
+   line (it sat on the title's bottom edge, lower than the badge). Preview PDF and ••• line up with the bottom of the whole header,
+   the facts row, not the title: their negative bottom margin is the 2px under the title row, the facts row's 2px top margin and
+   its 22px text and expiry pill, so they sit just above the divider without making the title row taller. From lg only: narrower,
+   the title row wraps and the buttons drop to their own line under the title, as before. */
+html body.proposal .ptitle .ptype:not([hidden]){align-self:center;margin-top:6px}
+@media (width >= 1024px){ /* lg */
+  html body.proposal .ptitle .pacts{align-self:flex-end;margin-bottom:-26px}
+  html body.proposal .pfacts{padding-right:188px} /* keeps the facts (and badges like "Order 1000480117") clear of the 171px of buttons: they wrap first */
+}
 html body.qlx-on .ql h1{margin-bottom:16px}
 
 /* Badges (Sam, Nov 25): one spec for every label badge, from the design audit's Badge (Spartan badge: full pill, 12px, medium,
@@ -4626,6 +4637,20 @@ html:not(#a) body :is(.qty .stepper,.addpill,.bmbox) [aria-invalid="true"]:focus
 /* Line alerts hug their text (Sam, Nov 25): stock, kit, late-date and status alerts on quote lines are as wide as their
    copy, up to the row's width, instead of stretching across the whole line. */
 html body .line .rb{justify-self:start;width:fit-content;max-width:100%}
+/* Compact lines with something under the title (Sam, Dec 4): alerts, the commercial pricing row, Change finish's kit note,
+   or the price when the quote panel is narrow. The 40px photo spans the title row and the first row under it, so the title
+   row is only as tall as the stepper (28px), not the photo: the title sits 9px above the first alert instead of 14px. The
+   bottom padding matches the space above the title's text box (6px padding plus 5px centring it on the stepper), so the row
+   reads balanced top and bottom. Lines with nothing under the title keep the photo, stepper and title centred together. */
+@container quote (min-width:441px){
+  html body .line.compact:has(>:is(.rb,.lflag,.cpx,.fc-kitph))>.thumb{grid-column:3;grid-row:1/span 2;align-self:start}
+  html body .line.compact:has(>:is(.rb,.lflag,.cpx,.fc-kitph)){padding-bottom:11px}
+  html body .line.compact>.cpx{margin:0} /* commercial pricing: 9px under the title like an alert, and its own 4px bottom margin no longer adds to the 11px */
+}
+@container quote (min-width:441px) and (max-width:600px){ /* narrow panel: the price drops under the title on every line */
+  html body .line.compact>.thumb{grid-column:3;grid-row:1/span 2;align-self:start}
+  html body .line.compact{padding-bottom:11px}
+}
 /* Product search filters match the Quotes list (Sam, Nov 25): a set filter is the Design Audit's "pressed filter", a bronze
    edge on the bronze tint (grey fill and black edge with Bronze accent off; the navy trial's wash with a 1px edge, like the
    list's), its × is the thin grey one (darker on hover), and "Clear all" reads "Clear filters". Black stays for selected scope
@@ -4740,18 +4765,21 @@ html:not(#x) .dnav{padding-top:12px} /* 12px, like the search card's padding, so
 html:not(#x) table.res tr.tray td{column-count:2;column-gap:24px;padding:6px 12px 8px 0;font-size:12px;line-height:18px}
 /* New quote (Dec 1, SC feedback): Pipeline status is a short select, not a full-width field */
 #ncPage .ncstat .pf-box,#ncPage .ncstat .ncwrap{max-width:280px}
-/* ...with the pipeline dots (Sam, Dec 3): a select-only combobox, since a native select can't colour its options. The button fills
-   the field box (which takes the bronze focus edge, so the button draws no ring of its own); the list is the customer search's .nclist */
+/* ...with the pipeline dots (Sam, Dec 3): the shared pipeline status picker (.ppb, .pplist; proposal.js), also in Quick view. A native
+   select can't colour its options. Here the button fills the field box, which takes the bronze focus edge, so the button draws no
+   ring of its own; the list is the customer search's .nclist */
 .ncstatbox{position:relative}
-html:not(#a) body .ncstatb{display:flex;align-items:center;gap:8px;width:100%;height:100%;min-height:var(--control-h,36px);margin:0;padding:0 36px 0 12px;border:0;border-radius:inherit;background:none;box-shadow:none;font:inherit;color:var(--ink);text-align:left;text-transform:none;letter-spacing:normal;cursor:pointer}
-html:not(#a) body .ncstatb:focus-visible{outline:none;box-shadow:none}
-.ncstatb .qlxpipe,.ncstatlist .qlxpipe{gap:8px}
-html:not(#a) .ncstatlist li .qlxpipe{font-size:14px;color:var(--ink)} /* not .nclist's grey 12px second line */
-.ncstatb small,.ncstatlist small{font-size:12px;color:var(--ink-2)}
-html:not(#a) .ncstatlist li{display:flex;align-items:center;gap:8px}
-.ncstatlist li svg{flex:none;margin-left:auto;visibility:hidden;color:var(--ink)}
-.ncstatlist li.cur svg{visibility:visible}
-.ncstatlist li.cur .qlxpipe{font-weight:500}
+html:not(#a) body .ppb{display:flex;align-items:center;gap:8px;width:100%;height:100%;min-height:var(--control-h,36px);margin:0;padding:0 36px 0 12px;border:0;border-radius:inherit;background:none;box-shadow:none;font:inherit;color:var(--ink);text-align:left;text-transform:none;letter-spacing:normal;cursor:pointer}
+html:not(#a) body .ncstatbox .ppb:focus-visible{outline:none;box-shadow:none}
+.ppb .qlxpipe,.pplist .qlxpipe{gap:8px}
+html:not(#a) .pplist li .qlxpipe{font-size:14px;font-weight:400;color:var(--ink)} /* not .nclist's grey 12px second line, nor Quick view's medium values */
+html:not(#a) .pplist li.cur .qlxpipe{font-weight:500}
+.ppb small,.pplist small{font-size:12px;font-weight:400;color:var(--ink-2)}
+/* at least as wide as the field, wider when a status needs it, so "75–95%" never wraps */
+html:not(#a) .pplist{width:max-content;min-width:100%}
+html:not(#a) .pplist li{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.pplist li svg{flex:none;margin-left:auto;padding-left:8px;box-sizing:content-box;visibility:hidden;color:var(--ink)}
+.pplist li.cur svg{visibility:visible}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
@@ -5048,23 +5076,52 @@ function ncSpecHtml(e){ const s=NC.spec, bad=NC.tried&&e.spec;
     <span class="pf-hint" id="nc-spec-hint">The designer or architect, saved as the Primary Specifier Contact. Needed before you send, so add it now if you know it.</span>${ncErr("spec",e)}`; }
 function ncDescHtml(e){ const bad=NC.tried&&e.desc;
   return `<div class="pf"><div class="pf-l"><label for="nc-desc">Project name / quote description${NC_REQ}</label></div><div class="pf-box${bad?" bad":""}"><input id="nc-desc" value="${e_(NC.desc)}" autocomplete="off" placeholder="Like Smith residence or 1240 Lakeshore Drive" aria-required="true" aria-invalid="${!!bad}" aria-describedby="${ncDesc("desc",e,1)}"></div><span class="pf-hint" id="nc-desc-hint">How you'll find it in Quotes &amp; orders.</span>${ncErr("desc",e)}</div>`; }
-/* Pipeline status with the Sales Portal's pipeline dots (Sam, Dec 3), the same dots as the Quotes list and Quick view (.qlxpipe in
-   quotes-list.css). A native select can't colour its options, so it's a select-only combobox: the button shows the current status
-   with its dot, and the list (the customer search's .nclist) a dot on every option and a check on the current one. Arrow keys, Home,
-   End or a first letter move; Enter, Space or Tab pick; Esc closes. Focus stays on the button. */
-const NC_STAT_DOT={Predictable:"pr",Feasible:"fe",Possible:"po",Lead:"le","On Hold":"oh"};
-const ncStatLabel=s=>{ const m=s.match(/^(.*?)(?: \((.*)\))?$/); return `<span class="qlxpipe ${NC_STAT_DOT[m[1]]||""}"><i aria-hidden="true"></i>${e_(m[1])}</span>${m[2]?`<small>${e_(m[2])}</small>`:""}`; };
-const NC_CHECK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+/* Pipeline status picker, with the Sales Portal's pipeline dots (Sam, Dec 3), the same dots as the Quotes list (.qlxpipe in
+   quotes-list.css). A native select can't colour its options, so it's a select-only combobox: the button shows the current status's
+   dot, name and likelihood, and the list (the customer search's .nclist) a dot on every option and a check on the current one.
+   Arrow keys, Home, End or a first letter move; Enter or Space pick; Esc or Tab close without picking (in Quick view a pick saves).
+   Focus stays on the button. Shared by New quote and Quick view (quotes-list.js, through window.qomPipe). Keys are taken at the
+   document's capture phase, so Quick view's own arrows (next quote) and Esc (close the panel) don't fire while the list is in use. */
+const PIPE_DOT={Predictable:"pr",Feasible:"fe",Possible:"po",Lead:"le","On Hold":"oh",Duplicate:"du",Lost:"lo","Crossover Order":"xo"};
+const PIPE_LIK={Predictable:">95%",Feasible:"75–95%",Possible:"<75%"}; /* as the Quotes list writes them */
+const ppLabel=v=>`<span class="qlxpipe ${PIPE_DOT[v]||""}"><i aria-hidden="true"></i>${e_(v)}</span>${PIPE_LIK[v]?`<small>${e_(PIPE_LIK[v])}</small>`:""}`;
+const PP_CHECK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+const PP={}; /* button id -> {opts: status names, cur, act, pick(name)} */
+/* the button (opts are status names; pick runs only when the status changes) and its list, which goes in the same positioned box */
+function ppButton(id,{opts,cur,pick,label,attrs}){ PP[id]={opts,cur,act:0,pick};
+  return `<button type="button" id="${id}" class="ppb" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="${id}-list" aria-labelledby="${label} ${id}"${attrs||""}>${ppLabel(cur)}</button>`; }
+const ppList=(id,label)=>`<ul class="nclist pplist" id="${id}-list" role="listbox" aria-labelledby="${label}" hidden></ul>`;
+const ppEl=id=>[document.getElementById(id),document.getElementById(id+"-list")];
+const ppCur=id=>Math.max(0,PP[id].opts.indexOf(PP[id].cur));
+const ppFind=(id,ch,from)=>{ const o=PP[id].opts; ch=ch.toLowerCase(); for(let d=1;d<=o.length;d++){ const j=(from+d)%o.length; if(o[j].toLowerCase().startsWith(ch)) return j; } return -1; };
+function ppOpen(id,i){ const p=PP[id], [b,ul]=ppEl(id); if(!p||!b||!ul) return; p.act=Math.max(0,Math.min(p.opts.length-1,i));
+  ul.innerHTML=p.opts.map((v,k)=>`<li role="option" id="${id}-o${k}" data-ppo="${k}" aria-selected="${k===p.act}"${v===p.cur?' class="cur"':""}>${ppLabel(v)}${PP_CHECK}</li>`).join("");
+  ul.hidden=false; b.setAttribute("aria-expanded","true"); b.setAttribute("aria-activedescendant",id+"-o"+p.act); document.getElementById(id+"-o"+p.act)?.scrollIntoView({block:"nearest"}); }
+function ppClose(id){ const [b,ul]=ppEl(id); if(ul) ul.hidden=true; if(b){ b.setAttribute("aria-expanded","false"); b.removeAttribute("aria-activedescendant"); } }
+function ppPick(id,i){ const p=PP[id], v=p&&p.opts[i]; if(v==null) return; ppClose(id); if(v===p.cur) return;
+  p.cur=v; const [b]=ppEl(id); if(b) b.innerHTML=ppLabel(v); p.pick(v); }
+document.addEventListener("click",ev=>{ const b=ev.target.closest?.(".ppb"); if(!b||!PP[b.id]) return; if(ppEl(b.id)[1]?.hidden) ppOpen(b.id,ppCur(b.id)); else ppClose(b.id); },true);
+document.addEventListener("keydown",ev=>{ const b=ev.target; if(!b.classList?.contains("ppb")||!PP[b.id]) return;
+  const id=b.id, p=PP[id], n=p.opts.length, k=ev.key, open=!ppEl(id)[1]?.hidden, take=()=>{ ev.preventDefault(); ev.stopPropagation(); };
+  const letter=k.length===1&&/\S/.test(k)&&!ev.metaKey&&!ev.ctrlKey&&!ev.altKey;
+  if(!open){ if(["ArrowDown","ArrowUp","Enter"," "].includes(k)){ take(); ppOpen(id,ppCur(id)); }
+    else if(k==="Home"||k==="End"){ take(); ppOpen(id,k==="Home"?0:n-1); }
+    else if(letter){ const j=ppFind(id,k,ppCur(id)); if(j>=0){ take(); ppOpen(id,j); } }
+    return; }
+  if(k==="ArrowDown"||k==="ArrowUp"){ take(); ppOpen(id,p.act+(k==="ArrowDown"?1:-1)); }
+  else if(k==="Home"||k==="End"){ take(); ppOpen(id,k==="Home"?0:n-1); }
+  else if(k==="Enter"||k===" "){ take(); ppPick(id,p.act); }
+  else if(k==="Escape"){ take(); ppClose(id); }
+  else if(k==="Tab") ppClose(id);
+  else if(letter){ const j=ppFind(id,k,p.act); take(); if(j>=0) ppOpen(id,j); } },true);
+document.addEventListener("mousedown",ev=>{ const o=ev.target.closest?.("[data-ppo]"), ul=o&&o.closest(".pplist"); if(!ul) return; ev.preventDefault(); ppPick(ul.id.slice(0,-5),+o.dataset.ppo); },true);
+document.addEventListener("focusout",ev=>{ if(ev.target.classList?.contains("ppb")) ppClose(ev.target.id); },true);
+window.qomPipe={button:ppButton,list:ppList};
+/* New quote's Pipeline status: NC_STAT keeps production's wording ("Feasible (75% - 95%)") as the saved value */
+const ncStatName=s=>s.replace(/ \(.*\)$/,"");
 function ncStatHtml(){ return `<div class="pf ncstat"><div class="pf-l"><label id="nc-stat-l" for="nc-stat">Pipeline status${NC_REQ}</label></div>
-  <div class="ncwrap"><div class="pf-box ncstatbox"><button type="button" id="nc-stat" class="ncstatb" role="combobox" aria-haspopup="listbox" aria-expanded="false" aria-controls="ncStatList" aria-labelledby="nc-stat-l nc-stat" aria-required="true" aria-describedby="nc-stat-hint">${ncStatLabel(NC.stat)}</button><span class="pf-caret" aria-hidden="true"></span></div><ul class="nclist ncstatlist" id="ncStatList" role="listbox" aria-labelledby="nc-stat-l" hidden></ul></div>
+  <div class="ncwrap"><div class="pf-box ncstatbox">${ppButton("nc-stat",{opts:NC_STAT.map(ncStatName),cur:ncStatName(NC.stat),pick:v=>{ NC.stat=NC_STAT.find(s=>ncStatName(s)===v); },label:"nc-stat-l",attrs:' aria-required="true" aria-describedby="nc-stat-hint"'})}<span class="pf-caret" aria-hidden="true"></span></div>${ppList("nc-stat","nc-stat-l")}</div>
   <span class="pf-hint" id="nc-stat-hint">How likely it is to become an order.</span></div>`; }
-const ncStatCur=()=>Math.max(0,NC_STAT.indexOf(NC.stat));
-const ncStatFind=(ch,from)=>{ ch=ch.toLowerCase(); for(let d=1;d<=NC_STAT.length;d++){ const j=(from+d)%NC_STAT.length; if(NC_STAT[j].toLowerCase().startsWith(ch)) return j; } return -1; };
-function ncStatOpen(i){ const ul=q("#ncStatList"), b=q("#nc-stat"); if(!ul||!b) return; NC.pact=Math.max(0,Math.min(NC_STAT.length-1,i));
-  ul.innerHTML=NC_STAT.map((s,k)=>`<li role="option" id="ncP${k}" data-ncp="${k}" aria-selected="${k===NC.pact}"${s===NC.stat?' class="cur"':""}>${ncStatLabel(s)}${NC_CHECK}</li>`).join("");
-  ul.hidden=false; b.setAttribute("aria-expanded","true"); b.setAttribute("aria-activedescendant","ncP"+NC.pact); q("#ncP"+NC.pact)?.scrollIntoView({block:"nearest"}); }
-function ncStatClose(){ const ul=q("#ncStatList"), b=q("#nc-stat"); if(ul) ul.hidden=true; if(b){ b.setAttribute("aria-expanded","false"); b.removeAttribute("aria-activedescendant"); } }
-function ncStatPick(i){ NC.stat=NC_STAT[i]; ncStatClose(); const b=q("#nc-stat"); if(b) b.innerHTML=ncStatLabel(NC.stat); }
 function ncDefHtml(){ const c=NC.cust;
   return `<div><b>Filled in for you:</b> Responsible <b>Samantha Havas (you)</b> · Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days, or 18 months if Commercial"}</b></div>
     <div class="ncnote">Payer comes from the customer in M3, and Cost Center from your showroom, once the quote is created. You can change these later in Details, and the expiry can be extended.</div>`; }
@@ -5117,21 +5174,6 @@ nc.addEventListener("keydown",ev=>{ if(ev.target.id!=="nc-cust"||NC.cust) return
 nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-nci]"); if(o){ ev.preventDefault(); ncPick(NC.res[+o.dataset.nci]); } });
 nc.addEventListener("focusout",ev=>{ if(ev.target.id==="nc-cust") setTimeout(()=>{ const ul=q("#ncList"); if(ul&&document.activeElement?.id!=="nc-cust"){ ul.hidden=true; q("#nc-cust")?.setAttribute("aria-expanded","false"); } },0); });
 nc.addEventListener("focusin",ev=>{ if(ev.target.id==="nc-cust"&&!NC.cust&&NC.query) ncList(); });
-/* Pipeline status combobox */
-nc.addEventListener("click",ev=>{ if(!ev.target.closest("#nc-stat")) return; if(q("#ncStatList").hidden) ncStatOpen(ncStatCur()); else ncStatClose(); });
-nc.addEventListener("keydown",ev=>{ if(ev.target.id!=="nc-stat") return; const open=!q("#ncStatList").hidden, n=NC_STAT.length, k=ev.key;
-  if(!open){ if(["ArrowDown","ArrowUp","Enter"," "].includes(k)){ ev.preventDefault(); ncStatOpen(ncStatCur()); }
-    else if(k==="Home"||k==="End"){ ev.preventDefault(); ncStatOpen(k==="Home"?0:n-1); }
-    else if(k.length===1&&/\S/.test(k)){ const j=ncStatFind(k,ncStatCur()); if(j>=0) ncStatOpen(j); }
-    return; }
-  if(k==="ArrowDown"||k==="ArrowUp"){ ev.preventDefault(); ncStatOpen(NC.pact+(k==="ArrowDown"?1:-1)); }
-  else if(k==="Home"||k==="End"){ ev.preventDefault(); ncStatOpen(k==="Home"?0:n-1); }
-  else if(k==="Enter"||k===" "){ ev.preventDefault(); ncStatPick(NC.pact); }
-  else if(k==="Escape"){ ev.preventDefault(); ev.stopPropagation(); ncStatClose(); }
-  else if(k==="Tab") ncStatPick(NC.pact);
-  else if(k.length===1&&/\S/.test(k)){ const j=ncStatFind(k,NC.pact); if(j>=0) ncStatOpen(j); } });
-nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-ncp]"); if(o){ ev.preventDefault(); ncStatPick(+o.dataset.ncp); } });
-nc.addEventListener("focusout",ev=>{ if(ev.target.id==="nc-stat") ncStatClose(); });
 function openCreate(){ NC={cust:null,query:"",act:0,res:[],sub:"",rdd:"",conv:"",spec:null,squery:"",sact:0,sres:[],desc:"",stat:NC_STAT[0],tried:false}; renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
 function leaveCreate(){ document.body.classList.remove("page-create"); }
 nc.addEventListener("click",ev=>{ if(ev.target.closest("#ncDiscard")){ leaveCreate(); setPage("quotes"); return; }
@@ -5889,7 +5931,12 @@ html.warm .qlxdtgrid button[aria-pressed="true"]{border-color:var(--navy,#001e52
 /* Quick view: pipeline status and Est. conversion as fields (Sam, Dec 3) */
 .qvfacts .qved dt label{font:inherit;color:inherit}
 .qvfacts .qvsel{position:relative;display:flex;align-items:center}
-.qvfacts .qvsel .qlxpipe{position:absolute;left:10px;pointer-events:none}
+/* Pipeline status is the picker New quote uses (.ppb, .pplist in proposal.css; Sam, Dec 3), so every status shows its dot in the list too.
+   Here it's Quick view's 32px field, with its own edge and the fields' bronze focus edge; the dot no longer sits over a select */
+html:not(#a) body .qvfacts .qvpipe .ppb{height:var(--control-h-sm,32px);min-height:0;padding:0 28px 0 10px;border:1px solid var(--control-line,#8a8a8a);border-radius:var(--r-sm,4px);background:var(--bg);font-size:14px;font-weight:500}
+html:not(#a) body .qvfacts .qvpipe .ppb:is(:focus,:focus-visible){outline:none;border-color:var(--brand);box-shadow:0 0 0 1px var(--brand-mark)}
+.qvfacts .qvpipe .ppb small{font-weight:400}
+html:not(#a) .qvfacts .qvpipe .pplist{left:auto;right:0} /* it sits in the right-hand column, so a list wider than the field grows to the left */
 .qvfacts .qvsel select,.qvfacts .qved input{width:100%;height:var(--control-h-sm,32px);padding:0 28px 0 26px;border:1px solid var(--control-line,#8a8a8a);border-radius:var(--r-sm,4px);background:var(--bg);font:inherit;font-size:14px;font-weight:500;color:var(--ink);appearance:none;-webkit-appearance:none}
 .qvfacts .qved input{padding:0 8px}
 .qvfacts .qvsel .pf-caret{position:absolute;right:10px;pointer-events:none}
@@ -6842,10 +6889,11 @@ const canEd=x=>!x.oo&&!x.ord&&!x.arch&&!payOf(x);
 const toIso=m=>m?m.slice(6)+"-"+m.slice(0,2)+"-"+m.slice(3,5):"", toMdy=i=>i?i.slice(5,7)+"/"+i.slice(8,10)+"/"+i.slice(0,4):"";
 let qvLosing=""; /* the quote whose status was just set to Lost, waiting for its reason */
 function edFacts(x,cv){ const losing=qvLosing===K(x), cur=losing?"Lost":x.pipe;
-  const opts=PIPE.filter(p=>p[0]!=="Crossover Order"||x.pipe==="Crossover Order").map(p=>`<option value="${p[0]}"${p[0]===cur?" selected":""}>${p[0]}${p[1]?" ("+p[1]+")":""}</option>`).join("");
+  /* the pipeline status picker shared with New quote (window.qomPipe in proposal.js; Sam, Dec 3): each status with its dot, as in the list */
+  const opts=PIPE.map(p=>p[0]).filter(v=>v!=="Crossover Order"||x.pipe==="Crossover Order");
   const reason=cur==="Lost"?`<div class="qvsel qvreason"><select id="qvLost" aria-label="Why it was lost"${losing?' class="ph"':""}>${losing?'<option value="" selected disabled>Why was it lost?</option>':""}${LOST.map(l=>`<option value="${l}"${!losing&&l===x.lost?" selected":""}>${lostShort(l)}</option>`).join("")}</select>${ADI.caret}</div>`
     +(losing?`<small class="qvlosthint">Lost quotes are hidden from the list. <button type="button" class="qvlinkb" data-qvlostx>Cancel</button></small>`:""):"";
-  return `<div class="qved"><dt><label for="qvPipe">Pipeline status</label></dt><dd><div class="qvsel"><span class="qlxpipe ${PIPE[RANK[cur]][2]}"><i aria-hidden="true"></i></span><select id="qvPipe">${opts}</select>${ADI.caret}</div>${reason}</dd></div>
+  return `<div class="qved"><dt><label id="qvPipe-l" for="qvPipe">Pipeline status</label></dt><dd><div class="qvsel qvpipe">${window.qomPipe.button("qvPipe",{opts,cur,pick:v=>qvPipePick(x,v),label:"qvPipe-l"})}${ADI.caret}${window.qomPipe.list("qvPipe","qvPipe-l")}</div>${reason}</dd></div>
     <div class="qved"><dt><label for="qvConv">Est. conversion</label></dt><dd><input type="date" id="qvConv" value="${toIso(cv)}" min="${ymdIso(TODAY)}">${cv&&isStale(x)?`<small class="stale">${IC.clock}Date passed. Update it or the status.</small>`:cv&&isSoon(x)?`<small>${IC.cal}In ${daysTo(cv)} ${daysTo(cv)===1?"day":"days"}</small>`:""}</dd></div>`; }
 function edSave(x,set,title_,sub){ const keys=["pipe","lost","conv","edited","editedT","lastBy","myEd","myEdT"], snap=keys.map(k=>[k,k in x,x[k]]), tfC=x.built?tfv("conv"):"";
   const i=shown.findIndex(r=>K(r)===K(x)); set(x);
@@ -6854,9 +6902,11 @@ function edSave(x,set,title_,sub){ const keys=["pipe","lost","conv","edited","ed
   if(shown.some(r=>K(r)===K(x))) qvRender(); else if(shown.length){ X.qv=K(shown[Math.min(Math.max(i,0),shown.length-1)]); qvRender(); } else { qvClose(); q("#qlxQ").focus(); }
   undoToast(title_,sub,()=>{ snap.forEach(([k,has,v])=>{ if(has) x[k]=v; else delete x[k]; }); if(x.built) try{ TF.conv=tfC; }catch(e){} render();
     if(!qv.hidden){ X.qv=K(x); qvRender(); } else adFlash(K(x)); barToast(`Quote ${x.id} is back as it was`,"Change undone."); }); }
+function qvPipePick(x,v){ if(!canEd(x)) return;
+  if(v==="Lost"){ qvLosing=K(x); qvRender(); q("#qvLost")?.focus(); return; }
+  if(v===x.pipe){ qvLosing=""; qvRender(); q("#qvPipe")?.focus(); return; } /* back to the status it had while Lost waited for a reason: nothing to save */
+  qvLosing=""; edSave(x,y=>{ y.pipe=v; delete y.lost; },`Quote ${x.id} is ${v}`,X.archV&&!x.arch?"Pipeline status saved. It's back in Quotes.":"Pipeline status saved."); q("#qvPipe")?.focus(); }
 qv.addEventListener("change",ev=>{ const t=ev.target, x=ALL().find(r=>K(r)===X.qv); if(!x||!canEd(x)) return;
-  if(t.id==="qvPipe"){ const v=t.value; if(v==="Lost"){ qvLosing=K(x); qvRender(); q("#qvLost")?.focus(); return; }
-    qvLosing=""; edSave(x,y=>{ y.pipe=v; delete y.lost; },`Quote ${x.id} is ${v}`,X.archV&&!x.arch?"Pipeline status saved. It's back in Quotes.":"Pipeline status saved."); q("#qvPipe")?.focus(); return; }
   if(t.id==="qvLost"){ const v=t.value; if(!v) return; qvLosing="";
     edSave(x,y=>{ y.pipe="Lost"; y.lost=v; },`Quote ${x.id} marked lost`,`${lostShort(v)}. It's in Lost and archived now, out of the list.`); return; }
   if(t.id==="qvConv"){ const v=toMdy(t.value); if(!v) return;
@@ -7161,8 +7211,8 @@ body:not(.proposal) .tncta{display:none} /* the one-step form is part of the pro
 body.qlx-bronze .tnrecent .rq,body.qlx-bronze .tnrecent button[data-rq="all"]{color:var(--brand)}
 /* the quote page's way back to the list, only while the top bar replaces the breadcrumb */
 .qback{display:none}
-html.tnav:not(.topnav) body:not(.page-quotes):not(.page-home):not(.page-create) .qback{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px -2px;font-size:13px;font-weight:500;color:var(--ink-2);text-decoration:none}
-.qback:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+html.tnav:not(.topnav) body:not(.page-quotes):not(.page-home):not(.page-create) .qback{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px -2px;font-size:13px;font-weight:500;color:var(--bronze,var(--brand,#8c704e));text-decoration:none} /* the same as Quotes & orders' "‹ All projects" (Sam, Dec 4): bronze with a 16px chevron; it was charcoal with a 14px one */
+.qback:hover{text-decoration:underline;text-underline-offset:3px} /* with Bronze accent on, the bronze link hover darkens it (quotes-list.css) */
 /* tight widths (lg to xl): icons go from the links, the search narrows to an icon */
 @media (width < 1280px){ /* xl */
   .tnlinks{--tn-pad:12px}
@@ -7269,7 +7319,7 @@ document.addEventListener("click",ev=>{ if(!ev.target.closest(".tnsplit")) close
 /* back to the list from a quote: the top bar removes the breadcrumb row, so the quote page says where it sits (Sam, Nov 25).
    data-nav="quotes" opens the list as the user left it (v2's own handler) */
 const back=document.createElement("a"); back.href="#"; back.className="qback"; back.dataset.nav="quotes";
-back.innerHTML=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Quotes &amp; orders`;
+back.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Quotes &amp; orders`;
 (q(".ptitle")||q("#quoteTitle"))?.before(back);
 function apply(){ document.documentElement.classList.toggle("tnav",on); closeMenu(); closeRecent(); dispatchEvent(new Event("resize")); if(typeof fitPanes==="function") fitPanes(); if(typeof placeBar==="function") placeBar(); }
 const sw=q("#tnOn"); if(sw){ sw.checked=on; sw.addEventListener("change",()=>{ on=sw.checked; try{ localStorage.setItem("qom-v5-topnav",on?"on":"off"); }catch(e){} apply(); }); }

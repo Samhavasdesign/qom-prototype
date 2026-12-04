@@ -61,8 +61,8 @@ body:not(.proposal) .tncta{display:none} /* the one-step form is part of the pro
 body.qlx-bronze .tnrecent .rq,body.qlx-bronze .tnrecent button[data-rq="all"]{color:var(--brand)}
 /* the quote page's way back to the list, only while the top bar replaces the breadcrumb */
 .qback{display:none}
-html.tnav:not(.topnav) body:not(.page-quotes):not(.page-home):not(.page-create) .qback{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px -2px;font-size:13px;font-weight:500;color:var(--ink-2);text-decoration:none}
-.qback:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+html.tnav:not(.topnav) body:not(.page-quotes):not(.page-home):not(.page-create) .qback{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px -2px;font-size:13px;font-weight:500;color:var(--bronze,var(--brand,#8c704e));text-decoration:none} /* the same as Quotes & orders' "‹ All projects" (Sam, Dec 4): bronze with a 16px chevron; it was charcoal with a 14px one */
+.qback:hover{text-decoration:underline;text-underline-offset:3px} /* with Bronze accent on, the bronze link hover darkens it (quotes-list.css) */
 /* tight widths (lg to xl): icons go from the links, the search narrows to an icon */
 @media (width < 1280px){ /* xl */
   .tnlinks{--tn-pad:12px}

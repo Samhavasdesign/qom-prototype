@@ -906,10 +906,11 @@ const canEd=x=>!x.oo&&!x.ord&&!x.arch&&!payOf(x);
 const toIso=m=>m?m.slice(6)+"-"+m.slice(0,2)+"-"+m.slice(3,5):"", toMdy=i=>i?i.slice(5,7)+"/"+i.slice(8,10)+"/"+i.slice(0,4):"";
 let qvLosing=""; /* the quote whose status was just set to Lost, waiting for its reason */
 function edFacts(x,cv){ const losing=qvLosing===K(x), cur=losing?"Lost":x.pipe;
-  const opts=PIPE.filter(p=>p[0]!=="Crossover Order"||x.pipe==="Crossover Order").map(p=>`<option value="${p[0]}"${p[0]===cur?" selected":""}>${p[0]}${p[1]?" ("+p[1]+")":""}</option>`).join("");
+  /* the pipeline status picker shared with New quote (window.qomPipe in proposal.js; Sam, Dec 3): each status with its dot, as in the list */
+  const opts=PIPE.map(p=>p[0]).filter(v=>v!=="Crossover Order"||x.pipe==="Crossover Order");
   const reason=cur==="Lost"?`<div class="qvsel qvreason"><select id="qvLost" aria-label="Why it was lost"${losing?' class="ph"':""}>${losing?'<option value="" selected disabled>Why was it lost?</option>':""}${LOST.map(l=>`<option value="${l}"${!losing&&l===x.lost?" selected":""}>${lostShort(l)}</option>`).join("")}</select>${ADI.caret}</div>`
     +(losing?`<small class="qvlosthint">Lost quotes are hidden from the list. <button type="button" class="qvlinkb" data-qvlostx>Cancel</button></small>`:""):"";
-  return `<div class="qved"><dt><label for="qvPipe">Pipeline status</label></dt><dd><div class="qvsel"><span class="qlxpipe ${PIPE[RANK[cur]][2]}"><i aria-hidden="true"></i></span><select id="qvPipe">${opts}</select>${ADI.caret}</div>${reason}</dd></div>
+  return `<div class="qved"><dt><label id="qvPipe-l" for="qvPipe">Pipeline status</label></dt><dd><div class="qvsel qvpipe">${window.qomPipe.button("qvPipe",{opts,cur,pick:v=>qvPipePick(x,v),label:"qvPipe-l"})}${ADI.caret}${window.qomPipe.list("qvPipe","qvPipe-l")}</div>${reason}</dd></div>
     <div class="qved"><dt><label for="qvConv">Est. conversion</label></dt><dd><input type="date" id="qvConv" value="${toIso(cv)}" min="${ymdIso(TODAY)}">${cv&&isStale(x)?`<small class="stale">${IC.clock}Date passed. Update it or the status.</small>`:cv&&isSoon(x)?`<small>${IC.cal}In ${daysTo(cv)} ${daysTo(cv)===1?"day":"days"}</small>`:""}</dd></div>`; }
 function edSave(x,set,title_,sub){ const keys=["pipe","lost","conv","edited","editedT","lastBy","myEd","myEdT"], snap=keys.map(k=>[k,k in x,x[k]]), tfC=x.built?tfv("conv"):"";
   const i=shown.findIndex(r=>K(r)===K(x)); set(x);
@@ -918,9 +919,11 @@ function edSave(x,set,title_,sub){ const keys=["pipe","lost","conv","edited","ed
   if(shown.some(r=>K(r)===K(x))) qvRender(); else if(shown.length){ X.qv=K(shown[Math.min(Math.max(i,0),shown.length-1)]); qvRender(); } else { qvClose(); q("#qlxQ").focus(); }
   undoToast(title_,sub,()=>{ snap.forEach(([k,has,v])=>{ if(has) x[k]=v; else delete x[k]; }); if(x.built) try{ TF.conv=tfC; }catch(e){} render();
     if(!qv.hidden){ X.qv=K(x); qvRender(); } else adFlash(K(x)); barToast(`Quote ${x.id} is back as it was`,"Change undone."); }); }
+function qvPipePick(x,v){ if(!canEd(x)) return;
+  if(v==="Lost"){ qvLosing=K(x); qvRender(); q("#qvLost")?.focus(); return; }
+  if(v===x.pipe){ qvLosing=""; qvRender(); q("#qvPipe")?.focus(); return; } /* back to the status it had while Lost waited for a reason: nothing to save */
+  qvLosing=""; edSave(x,y=>{ y.pipe=v; delete y.lost; },`Quote ${x.id} is ${v}`,X.archV&&!x.arch?"Pipeline status saved. It's back in Quotes.":"Pipeline status saved."); q("#qvPipe")?.focus(); }
 qv.addEventListener("change",ev=>{ const t=ev.target, x=ALL().find(r=>K(r)===X.qv); if(!x||!canEd(x)) return;
-  if(t.id==="qvPipe"){ const v=t.value; if(v==="Lost"){ qvLosing=K(x); qvRender(); q("#qvLost")?.focus(); return; }
-    qvLosing=""; edSave(x,y=>{ y.pipe=v; delete y.lost; },`Quote ${x.id} is ${v}`,X.archV&&!x.arch?"Pipeline status saved. It's back in Quotes.":"Pipeline status saved."); q("#qvPipe")?.focus(); return; }
   if(t.id==="qvLost"){ const v=t.value; if(!v) return; qvLosing="";
     edSave(x,y=>{ y.pipe="Lost"; y.lost=v; },`Quote ${x.id} marked lost`,`${lostShort(v)}. It's in Lost and archived now, out of the list.`); return; }
   if(t.id==="qvConv"){ const v=toMdy(t.value); if(!v) return;

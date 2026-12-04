@@ -229,6 +229,16 @@ html body .ptitle > #quoteTitle{margin-top:0;margin-bottom:0}
 html body .ptitle:has(> #quoteTitle){padding-top:0}
 html.tnav:not(.topnav) body:not(.page-quotes):not(.page-home):not(.page-create) .main>.qback{margin-bottom:4px}
 body.proposal .pfacts{margin-bottom:12px;padding-bottom:10px}
+/* Header alignment (Sam, Dec 4). The Residential / Commercial tag is centred on the title line, sharing the infor badge's centre
+   line (it sat on the title's bottom edge, lower than the badge). Preview PDF and ••• line up with the bottom of the whole header,
+   the facts row, not the title: their negative bottom margin is the 2px under the title row, the facts row's 2px top margin and
+   its 22px text and expiry pill, so they sit just above the divider without making the title row taller. From lg only: narrower,
+   the title row wraps and the buttons drop to their own line under the title, as before. */
+html body.proposal .ptitle .ptype:not([hidden]){align-self:center;margin-top:6px}
+@media (width >= 1024px){ /* lg */
+  html body.proposal .ptitle .pacts{align-self:flex-end;margin-bottom:-26px}
+  html body.proposal .pfacts{padding-right:188px} /* keeps the facts (and badges like "Order 1000480117") clear of the 171px of buttons: they wrap first */
+}
 html body.qlx-on .ql h1{margin-bottom:16px}
 
 /* Badges (Sam, Nov 25): one spec for every label badge, from the design audit's Badge (Spartan badge: full pill, 12px, medium,
@@ -258,6 +268,20 @@ html:not(#a) body :is(.qty .stepper,.addpill,.bmbox) [aria-invalid="true"]:focus
 /* Line alerts hug their text (Sam, Nov 25): stock, kit, late-date and status alerts on quote lines are as wide as their
    copy, up to the row's width, instead of stretching across the whole line. */
 html body .line .rb{justify-self:start;width:fit-content;max-width:100%}
+/* Compact lines with something under the title (Sam, Dec 4): alerts, the commercial pricing row, Change finish's kit note,
+   or the price when the quote panel is narrow. The 40px photo spans the title row and the first row under it, so the title
+   row is only as tall as the stepper (28px), not the photo: the title sits 9px above the first alert instead of 14px. The
+   bottom padding matches the space above the title's text box (6px padding plus 5px centring it on the stepper), so the row
+   reads balanced top and bottom. Lines with nothing under the title keep the photo, stepper and title centred together. */
+@container quote (min-width:441px){
+  html body .line.compact:has(>:is(.rb,.lflag,.cpx,.fc-kitph))>.thumb{grid-column:3;grid-row:1/span 2;align-self:start}
+  html body .line.compact:has(>:is(.rb,.lflag,.cpx,.fc-kitph)){padding-bottom:11px}
+  html body .line.compact>.cpx{margin:0} /* commercial pricing: 9px under the title like an alert, and its own 4px bottom margin no longer adds to the 11px */
+}
+@container quote (min-width:441px) and (max-width:600px){ /* narrow panel: the price drops under the title on every line */
+  html body .line.compact>.thumb{grid-column:3;grid-row:1/span 2;align-self:start}
+  html body .line.compact{padding-bottom:11px}
+}
 /* Product search filters match the Quotes list (Sam, Nov 25): a set filter is the Design Audit's "pressed filter", a bronze
    edge on the bronze tint (grey fill and black edge with Bronze accent off; the navy trial's wash with a 1px edge, like the
    list's), its × is the thin grey one (darker on hover), and "Clear all" reads "Clear filters". Black stays for selected scope
@@ -372,15 +396,18 @@ html:not(#x) .dnav{padding-top:12px} /* 12px, like the search card's padding, so
 html:not(#x) table.res tr.tray td{column-count:2;column-gap:24px;padding:6px 12px 8px 0;font-size:12px;line-height:18px}
 /* New quote (Dec 1, SC feedback): Pipeline status is a short select, not a full-width field */
 #ncPage .ncstat .pf-box,#ncPage .ncstat .ncwrap{max-width:280px}
-/* ...with the pipeline dots (Sam, Dec 3): a select-only combobox, since a native select can't colour its options. The button fills
-   the field box (which takes the bronze focus edge, so the button draws no ring of its own); the list is the customer search's .nclist */
+/* ...with the pipeline dots (Sam, Dec 3): the shared pipeline status picker (.ppb, .pplist; proposal.js), also in Quick view. A native
+   select can't colour its options. Here the button fills the field box, which takes the bronze focus edge, so the button draws no
+   ring of its own; the list is the customer search's .nclist */
 .ncstatbox{position:relative}
-html:not(#a) body .ncstatb{display:flex;align-items:center;gap:8px;width:100%;height:100%;min-height:var(--control-h,36px);margin:0;padding:0 36px 0 12px;border:0;border-radius:inherit;background:none;box-shadow:none;font:inherit;color:var(--ink);text-align:left;text-transform:none;letter-spacing:normal;cursor:pointer}
-html:not(#a) body .ncstatb:focus-visible{outline:none;box-shadow:none}
-.ncstatb .qlxpipe,.ncstatlist .qlxpipe{gap:8px}
-html:not(#a) .ncstatlist li .qlxpipe{font-size:14px;color:var(--ink)} /* not .nclist's grey 12px second line */
-.ncstatb small,.ncstatlist small{font-size:12px;color:var(--ink-2)}
-html:not(#a) .ncstatlist li{display:flex;align-items:center;gap:8px}
-.ncstatlist li svg{flex:none;margin-left:auto;visibility:hidden;color:var(--ink)}
-.ncstatlist li.cur svg{visibility:visible}
-.ncstatlist li.cur .qlxpipe{font-weight:500}
+html:not(#a) body .ppb{display:flex;align-items:center;gap:8px;width:100%;height:100%;min-height:var(--control-h,36px);margin:0;padding:0 36px 0 12px;border:0;border-radius:inherit;background:none;box-shadow:none;font:inherit;color:var(--ink);text-align:left;text-transform:none;letter-spacing:normal;cursor:pointer}
+html:not(#a) body .ncstatbox .ppb:focus-visible{outline:none;box-shadow:none}
+.ppb .qlxpipe,.pplist .qlxpipe{gap:8px}
+html:not(#a) .pplist li .qlxpipe{font-size:14px;font-weight:400;color:var(--ink)} /* not .nclist's grey 12px second line, nor Quick view's medium values */
+html:not(#a) .pplist li.cur .qlxpipe{font-weight:500}
+.ppb small,.pplist small{font-size:12px;font-weight:400;color:var(--ink-2)}
+/* at least as wide as the field, wider when a status needs it, so "75–95%" never wraps */
+html:not(#a) .pplist{width:max-content;min-width:100%}
+html:not(#a) .pplist li{display:flex;align-items:center;gap:8px;white-space:nowrap}
+.pplist li svg{flex:none;margin-left:auto;padding-left:8px;box-sizing:content-box;visibility:hidden;color:var(--ink)}
+.pplist li.cur svg{visibility:visible}

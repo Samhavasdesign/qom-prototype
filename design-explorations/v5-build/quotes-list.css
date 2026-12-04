@@ -601,7 +601,12 @@ html.warm .qlxdtgrid button[aria-pressed="true"]{border-color:var(--navy,#001e52
 /* Quick view: pipeline status and Est. conversion as fields (Sam, Dec 3) */
 .qvfacts .qved dt label{font:inherit;color:inherit}
 .qvfacts .qvsel{position:relative;display:flex;align-items:center}
-.qvfacts .qvsel .qlxpipe{position:absolute;left:10px;pointer-events:none}
+/* Pipeline status is the picker New quote uses (.ppb, .pplist in proposal.css; Sam, Dec 3), so every status shows its dot in the list too.
+   Here it's Quick view's 32px field, with its own edge and the fields' bronze focus edge; the dot no longer sits over a select */
+html:not(#a) body .qvfacts .qvpipe .ppb{height:var(--control-h-sm,32px);min-height:0;padding:0 28px 0 10px;border:1px solid var(--control-line,#8a8a8a);border-radius:var(--r-sm,4px);background:var(--bg);font-size:14px;font-weight:500}
+html:not(#a) body .qvfacts .qvpipe .ppb:is(:focus,:focus-visible){outline:none;border-color:var(--brand);box-shadow:0 0 0 1px var(--brand-mark)}
+.qvfacts .qvpipe .ppb small{font-weight:400}
+html:not(#a) .qvfacts .qvpipe .pplist{left:auto;right:0} /* it sits in the right-hand column, so a list wider than the field grows to the left */
 .qvfacts .qvsel select,.qvfacts .qved input{width:100%;height:var(--control-h-sm,32px);padding:0 28px 0 26px;border:1px solid var(--control-line,#8a8a8a);border-radius:var(--r-sm,4px);background:var(--bg);font:inherit;font-size:14px;font-weight:500;color:var(--ink);appearance:none;-webkit-appearance:none}
 .qvfacts .qved input{padding:0 8px}
 .qvfacts .qvsel .pf-caret{position:absolute;right:10px;pointer-events:none}
