@@ -555,8 +555,8 @@ html.warm .qlxdtpre button[aria-pressed="true"]{border-color:var(--navy,#001e52)
 .qlxt .c-mine{white-space:nowrap}
 /* a left-aligned column after the right-aligned amounts (Total, Paid, Unshipped) starts 32px in, not 8px (Sam, Dec 3: Total and
    Your last edit met in the middle with 18px between them, Total's arrow against the next heading) */
-.qlxt td:is(.c-tot,.c-paid,.c-ship)+td:is(.c-mine,.c-sc){padding-left:32px}
-.qlxt th:is(.c-tot,.c-paid,.c-ship)+th:is(.c-mine,.c-sc) :is(button,.th){padding-left:32px}
+.qlxt td:is(.c-tot,.c-paid,.c-ship)+td:is(.c-mine,.c-sc,.c-exp){padding-left:32px}
+.qlxt th:is(.c-tot,.c-paid,.c-ship)+th:is(.c-mine,.c-sc,.c-exp) :is(button,.th){padding-left:32px}
 .qlxt tr.qlxgrp td{padding:14px 12px 6px;border-bottom:1px solid var(--line);background:var(--bg);font-size:12px;font-weight:500;letter-spacing:.04em;text-transform:uppercase;color:var(--ink-2);cursor:default}
 .qlxt tr.qlxgrp:hover td{background:var(--bg)}
 /* ---- Needs your attention on the right (Sam, Dec 1): from xl up it's a right-hand column that starts level with the page title
@@ -688,7 +688,6 @@ body.qlx-bronze .qvtri .qlxarchb{color:var(--brand-on-fill,#7a6143)} /* on the g
 .qlxt .p2.qlxattr.red{color:var(--destructive,#c62828)}
 .qlxt .p2.qlxattr.amber{color:var(--warning,#a94e08)}
 /* the reason line (Sam, Dec 4): under its row, the two read as one; a 3px edge in the reason's status colour down both */
-.qlxt tbody tr.qlxattr-row td{border-bottom:0}
 .qlxt tbody tr.qlxwhy td{padding:0 8px 12px 8px;height:auto;white-space:normal;font-size:13px;line-height:18px;color:var(--ink-2)}
 .qlxwhy-l{display:inline-flex;align-items:center;gap:4px;font-weight:500;margin-right:6px;vertical-align:top}
 .qlxwhy-l svg{flex:none}
@@ -769,7 +768,6 @@ html.warm .qlx .qlxtrow .qlxarchent:hover em{background:#fff}
 .qlxgh th{padding:4px 12px 4px 16px !important}
 .qlxgh.all th{padding:8px 12px 8px 16px !important}
 .qlxgmore td{padding:6px 12px 6px 16px !important}
-.qlxt tbody tr.qlxattr-row td{height:auto;padding-top:8px;padding-bottom:0}
 .qlxt tbody tr.qlxwhy td{padding:8px 12px 8px 16px}
 /* the wider cells cost 20px with Sales consultant showing at 1440 (Commercial SC, Everyone ran past the border), so the project name
    gives it back there, below 2xl: 144px instead of 164 */

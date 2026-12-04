@@ -279,7 +279,7 @@ const TABS={quotes:{name:"Quotes",one:"quote",
 const tabOk=(x,t)=>t==="quotes"?!x.ord:t==="orders"?!!x.ord:false;
 /* Delivery address is its own column (Sam, Dec 3): it was a grey line under the project, which read as the project's address and cut
    off the town. It's the quote's (or order's) Delivery Address from Shipping Information, street over town; QOM has no project address */
-const COLSQ=[["id","Quote"],["proj","Project"],["addr","Delivery address"],["desc","Description"],["spec","Specifier"],["pipe","Pipeline status"],["tot","Total"],["sc","Sales consultant"],["mine","Last edited"],["exp","Expires"]];
+const COLSQ=[["id","Quote"],["proj","Project"],["addr","Delivery address"],["desc","Description"],["spec","Specifier"],["pipe","Pipeline status"],["tot","Total"],["sc","Sales consultant"],["exp","Expires"],["mine","Last edited"]]; /* Last edited last (Sam, Dec 4, later; Expires was last for an hour) */
 const COLSO=[["odate","Order"],["proj","Project"],["addr","Delivery address"],["desc","Description"],["spec","Specifier"],["tot","Total"],["paid","Paid"],["ship","Unshipped"],["sc","Sales consultant"]];
 /* every sort a tab offers, in the Sort menu's order; a sort whose key is also a column makes that column's header sortable.
    More sorting (Dec 1, Leslie Petty): "we want to be able to click on the word project or description and have it sort by those
@@ -529,14 +529,11 @@ function pipeCell(x,att){ if(x.oo) return `<span class="qlxsrc">Order</span><spa
   /* in the table the likelihood is a tooltip (it made the table too wide at 1440px); the filter shows it in full */
   return `<span class="qlxpipe ${d[2]}"${d[1]?` title="${x.pipe} (${d[1]})"`:x.lost?` title="${esc(x.lost)}"`:""}><i aria-hidden="true"></i>${esc(pipeName(x))}${d[1]?`<span class="sr"> (${d[1]})</span>`:""}</span>`
     /* one note under the status, the one that needs attention first */
-    +(att?""/* the reason has its own line under the row (Sam, Dec 4) */:x.arch?`<span class="p2 archt" title="Archived ${fmt(x.arch.date)}">${IC.arch}Archived<span class="sr"> ${fmt(x.arch.date)}</span></span>`
+    +(att?attNote(att)/* the reason under the status, in its colour (Sam, Dec 4, later; it had its own line under the row for a few hours) */:x.arch?`<span class="p2 archt" title="Archived ${fmt(x.arch.date)}">${IC.arch}Archived<span class="sr"> ${fmt(x.arch.date)}</span></span>`
     :payOf(x)?payNote(payOf(x))
     :isSent(x)?`<span class="p2 sentn" title="Sent to the client ${fmt(x.sent.date)} with a payment link. Deposit ${usd0(rowTotal(x)*x.sent.depR)} not paid yet.">${IC.send}Awaiting payment<span class="sr">: sent ${fmt(x.sent.date)}, deposit ${usd0(rowTotal(x)*x.sent.depR)} not paid</span></span>`
     :isStale(x)&&daysTo(rowConv(x))<-14?`<span class="p2 stale" title="Estimated conversion date was ${fmt(rowConv(x))}. Update the date or the status so the forecast stays right.">${IC.clock}Conv. date passed</span>`:""); }
 /* the reason under the status in the top-of-list group: icon and label in its status colour, the detail and next step as a tooltip */
-/* the reason line under each row in the group (Sam, Dec 4: say why it needs your attention, not only a status note): the reason in its
-   status colour with its icon, then what happened and what to do, across the table. Same row key, so a click opens the same Quick view */
-const whyRow=(x,a,nc)=>`<tr class="qlxwhy qlxs-${a.s}" data-qlxrow="${K(x)}" data-qlxtri><td colspan="${nc}"><span class="qlxwhy-l">${a.ic}${esc(a.l)}</span><span class="qlxwhy-t">${esc(a.t||a.a)}</span>${''/* status and a short action only (Sam, Dec 4); what happened and why is in Quick view */}</td></tr>`;
 const attNote=a=>`<span class="p2 qlxattr ${a.s}" title="${esc(a.w+" "+a.a)}">${a.ic}${a.l}<span class="sr">: ${esc(a.w+" "+a.a)}</span></span>`;
 const payNote=p=>p.st==="held"
   ?`<span class="p2 paid held" title="The deposit was paid ${fmt(p.date)}, but M3 couldn’t create the order (${HELD_WHY}). It’s on hold until your CSS releases it in M3.">${IC.cash}Paid, order held</span>`
@@ -769,8 +766,8 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
     <td class="c-pipe">${pipeCell(x,att)}</td>
     ${X.tot?`<td class="c-tot">${tot?usd0(tot):`<span class="none">$0</span>`}</td>`:""}
     ${showSC()?`<td class="c-sc">${x.sc?hl(x.sc,ws):`<span class="none">—</span>`}</td>`:""}
-    <td class="c-edited c-mine">${edCell(x,"")}</td>
-    <td class="c-exp c-qv">${expCell(x,dd,soon,gone)}${qvb(x)}</td></tr>`; };
+    <td class="c-exp">${expCell(x,dd,soon,gone)}</td>
+    <td class="c-edited c-mine c-qv">${edCell(x,"")}${qvb(x)}</td></tr>`; };
   const oName=TABS[other].name.toLowerCase(), tName=TABS[X.tab].name.toLowerCase();
   /* Needs your attention moves its quotes out of the list (Sam, Dec 4, iteration B): the rows shown in the group above aren't repeated
      below it; folded, they're back in their place */
@@ -800,7 +797,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
     ab.hidden=!L.length; ab.innerHTML="";
     if(L.length){ const red=L.filter(o=>o.a.s==="red").length, nc=COLS_.length, cap=attMore?L.length:3;
       ab.innerHTML=`<tr class="qlxgh"><th colspan="${nc}" scope="colgroup"><button type="button" class="qlxghb" data-qlxattfold aria-expanded="${!folded}">${IC.chev}<span>Needs attention</span><em${red?' class="red"':""}>${L.length}</em></button></th></tr>`
-        +(folded?"":L.slice(0,cap).map(o=>qRow(o.x,o.a)+whyRow(o.x,o.a,nc)).join("")
+        +(folded?"":L.slice(0,cap).map(o=>qRow(o.x,o.a)).join("")
           +(L.length>3?`<tr class="qlxgmore"><td colspan="${nc}"><button type="button" class="qlxarchb" data-qlxattmore>${attMore?"Show fewer":`Show ${L.length-3} more`}</button></td></tr>`:""))
         +`<tr class="qlxgh all"><th colspan="${nc}" scope="colgroup"><span>${folded?"All your quotes":"Other quotes"}</span></th></tr>`; } }
   /* loading and error, drawn over what render just built */
