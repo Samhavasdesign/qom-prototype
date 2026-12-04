@@ -11,7 +11,7 @@
    Wraps v2's sendItems, renderSend, sendClient and renderQuote. Mock only. */
 (function(){
 const q=s=>document.querySelector(s);
-const O=window.qomOrd={mode:"std",pay:"none",ord:"",nc:false,paidDate:"11/25/2026",paidTime:"2:14 PM",ordDate:"",convAt:""};
+const O=window.qomOrd={why:"credit hold",mode:"std",pay:"none",ord:"",nc:false,paidDate:"11/25/2026",paidTime:"2:14 PM",ordDate:"",convAt:""};
 const MODES={std:["Standard",""],trade:["Trade",""],samples:["At no charge · Samples","Samples"],warranty:["At no charge · Warranty replacement","Warranty Replacement"],sales:["At no charge · Sales order","Sales Order"]};
 const isNc=()=>!!MODES[O.mode][1];
 const NEW_ORD="1000480117";
@@ -46,15 +46,15 @@ const bn=document.createElement("div"); bn.className="extbn ordbn"; bn.id="ordBa
 q("#extBanner")?.after(bn);
 function bannerHtml(){
   if(O.ord) return ["ok",`${IC.check}<span><b>${O.nc?`Converted to order ${O.ord}`:`Order ${O.ord} created`}.</b> ${O.nc?`At no charge, today at ${O.convAt}.`:`The client paid the deposit ${fmtD(O.paidDate)} at ${O.paidTime}, and M3 created the order.`}</span><button type="button" class="tolink" data-ord="open">Open order</button>`];
-  if(O.pay==="pending") return ["info",`${IC.info}<span><b>Deposit paid ${fmtD(O.paidDate)} at ${O.paidTime}. M3 is creating the order.</b> Its number shows here when it's ready, usually within a few minutes. If M3 is slow, QOM keeps trying for up to 24 hours.</span>`];
-  if(O.pay==="held") return ["bad",`${IC.alert}<span><b>Deposit paid, but M3 couldn't create the order.</b> The payment is on hold until someone releases it. Ask your CSS, and give them the quote number.</span>`];
+  if(O.pay==="pending") return ["info",`${IC.info}<span><b>Deposit paid ${fmtD(O.paidDate)} at ${O.paidTime}. M3 is creating the order.</b> Its number shows here when it's ready, usually within a few minutes. If M3 is slow, QOM keeps trying for up to 24 hours. Until then, don’t change this quote: saved changes go into the order.</span>`];
+  if(O.pay==="held") return ["bad",`${IC.alert}<span><b>Deposit paid ${fmtD(O.paidDate)}, but M3 couldn’t create the order (${O.why}).</b> Don’t change this quote: saved changes go into the client’s order. Ask your CSS to release it in M3, and give them the quote number. The client was told to contact you if they don’t get a confirmation within 24 hours.</span>`];
   return null; }
 
 /* ---------- Before you send: what the order paths add ---------- */
 const oSendItems=sendItems;
 sendItems=function(){ const items=oSendItems.apply(this,arguments), add=[];
   if(!O.ord&&O.pay==="pending") add.push({id:"paid",st:"prog",t:"Deposit paid, order being created",d:`The client paid ${fmtD(O.paidDate)} at ${O.paidTime}. M3 is creating the order, so there's nothing left to send.`});
-  if(!O.ord&&O.pay==="held") add.push({id:"paid",st:"block",t:"Deposit paid, order on hold",d:"M3 rejected the order, so the payment waits for someone to release it. Ask your CSS."});
+  if(!O.ord&&O.pay==="held") add.push({id:"paid",st:"block",t:"Deposit paid, order on hold",d:`M3 couldn’t create the order (${O.why}), so the payment waits until your CSS releases it in M3. Don’t change the quote meanwhile: saved changes go into the order.`});
   if(isNc()&&!O.ord) add.push(O.mode==="sales"
     ?{id:"nctype",st:"block",t:"Sales orders can't convert at no charge",d:"Only Samples and Warranty Replacement quotes convert at no charge. Change the order type, or turn off At No Charge to send it with a payment link."}
     :{id:"nctype",st:"done",t:`${MODES[O.mode][1]} at no charge`,d:"This order type can convert at no charge"});
@@ -124,6 +124,23 @@ function confirmConvert(){
           <div class="dlgbtns"><button type="button" class="btn ghost" data-oc="close">Close</button><button type="button" class="btn" data-oc="open">Open order</button></div></div>`;
         d.querySelector("#ocT").focus(); $("#sendLive").textContent=`Converted to order ${O.ord}.`; },1600); } });
 }
+/* Saving a paid quote (Dec 4, from the repo check): production lets the SC edit a quote whose deposit is paid but has no order
+   yet, and M3 builds the order from the quote as it is when the order is created or released, so saved changes land in the
+   client's order. Ask before saving. Whether the build should lock the quote instead is for Pauline. */
+const oSave=saveQuote;
+saveQuote=function(){ if(O.ord||(O.pay!=="pending"&&O.pay!=="held")) return oSave.apply(this,arguments);
+  const F=footState(); if(!F.dirty||F.bad||F.ess||SEND.saving||F.run) return oSave.apply(this,arguments);
+  /* only the footer's Save asks; Save and leave (global search) already asks in its own dialog */
+  if(!window.event?.target?.closest?.("#saveBtn")) return oSave.apply(this,arguments);
+  const back=document.activeElement, d=document.createElement("div"); d.className="dlgwrap ordcv";
+  d.innerHTML=`<div class="dlg ocdlg" role="alertdialog" aria-modal="true" aria-labelledby="osT" aria-describedby="osD"><h2 id="osT" tabindex="-1">Save changes to a paid quote?</h2>
+    <p id="osD" class="dlgwhat">The client has paid the deposit. ${O.pay==="held"?"When your CSS releases the order in M3":"When M3 creates the order"}, it uses the quote as it is then, so these changes will go into the client’s order.</p>
+    <div class="dlgbtns"><button type="button" class="btn ghost" data-os="cancel">Don’t save</button><button type="button" class="btn" data-os="go">Save anyway</button></div></div>`;
+  document.body.append(d); d.querySelector('[data-os="cancel"]').focus();
+  const close=()=>{ d.remove(); back?.focus?.(); };
+  d.addEventListener("keydown",ev=>{ if(ev.key==="Escape"){ ev.stopPropagation(); close(); } });
+  d.addEventListener("click",ev=>{ const b=ev.target.closest("[data-os]"); if(!b){ if(ev.target===d) close(); return; }
+    close(); if(b.dataset.os==="go") oSave(); }); };
 /* Open order goes to the order page (Dec 3), by way of Quotes & orders, so its back link returns to the list */
 function openOrd(){ setPage("quotes"); if(window.qomOpenOrder) window.qomOpenOrder(O.ord); }
 bn.addEventListener("click",ev=>{ if(ev.target.closest('[data-ord="open"]')) openOrd(); });
