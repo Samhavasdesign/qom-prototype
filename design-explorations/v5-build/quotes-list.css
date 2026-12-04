@@ -791,3 +791,13 @@ html.warm .qlx .qlxtrow .qlxarchent:hover em{background:#fff}
 @media (width < 768px){ .qlx #qlxProj h1{font-size:24px;line-height:32px} } /* md */
 .qlx #qlxProj .qlxph-meta{margin:0 0 16px}
 .qlxbuy{text-decoration:underline dotted;text-decoration-color:var(--ink-3,#8a8a8a);text-underline-offset:4px;cursor:help}
+
+/* inside a project (Sam, Dec 4, later): the header and the Quotes / Orders tabs are one grey band (theme v1's fill, rounded), so the
+   tabs read as the project's own, not the list's; the toolbar and table sit on white under it. Links and the tab counts take the
+   fill's colours: the back link in the darker link bronze (5.2:1 on the grey), unselected counts white */
+#quotesPage.qlx-inproj .qlx .qlxph#qlxProj{margin:0;padding:20px 24px 12px;background:var(--surface,#f3f3f3);border-radius:var(--r-lg,8px) var(--r-lg,8px) 0 0}
+#quotesPage.qlx-inproj .qlx .qlxtabs{margin:0;padding:0 10px;background:var(--surface,#f3f3f3);border-bottom:1px solid var(--line);border-radius:0 0 var(--r-lg,8px) var(--r-lg,8px)}
+#quotesPage.qlx-inproj .qlx #qlxProj .qlxback{color:var(--brand-on-fill,#7a6143)}
+#quotesPage.qlx-inproj .qlx #qlxProj .qlxback:hover{color:var(--brand-hover,#5f4b34)}
+#quotesPage.qlx-inproj .qlx .qlxtab:not([aria-selected="true"]) em{background:var(--bg,#fff)}
+body.qlx-bronze #quotesPage.qlx-inproj .qlx .qlxtab[aria-selected="true"]{border-bottom-color:var(--brand-on-fill,#7a6143)}

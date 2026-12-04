@@ -455,7 +455,7 @@ function projSummary(p,rs){ const quotes=rs.filter(x=>!x.ord), open=quotes.filte
   return {name:p,rows:rs,quotes,open,orders,buyers:[...new Set(rs.map(x=>title(x.cust)))],spec:specOf(lead),addr:rowAddr(lead)||rs.map(rowAddr).find(Boolean)||"",m3:(rs.find(x=>x.m3)||{}).m3||"",
     type:rs.some(x=>x.type==="Commercial")?(rs.some(x=>x.type!=="Commercial")?"Residential and commercial":"Commercial"):"Residential",act:rs.map(actKey).sort().pop()||"",openTot:open.reduce((a,x)=>a+rowTotal(x),0),
     mine:rs.some(x=>x.sc===QL.ME),team:rs.some(x=>QL.TEAM.includes(x.sc))}; }
-function projOf(p){ return projSummary(p,ALL().filter(x=>x.proj===p&&!x.oo&&(X.com||x.type!=="Commercial"))); }
+function projOf(p){ return projSummary(p,ALL().filter(x=>x.proj===p&&!x.oo&&(X.com||x.type!=="Commercial")&&(X.role==="com"||x.type!=="Commercial"))); } /* the header counts what the tabs show (Sam, Dec 4): a residential SC never sees commercial work (Kelli's rule), so it isn't counted, listed as a purchaser or named in the type either */
 /* a project is Mine (or My team's) when one of its quotes or orders is; search looks across everything in it */
 function projList(){ const ws=words(), m=new Map();
   ALL().forEach(x=>{ if(!x.proj||x.oo||!(X.com||x.type!=="Commercial")) return; if(!m.has(x.proj)) m.set(x.proj,[]); m.get(x.proj).push(x); });
