@@ -6227,6 +6227,14 @@ html.warm .qlx .qlxtrow .qlxarchent:hover em{background:#fff}
   .qlx.qlx-sc{--qlx-desc-w:96px}
   .qlx.qlx-sc .qlxt .qlxsince{max-width:120px;overflow:hidden;text-overflow:ellipsis}
 }
+/* the project as the page (Sam, Dec 4): no box; the name takes the page title's place and style; v2's "Quotes & orders" title hides */
+#quotesPage.qlx-inproj #qlTitle{display:none}
+.qlx .qlxph#qlxProj{max-width:none;margin:0 0 24px;padding:0;border:0;border-radius:0;background:none}
+.qlx #qlxProj .qlxback{margin:0 0 4px}
+.qlx #qlxProj h1{margin:0 0 6px;font-family:var(--serif);font-weight:400;font-size:30px;line-height:36px;color:var(--foreground,var(--ink));outline:none}
+@media (width < 768px){ .qlx #qlxProj h1{font-size:24px;line-height:32px} } /* md */
+.qlx #qlxProj .qlxph-meta{margin:0 0 16px}
+.qlxbuy{text-decoration:underline dotted;text-decoration-color:var(--ink-3,#8a8a8a);text-underline-offset:4px;cursor:help}
 </style>
 <script>
 /* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332; brief "Improved Quote Search") ====
@@ -6692,10 +6700,10 @@ function projList(){ const ws=words(), m=new Map();
   return [...m].map(([p,rs])=>projSummary(p,rs)).filter(P=>P.rows.some(x=>inScope(x))&&(!X.specs.size||X.specs.has(P.spec.firm))
     &&ws.every(w=>[P.name,P.addr,P.spec.firm,P.spec.name,P.m3,...P.rows.flatMap(x=>[x.id,x.ord,x.cust,x.desc,x.sc])].some(v=>String(v||"").toLowerCase().includes(w))))
     .sort((a,b)=>a.act<b.act?1:a.act>b.act?-1:0); } /* most recent activity first, as Q2O */
-function openProject(p){ if(!p) return; X.proj=p; X.q=""; q("#qlxQ").value=""; syncQx(); X.found=""; X.page=1; closePops();
+function openProject(p){ if(!p) return; if(!X.proj) X.projFrom=X.tab; X.proj=p; X.q=""; q("#qlxQ").value=""; syncQx(); X.found=""; X.page=1; closePops();
   const t=rowsFor("quotes").length?"quotes":"orders"; if(X.tab!==t){ X.sortBy[X.tab]=[X.sort,X.dir]; X.tab=t; [X.sort,X.dir]=X.sortBy[t]; }
   render(); q("#qlxProjT")?.focus({preventScroll:false}); }
-function closeProject(toList){ const p=X.proj; X.proj=""; X.page=1; if(toList) setTab("projects"); else render();
+function closeProject(toList){ const p=X.proj; X.proj=""; X.page=1; if(toList) setTab("projects"); else if(X.projFrom&&X.projFrom!==X.tab) setTab(X.projFrom); else render();
   if(toList) root.querySelector(`tr[data-qlxprow="${CSS.escape(p)}"]`)?.focus(); }
 
 /* ---------- Needs your attention (Dec 1): replaces Pick up where you left off on the list, which the Last edited sort now covers
@@ -6845,12 +6853,17 @@ if(window.ResizeObserver){ const ro_=new ResizeObserver(()=>fitAttn()); ro_.obse
 if(window.MutationObserver){ new MutationObserver(()=>fitRule()).observe(root.querySelector(".qlxbar"),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]}); } /* a pill's label changing or Clear filters coming and going doesn't resize the row; one call per batch of changes */
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitRule); /* refit when its rows or the filter row change height (fonts loading, wrapping) */
 /* the project you're in: its name, specifier, address, and what's in it, over the Quotes and Orders tabs */
-function renderProjHead(){ const ph=q("#qlxProj"); ph.hidden=!X.proj; if(!X.proj){ ph.innerHTML=""; return; } const P=projOf(X.proj);
-  ph.innerHTML=`<div class="qlxph-top"><button type="button" class="qlxback" data-qlx="projects">${IC.left}All projects</button><button type="button" class="qlxarchb" data-qlx="noproj">Show all quotes and orders</button></div>
-    <p class="qlxph-eye">${IC.folder}Project</p><h2 id="qlxProjT" tabindex="-1">${esc(P.name)}</h2>
+/* the project is the page (Sam, Dec 4): its name is the page title in place of "Quotes & orders", with no box, no "Project" label and one
+   way back, to where it was opened from ("‹ Projects", or "‹ Quotes & orders" from a quote's or order's project name); it replaces
+   "All projects" and "Show all quotes and orders". Purchasers is a count, the names its tooltip, so the stats stay one line.
+   The top bar's Quotes & orders stays current. Clear filters no longer leaves the project */
+function renderProjHead(){ const ph=q("#qlxProj"); ph.hidden=!X.proj; root.parentNode?.classList.toggle("qlx-inproj",!!X.proj); if(!X.proj){ ph.innerHTML=""; return; } const P=projOf(X.proj);
+  const fromList=X.projFrom==="projects", buy=P.buyers.join(", ");
+  ph.innerHTML=`<button type="button" class="qlxback" data-qlx="${fromList?"projects":"noproj"}">${IC.left}${fromList?"Projects":"Quotes &amp; orders"}</button>
+    <h1 id="qlxProjT" tabindex="-1">${esc(P.name)}</h1>
     <p class="qlxph-meta">${[P.spec.firm?`Specifier <b>${esc(P.spec.firm)}</b>${P.spec.name?` · ${esc(P.spec.name)}`:""}`:"",P.addr?esc(P.addr):"",esc(P.type),P.m3?`M3 project ${esc(P.m3)}`:""].filter(Boolean).join('<span aria-hidden="true"> · </span>')}</p>
     <dl class="qlxph-stats"><div><dt>Open quotes</dt><dd>${P.open.length}</dd></div><div><dt>Orders</dt><dd>${P.orders.length}</dd></div>
-      <div class="buy"><dt>Purchasers</dt><dd>${P.buyers.length}<small title="${esc(P.buyers.join(", "))}">${esc(P.buyers.join(", "))}</small></dd></div>
+      <div><dt>Purchasers</dt><dd><span class="qlxbuy" title="${esc(buy)}" tabindex="0">${P.buyers.length}<span class="sr">: ${esc(buy)}</span></span></dd></div>
       ${X.tot?`<div><dt>Open quotes total</dt><dd>${usd0(P.openTot)}</dd></div>`:""}<div><dt>Last activity</dt><dd>${actLabel(P.act)}</dd></div></dl>`; }
 /* a search that matches a project's name offers the project (Leslie: "I'm going to know that it's Four Seasons Telluride") */
 function renderProjHits(){ const h=q("#qlxProjHit"), t=X.q.toLowerCase().trim(), hits=t&&!X.proj&&X.tab!=="projects"?projList().filter(P=>P.name.toLowerCase().includes(t)).slice(0,2):[];
@@ -6921,7 +6934,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   q("#qlxAttPop").innerHTML=QF.map(([k,ic,l,fn,t])=>`<label class="qlxopt" title="${t}"><input type="checkbox" data-qlxatt="${k}"${X[k]?" checked":""}><span class="qlxatt">${ic}${l}</span><em>${base.filter(fn).length}</em></label>`).join("")
     +(att.length?`<div class="qlxpopf"><button type="button" data-qlxclr="att">Clear</button></div>`:"");
   q("#qlxAttW").classList.toggle("on",att.length>0); q("#qlxAttL").textContent=!att.length?"Action items":att.length===1?attName(att[0]):`Action items: ${att.length}`; /* the filter is "Action items" (Leslie's word) and the box "Needs your attention" (Sam, Dec 3): the filter works on any scope, so "your" would be wrong on Everyone */ /* "Needs your attention" (Sam, Dec 3, later); "Action items" for a few hours before that, Leslie's words (Dec 1 sync: "action items… this is what needs attention"); it was "Needs attention" (Sam, Dec 3) */ pillX("#qlxAttW","att",att.length>0);
-  root.querySelector("[data-qlx=clear]").hidden=!(X.otypes.size||X.proj||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.expsoon||X.blocked||X.frfail||X.quiet||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.q); /* the scope (Mine, the showroom or unit, everyone) is a view, not a filter, so it never shows Clear filters and Clear filters leaves it alone (Sam, Dec 3; it showed whenever the scope wasn't Mine, and reset it) */
+  root.querySelector("[data-qlx=clear]").hidden=!(X.otypes.size||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.expsoon||X.blocked||X.frfail||X.quiet||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.q); /* the scope (Mine, the showroom or unit, everyone) is a view, not a filter, so it never shows Clear filters and Clear filters leaves it alone (Sam, Dec 3; it showed whenever the scope wasn't Mine, and reset it) */
   /* Needs your attention (Dec 1): hidden while you search, filter or look at a project, and on Orders, so results come straight up */
   const att_=attnList(); let recOn=X.tab==="quotes"&&!X.archV&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
   /* dismissed (Sam, Dec 3: an × in place of the count and "Show all in the list"): the box stays away, remembered in the browser,
@@ -7451,7 +7464,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlx==="archx"){ X.archV=false; X.page=1; X.found=""; render(); q("[data-qlx=archv]")?.focus()||q("#qlxQ")?.focus(); return; }
   if(d.qlx==="retry"){ LD.err=false; LD.errSig=null; LD.retried=true; render(); q("#qlxQ").focus(); return; }
   if(d.qlx==="everyone"){ X.who="all"; X.page=1; render(); return; }
-  if(d.qlx==="clear"){ X.archV=false; X.otypes.clear(); X.proj=""; X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.expsoon=false; X.blocked=false; X.frfail=false; X.quiet=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type="";  X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
+  if(d.qlx==="clear"){ X.archV=false; X.otypes.clear(); X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.expsoon=false; X.blocked=false; X.frfail=false; X.quiet=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type="";  X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
   if(ev.target.closest("[data-qlxattfold]")){ const L=attnList(); attFold=attFold?null:L.map(({x,a})=>x.id+":"+a.l); try{ attFold?localStorage.setItem("qom-v5-attnfold",JSON.stringify(attFold)):localStorage.removeItem("qom-v5-attnfold"); }catch(e){} render(); q("[data-qlxattfold]")?.focus(); return; }
   if(ev.target.closest("[data-qlxattmore]")){ attMore=!attMore; render(); q("[data-qlxattmore]")?.focus(); return; }
   if(b) return;
@@ -7574,24 +7587,6 @@ body:not(.proposal) .tncta{display:none} /* the one-step form is part of the pro
 .tnmenu button{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;padding:0 10px;border:0;border-radius:var(--r-sm,3px);background:none;color:var(--ink);font:inherit;font-size:14px;text-align:left;cursor:pointer}
 .tnmenu button:hover,.tnmenu button:focus-visible{background:var(--surface);outline:none}
 .tnmenu .sep{height:1px;background:var(--line);margin:4px -4px}
-/* Quotes & orders with its Recent chevron: one item with two targets; the current page's underline runs under both */
-.tnsplit{position:relative;display:flex;align-items:stretch}
-.tnlinks .tnsplit>a{padding-right:4px}
-.tnchev{display:flex;align-items:center;padding:0 var(--tn-pad) 0 2px;border:0;border-top:2px solid transparent;border-bottom:2px solid transparent;background:none;color:#b8b8b8;cursor:pointer}
-.tnchev:hover,.tnchev[aria-expanded="true"]{color:var(--rail-ink)}
-.tnchev[aria-expanded="true"] svg{transform:rotate(180deg)}
-.tnsplit:has(>a[aria-current]) .tnchev{color:var(--rail-ink);border-bottom-color:var(--rail-ink)}
-.tnrecent{left:0;right:auto;top:calc(100% + 4px);min-width:400px}
-.tnrecent .rh{padding:8px 10px 4px;font-size:12px;color:var(--ink-2)}
-.tnrecent button[data-rq]{min-height:48px;gap:12px}
-.tnrecent .rq{flex:none;font-weight:500;font-variant-numeric:tabular-nums}
-.tnrecent .rp{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.tnrecent .rp small{display:block;font-size:12px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis}
-.tnrecent .rw{flex:none;display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink-2)}
-.tnrecent [aria-current] .rw{color:var(--ink);font-weight:500}
-.tnrecent .udot{width:8px;height:8px;border-radius:50%;background:var(--block)} /* unsaved, as the footer bar's dot */
-.tnrecent button[data-rq="all"]{font-weight:500}
-body.qlx-bronze .tnrecent .rq,body.qlx-bronze .tnrecent button[data-rq="all"]{color:var(--brand)}
 /* the quote page's way back to the list, only while the top bar replaces the breadcrumb */
 .qback{display:none}
 html.tnav:not(.topnav) body:not(.page-quotes):not(.page-home):not(.page-create) .qback{display:inline-flex;align-items:center;gap:4px;margin:0 0 6px -2px;font-size:13px;font-weight:500;color:var(--bronze,var(--brand,#8c704e));text-decoration:none} /* the same as Quotes & orders' "‹ All projects" (Sam, Dec 4): bronze with a 16px chevron; it was charcoal with a 14px one */
@@ -7618,10 +7613,10 @@ html.tnav:not(.topnav) .protoshow{top:56px}
    bulging into the bar, and it was drawn in two pieces (label, chevron) with a notch between. Now one 3px bar under the label
    (and the chevron, for Quotes & orders), inset to the label, in bronze: the audit's colour for the current page (4.6:1 on the
    black bar and on white). White with Bronze accent off. The label stays white */
-.tnlinks a[aria-current="page"],.tnsplit:has(>a[aria-current]) .tnchev{border-bottom-color:transparent}
-.tnlinks > a,.tnsplit{position:relative}
-.tnlinks > a[aria-current="page"]::after,.tnsplit:has(>a[aria-current])::after{content:"";position:absolute;left:var(--tn-pad);right:var(--tn-pad);bottom:0;height:3px;border-radius:2px 2px 0 0;background:var(--rail-ink)}
-body.qlx-bronze .tnlinks > a[aria-current="page"]::after,body.qlx-bronze .tnsplit:has(>a[aria-current])::after{background:var(--brand,#8c704e)}
+.tnlinks a[aria-current="page"]{border-bottom-color:transparent}
+.tnlinks > a{position:relative}
+.tnlinks > a[aria-current="page"]::after{content:"";position:absolute;left:var(--tn-pad);right:var(--tn-pad);bottom:0;height:3px;border-radius:2px 2px 0 0;background:var(--rail-ink)}
+body.qlx-bronze .tnlinks > a[aria-current="page"]::after{background:var(--brand,#8c704e)}
 
 /* sticky (Sam, Nov 25): the bar stays at the top of the window while the page scrolls, so search, New quote, notifications and
    the account menu are always in reach. Whatever else sticks to the top of the window sits under it: the Quotes list's table
@@ -7645,9 +7640,8 @@ const LINKS=["Home","Clients","Projects","Quotes","Orders"]; /* Home was Welcome
 const bar=document.createElement("nav"); bar.className="tnbar"; bar.id="tnBar"; bar.setAttribute("aria-label","QOM navigation");
 bar.innerHTML=`<a href="#" class="tnmark" data-nav="home" aria-label="Waterworks QOM, Home">WATERWORKS</a>
   <div class="tnlinks">${LINKS.map(n=>{ const a=`<a href="#"${n==="Quotes"?' data-nav="quotes" aria-current="page"':n==="Home"?' data-nav="home"':` data-tn="${n}"`}>${n}</a>`; /* no icons on the links (Sam, Nov 25): type-led, as the brand; the chevron and the right-hand controls keep theirs */
-    /* Quotes & orders has a chevron for the quotes you opened last (Sam, Nov 25): the label opens the list, the chevron opens Recent */
-    return n!=="Quotes"?a:`<span class="tnsplit">${a}<button type="button" class="tnchev" id="tnRecentB" aria-haspopup="menu" aria-expanded="false" aria-controls="tnRecent" aria-label="Recent quotes" title="Recent quotes"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-      <div class="tnmenu tnrecent" id="tnRecent" role="menu" aria-label="Recent quotes" hidden></div></span>`; }).join("")}</div>
+    /* no Recent chevron on Quotes & orders (Sam, Dec 4): removed; Home, the list and ⌘K's Recent cover getting back to a quote */
+    return a; }).join("")}</div>
   <div class="tnright">
     <button type="button" class="tnsearch" data-tn="search" aria-label="Search clients, projects, quotes and orders"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><span>Search</span><kbd>${/Mac|iPhone|iPad/.test(navigator.platform)?"⌘":"Ctrl "}K</kbd></button>
     <button type="button" class="tncta" data-tn="new" title="Start a new quote"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>New quote</span></button>
@@ -7678,33 +7672,12 @@ document.addEventListener("click",ev=>{ if(!ev.target.closest(".tnav-acct")) clo
 menu.addEventListener("keydown",ev=>{ const items=[...menu.querySelectorAll("button")], i=items.indexOf(document.activeElement);
   if(ev.key==="Escape"){ ev.preventDefault(); closeMenu(true); }
   else if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ ev.preventDefault(); items[(i+(ev.key==="ArrowDown"?1:-1)+items.length)%items.length].focus(); } });
-/* ---- Recent quotes: the same list as Home's "Pick up where you left off" (home.js, window.qomRecent) ---- */
-const rec=q("#tnRecent"), recB=q("#tnRecentB");
-const onQuotePage=()=>!["page-quotes","page-home","page-create"].some(c=>document.body.classList.contains(c));
-function closeRecent(focus){ if(rec.hidden) return; rec.hidden=true; recB.setAttribute("aria-expanded","false"); if(focus) recB.focus(); }
-function openRecent(){ const list=(window.qomRecent?.()||[]), here=onQuotePage(), dirty=typeof S!=="undefined"&&S.dirty;
-  rec.innerHTML=`<div class="rh" aria-hidden="true">Recent</div>`+list.map(r=>{ const cur=r.built&&here, uns=r.built&&dirty;
-    return `<button type="button" role="menuitem" data-rq="${r.id}"${cur?' aria-current="page"':""}><span class="rq">${r.id}</span><span class="rp">${esc(r.proj)}<small>${esc(r.cust)}</small></span><span class="rw">${uns?`<i class="udot" aria-hidden="true"></i><span class="sr">Unsaved changes, </span>`:""}${cur?"Open now":r.when}</span></button>`; }).join("")
-    +`<div class="sep" role="separator"></div><button type="button" role="menuitem" data-rq="all">All quotes &amp; orders</button>`;
-  closeMenu(); rec.hidden=false; recB.setAttribute("aria-expanded","true"); rec.querySelector("button")?.focus(); }
-recB.addEventListener("click",ev=>{ ev.preventDefault(); ev.stopPropagation(); rec.hidden?openRecent():closeRecent(); });
-rec.addEventListener("click",ev=>{ const b=ev.target.closest("[data-rq]"); if(!b) return; ev.preventDefault(); ev.stopPropagation(); const id=b.dataset.rq; closeRecent();
-  if(id==="all"){ document.body.classList.remove("page-create"); setPage("quotes"); return; }
-  if(id!=="6000024967"){ showToast("Only quote 6000024967 is built in the prototype."); return; }
-  if(onQuotePage()){ showToast("You're on quote 6000024967."); return; }
-  document.body.classList.remove("page-create"); setPage("quote"); });
-rec.addEventListener("keydown",ev=>{ const items=[...rec.querySelectorAll("button")], i=items.indexOf(document.activeElement);
-  if(ev.key==="Escape"){ ev.preventDefault(); ev.stopPropagation(); closeRecent(true); }
-  else if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ ev.preventDefault(); items[(i+(ev.key==="ArrowDown"?1:-1)+items.length)%items.length].focus(); }
-  else if(ev.key==="Home"||ev.key==="End"){ ev.preventDefault(); items[ev.key==="Home"?0:items.length-1].focus(); }
-  else if(ev.key==="Tab") closeRecent(); });
-document.addEventListener("click",ev=>{ if(!ev.target.closest(".tnsplit")) closeRecent(); });
 /* back to the list from a quote: the top bar removes the breadcrumb row, so the quote page says where it sits (Sam, Nov 25).
    data-nav="quotes" opens the list as the user left it (v2's own handler) */
 const back=document.createElement("a"); back.href="#"; back.className="qback"; back.dataset.nav="quotes";
 back.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>Quotes &amp; orders`;
 (q(".ptitle")||q("#quoteTitle"))?.before(back);
-function apply(){ document.documentElement.classList.toggle("tnav",on); closeMenu(); closeRecent(); dispatchEvent(new Event("resize")); if(typeof fitPanes==="function") fitPanes(); if(typeof placeBar==="function") placeBar(); }
+function apply(){ document.documentElement.classList.toggle("tnav",on); closeMenu(); dispatchEvent(new Event("resize")); if(typeof fitPanes==="function") fitPanes(); if(typeof placeBar==="function") placeBar(); }
 const sw=q("#tnOn"); if(sw){ sw.checked=on; sw.addEventListener("change",()=>{ on=sw.checked; try{ localStorage.setItem("qom-v5-topnav",on?"on":"off"); }catch(e){} apply(); }); }
 apply();
 })();
