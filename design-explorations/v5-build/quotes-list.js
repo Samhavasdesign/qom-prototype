@@ -566,11 +566,11 @@ const QPH={quotes:"Search quotes",orders:"Search orders",projects:"Search projec
 function syncPh(){ const i=q("#qlxQ"); if(!i) return; const ph=X.archV?"Search lost and archived quotes":X.proj?`Search this project's ${X.tab}`:QPH[X.tab]; if(i.placeholder!==ph){ i.placeholder=ph; i.setAttribute("aria-label",X.archV?"Search lost and archived quotes":`Search ${X.proj?"this project's ":""}${X.tab}`); } }
 /* separate pages (Sam, Dec 4, behind a switch): with no tabs, a search says what it also finds on the other pages,
    and a click there carries the search over */
-function syncAlso(nCur){ const el=q("#qlxAlso"); if(!el) return; const on=X.pages&&!X.proj&&!X.archV&&!!X.q;
+function syncAlso(nCur){ const el=q("#qlxAlso"); if(!el) return; const on=(X.pages||(X.split&&X.tab==="projects"))&&!X.proj&&!X.archV&&!!X.q;
   const hs=on?Object.keys(TABS).filter(k=>k!==X.tab).map(k=>[k,k==="projects"?projList().length:rowsFor(k).length]).filter(([,n])=>n):[];
   el.hidden=!hs.length; el.innerHTML=hs.length?`Also matching “${esc(X.q)}”: `+hs.map(([k,n])=>`<button type="button" data-qlxtab="${k}">${n.toLocaleString("en-US")} ${n===1?TABS[k].one:TABS[k].name.toLowerCase()}</button>`).join('<span aria-hidden="true"> · </span>'):""; }
 function syncTabs(nCur){ syncPh(); syncAlso(nCur); Object.keys(TABS).forEach(k=>{ const b=q("#qlxTab-"+k), n=k===X.tab?nCur:k==="projects"?projList().length:rowsFor(k).length;
-    b.hidden=k==="projects"&&!!X.proj; b.setAttribute("aria-selected",String(k===X.tab)); b.tabIndex=k===X.tab?0:-1;
+    b.hidden=k==="projects"&&(!!X.proj||!!X.split); b.setAttribute("aria-selected",String(k===X.tab)); b.tabIndex=k===X.tab?0:-1;
     q("#qlxTabN-"+k).textContent=n.toLocaleString("en-US"); b.setAttribute("aria-label",`${TABS[k].name}, ${n}${X.q?" matching":""}`); }); }
 /* Specifier and Date pills: labels, ×, the specifier list (filtered by its own search box) and the date popover */
 function renderSpecPill(){ const ns=X.specs.size, w=q("#qlxSpecW"); w.classList.toggle("on",ns>0);
@@ -635,7 +635,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitRule); /* 
    way back, to where it was opened from ("‹ Projects", or "‹ Quotes & orders" from a quote's or order's project name); it replaces
    "All projects" and "Show all quotes and orders". Purchasers is a count, the names its tooltip, so the stats stay one line.
    The top bar's Quotes & orders stays current. Clear filters no longer leaves the project */
-function renderProjHead(){ const ph=q("#qlxProj"); ph.hidden=!X.proj; root.parentNode?.classList.toggle("qlx-inproj",!!X.proj); if(!X.proj){ ph.innerHTML=""; return; } const P=projOf(X.proj);
+function renderProjHead(){ root.classList.toggle("qlx-splitproj",!!(X.split&&X.tab==="projects"&&!X.proj)); const ph=q("#qlxProj"); ph.hidden=!X.proj; root.parentNode?.classList.toggle("qlx-inproj",!!X.proj); if(!X.proj){ ph.innerHTML=""; return; } const P=projOf(X.proj);
   const fromList=X.projFrom==="projects", buy=P.buyers.join(", ");
   ph.innerHTML=`<button type="button" class="qlxback" data-qlx="${fromList?"projects":"noproj"}">${IC.left}${fromList?"Projects":X.pages?TABS[X.projFrom||"quotes"].name:"Quotes &amp; orders"}</button>
     <h1 id="qlxProjT" tabindex="-1">${esc(P.name)}</h1>
@@ -656,7 +656,7 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   const rows=P.slice((X.page-1)*X.size,X.page*X.size), ws=words(); shown=[];
   root.querySelectorAll("[data-qlxwho]").forEach(b=>{ b.setAttribute("aria-pressed",String(b.dataset.qlxwho===X.who)); b.textContent=ROLES[X.role][b.dataset.qlxwho]; });
   syncTabs(P.length); root.querySelector(".qlxseg").hidden=false; q("#qlxPanel").setAttribute("aria-labelledby","qlxTab-projects"); root.classList.remove("qlx-ords"); root.classList.add("qlx-projs");
-  ["#qlxPipeW","#qlxAttW","#qlxRec","#qlxProjHit"].forEach(sel=>{ q(sel).hidden=true; }); root.classList.remove("qlx-attn"); requestAnimationFrame(fitAttn); renderProjHead();
+  ["#qlxPipeW","#qlxAttW","#qlxRec","#qlxProjHit","#qlxAttBody"].forEach(sel=>{ q(sel).hidden=true; }); { const ae=root.querySelector(".qlxarchent"); if(ae) ae.hidden=true; } /* Needs attention and Lost and archived are about quotes: not on Projects (Dec 4) */ root.classList.remove("qlx-attn"); requestAnimationFrame(fitAttn); renderProjHead();
   renderSpecPill(); renderDatePill(); renderOtPill();
   root.querySelector("[data-qlx=clear]").hidden=!(X.q||X.specs.size);
   setCount(`${cntN(P.length)} ${P.length===1?"project":"projects"}`,P.length,"");
@@ -1170,8 +1170,8 @@ window.qlxOpenQuote=id=>openQuote(id);
 window.qlxOrders=()=>ALL().filter(r=>r.ord&&(X.com||r.type!=="Commercial")).map(r=>({ord:r.ord,cust:title(r.cust||""),proj:r.proj||"",quote:r.oo?"":r.id})); /* for the order page's From quote link */
 function openQuote(id){ if(id==="6000024967"){ fillOpenQuote(); setPage("quote"); } else if(id[0]==="o"){ if(window.qomOpenOrder) window.qomOpenOrder(id.slice(1)); else showToast(`Opens order ${id.slice(1)}.`); } else showToast("Only quote 6000024967 is built in the prototype."); }
 function closePops(){ root.querySelectorAll(".qlxpop").forEach(p=>{ p.hidden=true; p.parentNode.querySelector(".qlxpb").setAttribute("aria-expanded","false"); }); }
-function setTab(t,focus){ if(t==="projects") X.proj=""; if(t===X.tab){ render(); return; } X.sortBy[X.tab]=[X.sort,X.dir]; X.tab=t; [X.sort,X.dir]=X.sortBy[t]; X.page=1; X.found=""; X.archV=false; closePops(); Object.assign(X.dt,{f:"",from:"",to:"",pre:"",custom:false}); /* Closing and Ordered are different dates */
-  try{ localStorage.setItem("qom-v5-qlxtab",t); }catch(e){} render(); navLabels(); if(focus) (X.pages&&!X.proj?q("#qlxQ"):q("#qlxTab-"+t)).focus(); }
+function setTab(t,focus){ if(t==="projects") X.proj=""; if(t!=="projects") X.qoTab=t; if(t===X.tab){ render(); return; } X.sortBy[X.tab]=[X.sort,X.dir]; X.tab=t; [X.sort,X.dir]=X.sortBy[t]; X.page=1; X.found=""; X.archV=false; closePops(); Object.assign(X.dt,{f:"",from:"",to:"",pre:"",custom:false}); /* Closing and Ordered are different dates */
+  try{ localStorage.setItem("qom-v5-qlxtab",t); }catch(e){} render(); navLabels(); if(focus) ((X.pages||(X.split&&t==="projects"))&&!X.proj?q("#qlxQ"):q("#qlxTab-"+t)).focus(); }
 /* an exact quote or order number that's only on the other tab switches to it, and says why
    (a converted quote's number finds its order) */
 function search(v){ X.q=v.trim(); X.page=1; X.found=""; const ws=words();
@@ -1277,25 +1277,30 @@ const oSetPage=setPage; setPage=function(p){ if(!qv.hidden) qvClose(); if(p==="q
 const NAME="Quotes & orders";
 /* Tabs or separate pages (Sam, Dec 4; demo bar "List navigation"): separate pages puts Quotes, Orders and Projects in the nav
    as pages of their own, with no tabs except inside a project. Same data and list either way */
-try{ X.pages=localStorage.getItem("qom-v5-qlxpages")==="on"; }catch(e){}
+try{ const v_=localStorage.getItem("qom-v5-qlxpages"); X.pages=v_==="on"; X.split=v_==="split"; }catch(e){}
+/* Quotes & orders plus Projects (Sam, Dec 4, a third option, ?nav=split): quotes and orders are the same thing at two stages, so they
+   share one nav item, one search and Quotes / Orders tabs; a project holds both, so Projects is its own nav item and page (no tabs),
+   and a project keeps its Quotes / Orders tabs. On Projects a search says what it also finds in Quotes & orders */
+const navVal=()=>X.split?"split":X.pages?"on":"off";
 /* a link can pick it (Sam, Dec 4, for sending to SCs): ?nav=tabs or ?nav=pages, which is then remembered like the switch */
-try{ const nv=new URLSearchParams(location.search).get("nav"); if(nv==="tabs"||nv==="pages"){ X.pages=nv==="pages"; localStorage.setItem("qom-v5-qlxpages",X.pages?"on":"off");
+try{ const nv=new URLSearchParams(location.search).get("nav"); if(nv==="tabs"||nv==="pages"||nv==="split"){ X.pages=nv==="pages"; X.split=nv==="split"; localStorage.setItem("qom-v5-qlxpages",navVal());
   /* these links go to SCs (Sam, Dec 4), so the prototype controls start hidden; "Show prototype controls" at the top right brings them back */
   if(typeof setProto==="function") setProto(false); } }catch(e){}
-document.body.classList.toggle("qlx-pages",!!X.pages);
-const pageName=()=>X.pages?(X.archV?"Quotes":TABS[X.tab].name):NAME;
-window.qlxNavName=t=>X.on&&X.pages?(t?TABS[t].name:pageName()):NAME; /* breadcrumbs on the quote and order pages */
+document.body.classList.toggle("qlx-pages",!!X.pages); document.body.classList.toggle("qlx-split",!!X.split);
+const pageName=()=>X.pages?(X.archV?"Quotes":TABS[X.tab].name):X.split&&X.tab==="projects"&&!X.archV?"Projects":NAME;
+window.qlxNavName=t=>X.on&&X.pages?(t?TABS[t].name:pageName()):X.on&&X.split?(t==="projects"||(!t&&pageName()==="Projects")?"Projects":NAME):NAME; /* breadcrumbs on the quote and order pages */
 /* the extra words ⌘K matches on (proposal.js): delivery address and specifier */
 window.qlxExtra=(kind,key)=>{ if(kind==="project"&&!ALL().some(x=>x.proj===key)) return ""; const r=kind==="project"?projOf(key):ALL().find(x=>kind==="order"?x.ord===key:x.id===key); if(!r) return "";
   const a=kind==="project"?r.addr:rowAddr(r), sp=kind==="project"?r.spec:specOf(r); return [a,sp&&sp.firm,sp&&sp.name].filter(Boolean).join(" · "); };
 const navA=()=>[...document.querySelectorAll(".rail a.rlink, #tnBar .tnlinks a")];
 const navTab=a=>a.dataset.nav==="quotes"?"quotes":({Orders:"orders",Projects:"projects"})[a.textContent.trim()];
 /* the current page in the nav follows the list's page; a quote is under Quotes */
-function markCur(){ if(!X.on||!X.pages) return; const B=document.body.classList, home=B.contains("page-home");
+function markCur(){ if(!X.on||!(X.pages||X.split)) return; const B=document.body.classList, home=B.contains("page-home");
   const cur=home?"":!B.contains("page-quotes")?"quotes":X.proj?(X.projFrom==="projects"?"projects":X.projFrom||"quotes"):X.archV?"quotes":X.tab;
-  navA().forEach(a=>{ const t=navTab(a); if(!t) return; const on=t===cur; a.classList.toggle("cur",on); if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); }); }
-document.addEventListener("click",ev=>{ if(!X.on||!X.pages) return; const a=ev.target.closest?.(".rail a.rlink, #tnBar .tnlinks a, .qcrumbs a[data-nav=\"quotes\"], a.qback, #qCrumb a"); if(!a) return;
-  const t=navTab(a)||(a.dataset.nav==="quotes"?"quotes":""); if(!t) return;
+  navA().forEach(a=>{ const t=navTab(a); if(!t) return; const on=X.split?(t==="projects")===(cur==="projects")&&!!cur:t===cur; a.classList.toggle("cur",on); if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); }); }
+document.addEventListener("click",ev=>{ if(!X.on||!(X.pages||X.split)) return; const a=ev.target.closest?.(".rail a.rlink, #tnBar .tnlinks a, .qcrumbs a[data-nav=\"quotes\"], a.qback, #qCrumb a"); if(!a) return;
+  let t=navTab(a)||(a.dataset.nav==="quotes"?"quotes":""); if(!t) return;
+  if(X.split&&t!=="projects") t=X.tab!=="projects"?X.tab:(X.qoTab||"quotes"); /* Quotes & orders goes back to the tab you were on */
   X.proj=""; X.archV=false; if(X.tab!==t) setTab(t); else { render(); navLabels(); }
   if(t==="quotes") return; /* v2's own data-nav handler opens the page */
   ev.preventDefault(); ev.stopImmediatePropagation(); setPage("quotes"); scrollTo(0,0); },true);
@@ -1303,8 +1308,9 @@ window.qlxShowTab=t=>{ if(TABS[t]) setTab(t); };
 function setText(el,t){ if(!el) return; const rl=el.querySelector(".rl"); if(rl){ rl.textContent=t; return; }
   const n=[...el.childNodes].reverse().find(c=>c.nodeType===3&&c.textContent.trim()); if(n) n.textContent=t; else el.append(t); }
 function navLabels(){ const t=X.on?pageName():"Quotes", nm=X.on?(X.pages?"Quotes":NAME):"Quotes";
+  root.classList.toggle("qlx-splitproj",!!(X.split&&X.tab==="projects"&&!X.proj));
   document.querySelectorAll('.rail a.rlink[data-nav="quotes"], #tnBar .tnlinks a[data-nav="quotes"]').forEach(a=>setText(a,nm));
-  [...document.querySelectorAll(".rail a.rlink, #tnBar .tnlinks a")].filter(a=>["Orders","Projects"].includes(a.textContent.trim())).forEach(a=>{ a.hidden=X.on&&!X.pages; if(!X.pages){ a.classList.remove("cur"); a.removeAttribute("aria-current"); } });
+  [...document.querySelectorAll(".rail a.rlink, #tnBar .tnlinks a")].filter(a=>["Orders","Projects"].includes(a.textContent.trim())).forEach(a=>{ a.hidden=X.on&&!X.pages&&!(X.split&&a.textContent.trim()==="Projects"); if(!X.pages&&!X.split){ a.classList.remove("cur"); a.removeAttribute("aria-current"); } });
   /* back links named for the page they go to */
   setText(q("#qlxArch .qlxback"),X.on&&X.pages?"Quotes":NAME); document.querySelectorAll("a.qback").forEach(a=>setText(a,X.on&&X.pages?"Quotes":NAME));
   document.querySelectorAll('.qcrumbs a[data-nav="quotes"]').forEach(a=>{ a.textContent=X.on&&X.pages?"Quotes":NAME; }); /* both fold into Quotes & orders (Projects: Dec 1, Leslie Petty) */
@@ -1330,8 +1336,8 @@ const trsw=document.createElement("label"); trsw.title="v5 only (Dec 4): where N
 trsw.innerHTML=`Needs your attention <select id="qlxTri" autocomplete="off"><option value="top">Top of the list</option><option value="button">Title button</option><option value="box">Box (before)</option></select>`; q("#qlxOn")?.closest("label")?.after(trsw);
 q("#qlxTri").value=MODE; q("#qlxTri").addEventListener("change",e=>{ MODE=e.target.value; TRI=MODE!=="box"; try{ localStorage.setItem("qom-v5-attnmode",MODE); }catch(er){} if(!qv.hidden) qvClose(); render(); renderTri(); });
 const psw=document.createElement("label"); psw.title="v5 only (Dec 4): Tabs is one Quotes & orders page with Quotes, Orders and Projects tabs. Separate pages puts Quotes, Orders and Projects in the nav as pages of their own (tabs only inside a project); a search says what it also finds on the other pages, and ⌘K searches everything, addresses and specifiers included.";
-psw.innerHTML=`List navigation <select id="qlxPages" autocomplete="off"><option value="tabs">Tabs</option><option value="pages">Separate pages</option></select>`; q("#qlxOn")?.closest("label")?.after(psw);
-q("#qlxPages").value=X.pages?"pages":"tabs"; q("#qlxPages").addEventListener("change",e=>{ X.pages=e.target.value==="pages"; try{ localStorage.setItem("qom-v5-qlxpages",X.pages?"on":"off"); }catch(er){} document.body.classList.toggle("qlx-pages",X.pages); X.archV=false; render(); navLabels(); markCur(); });
+psw.innerHTML=`List navigation <select id="qlxPages" autocomplete="off"><option value="tabs">Tabs</option><option value="pages">Separate pages</option><option value="split">Quotes &amp; orders + Projects</option></select>`; q("#qlxOn")?.closest("label")?.after(psw);
+q("#qlxPages").value=X.split?"split":X.pages?"pages":"tabs"; q("#qlxPages").addEventListener("change",e=>{ X.pages=e.target.value==="pages"; X.split=e.target.value==="split"; try{ localStorage.setItem("qom-v5-qlxpages",navVal()); }catch(er){} document.body.classList.toggle("qlx-pages",X.pages); document.body.classList.toggle("qlx-split",X.split); if(X.split&&X.tab==="projects"&&!X.proj) setTab(X.qoTab||"quotes"); X.archV=false; render(); navLabels(); markCur(); });
 const rsw=document.createElement("label"); rsw.title="v5 only: who's signed in. The Mine / team / everyone control means different things for a residential SC (Annie: Mine, Chicago showroom, All residential) and a commercial one (Leslie: My business unit, Commercial, Everyone). Dec 1 sync.";
 rsw.innerHTML=`Signed in as <select id="qlxRole" autocomplete="off"><option value="resi">Residential SC, Chicago showroom</option><option value="com">Commercial SC</option></select>`; lsw.after(rsw);
 try{ if(localStorage.getItem("qom-v5-role")==="com") X.role="com"; }catch(e){} q("#qlxRole").value=X.role;

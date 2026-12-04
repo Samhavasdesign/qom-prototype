@@ -812,3 +812,7 @@ body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
 /* with Sales consultant showing below 2xl the two columns cost about 60px more than Specifier / Customer and Delivery address did
    (Commercial SC, Everyone ran 48px past the border at 1440), so both names cap at 128px there (140 still ran 3px over), with "…" and the full name on hover */
 @media (width < 1536px){ .qlx.qlx-sc .qlxt :is(.c-spec :is(.p1,.p2),.c-cust .qlxcpt){max-width:128px} } /* 2xl */
+/* Quotes & orders + Projects (Sam, Dec 4; ?nav=split): Projects is its own page, so it has no tabs (a project still does) */
+.qlx.qlx-splitproj .qlxtabs{display:none}
+/* Quotes & orders first in the bar, then Projects: the SC's daily list before the folders */
+body.qlx-split #tnBar .tnlinks a[data-tn="Projects"]{order:1}
