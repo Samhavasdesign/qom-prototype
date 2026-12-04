@@ -801,6 +801,12 @@ html.warm .qlx .qlxtrow .qlxarchent:hover em{background:#fff}
 #quotesPage.qlx-inproj .qlx #qlxProj .qlxback:hover{color:var(--brand-hover,#5f4b34)}
 #quotesPage.qlx-inproj .qlx .qlxtab:not([aria-selected="true"]) em{background:var(--bg,#fff)}
 body.qlx-bronze #quotesPage.qlx-inproj .qlx .qlxtab[aria-selected="true"]{border-bottom-color:var(--brand-on-fill,#7a6143)}
+/* Separate pages (Sam, Dec 4; demo bar "List navigation"): no tabs outside a project, since the nav picks the page;
+   a search names what it also finds on the other pages */
+body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
+.qlx .qlxalso{margin:12px 0 0;font-size:13px;line-height:20px;color:var(--ink-2,#68696f)}
+.qlx .qlxalso button{border:0;background:none;padding:0;font:inherit;font-weight:500;color:var(--bronze,var(--brand,#8c704e));text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.qlx .qlxalso button:hover{color:var(--brand-hover,#5f4b34)}
 /* Specifier and Customer as two columns, no Delivery address column (Sam, Dec 4, from Annie). The specifier firm with its contact beneath */
 .qlxt .c-spec :is(.p1,.p2){display:block;max-width:172px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* with Sales consultant showing below 2xl the two columns cost about 60px more than Specifier / Customer and Delivery address did

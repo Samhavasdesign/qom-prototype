@@ -41,7 +41,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
   const fld=(l,v)=>`<div><dt>${l}</dt><dd>${v||'<span class="op-none">—</span>'}</dd></div>`;
   const pill=s=>`<span class="op-st ${s==="Shipped"?"ok":s==="Backordered"?"bo":"pk"}">${s==="Shipped"?IC.check:s==="Backordered"?IC.alert:IC.clock}${s}</span>`;
   page.innerHTML=`
-  <nav class="qcrumbs" aria-label="Breadcrumb"><ol><li><a href="#" data-op="back">Quotes &amp; orders</a></li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Order ${e(d.ord)}</span></li></ol></nav>
+  <nav class="qcrumbs" aria-label="Breadcrumb"><ol><li><a href="#" data-op="back">${(window.qlxNavName?.()||"Quotes & orders").replace("&","&amp;")}</a></li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Order ${e(d.ord)}</span></li></ol></nav>
   <div class="op-head">
     <div><h1 id="opTitle" tabindex="-1">Order ${e(d.ord)}</h1>
       <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`No QOM quote (${e(d.src)})`}</p></div>

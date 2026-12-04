@@ -390,6 +390,7 @@ root.innerHTML=`
   </div>
   </div>
   <div class="qlxphits" id="qlxProjHit" hidden></div>
+  <p class="qlxalso" id="qlxAlso" hidden></p>
   <div class="qlxmeta"><div class="qlxcount" id="qlxCount" aria-live="polite"></div></div>
     ${''/* no Sort menu (Sam, Dec 1): the column headers sort; the list opens on Your last edit. Sorts with no column (Customer, Expiration date, Est. conversion date, Last edited by anyone) went with it */}
   <div class="qlxwrap"><table class="qlxt"><caption class="sr">Select a row to open it, or its Quick view button to see what's on it.</caption><thead><tr id="qlxHead"></tr></thead><tbody id="qlxAttBody" class="qlxattb" hidden></tbody><tbody id="qlxBody"></tbody></table></div>
@@ -556,7 +557,12 @@ function pillX(id,k,on){ const w=q(id); let b=w.querySelector(".qlxx"); if(on&&!
 /* the search says what it searches, for the tab you're on (Sam, Dec 4) */
 const QPH={quotes:"Search quotes",orders:"Search orders",projects:"Search projects"};
 function syncPh(){ const i=q("#qlxQ"); if(!i) return; const ph=X.archV?"Search lost and archived quotes":X.proj?`Search this project's ${X.tab}`:QPH[X.tab]; if(i.placeholder!==ph){ i.placeholder=ph; i.setAttribute("aria-label",X.archV?"Search lost and archived quotes":`Search ${X.proj?"this project's ":""}${X.tab}`); } }
-function syncTabs(nCur){ syncPh(); Object.keys(TABS).forEach(k=>{ const b=q("#qlxTab-"+k), n=k===X.tab?nCur:k==="projects"?projList().length:rowsFor(k).length;
+/* separate pages (Sam, Dec 4, behind a switch): with no tabs, a search says what it also finds on the other pages,
+   and a click there carries the search over */
+function syncAlso(nCur){ const el=q("#qlxAlso"); if(!el) return; const on=X.pages&&!X.proj&&!X.archV&&!!X.q;
+  const hs=on?Object.keys(TABS).filter(k=>k!==X.tab).map(k=>[k,k==="projects"?projList().length:rowsFor(k).length]).filter(([,n])=>n):[];
+  el.hidden=!hs.length; el.innerHTML=hs.length?`Also matching “${esc(X.q)}”: `+hs.map(([k,n])=>`<button type="button" data-qlxtab="${k}">${n.toLocaleString("en-US")} ${n===1?TABS[k].one:TABS[k].name.toLowerCase()}</button>`).join('<span aria-hidden="true"> · </span>'):""; }
+function syncTabs(nCur){ syncPh(); syncAlso(nCur); Object.keys(TABS).forEach(k=>{ const b=q("#qlxTab-"+k), n=k===X.tab?nCur:k==="projects"?projList().length:rowsFor(k).length;
     b.hidden=k==="projects"&&!!X.proj; b.setAttribute("aria-selected",String(k===X.tab)); b.tabIndex=k===X.tab?0:-1;
     q("#qlxTabN-"+k).textContent=n.toLocaleString("en-US"); b.setAttribute("aria-label",`${TABS[k].name}, ${n}${X.q?" matching":""}`); }); }
 /* Specifier and Date pills: labels, ×, the specifier list (filtered by its own search box) and the date popover */
@@ -624,7 +630,7 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitRule); /* 
    The top bar's Quotes & orders stays current. Clear filters no longer leaves the project */
 function renderProjHead(){ const ph=q("#qlxProj"); ph.hidden=!X.proj; root.parentNode?.classList.toggle("qlx-inproj",!!X.proj); if(!X.proj){ ph.innerHTML=""; return; } const P=projOf(X.proj);
   const fromList=X.projFrom==="projects", buy=P.buyers.join(", ");
-  ph.innerHTML=`<button type="button" class="qlxback" data-qlx="${fromList?"projects":"noproj"}">${IC.left}${fromList?"Projects":"Quotes &amp; orders"}</button>
+  ph.innerHTML=`<button type="button" class="qlxback" data-qlx="${fromList?"projects":"noproj"}">${IC.left}${fromList?"Projects":X.pages?TABS[X.projFrom||"quotes"].name:"Quotes &amp; orders"}</button>
     <h1 id="qlxProjT" tabindex="-1">${esc(P.name)}</h1>
     <p class="qlxph-meta">${[P.spec.firm?`Specifier <b>${esc(P.spec.firm)}</b>${P.spec.name?` · ${esc(P.spec.name)}`:""}`:"",P.addr?esc(P.addr):"",esc(P.type),P.m3?`M3 project ${esc(P.m3)}`:""].filter(Boolean).join('<span aria-hidden="true"> · </span>')}</p>
     <dl class="qlxph-stats"><div><dt>Open quotes</dt><dd>${P.open.length}</dd></div><div><dt>Orders</dt><dd>${P.orders.length}</dd></div>
@@ -1159,7 +1165,7 @@ window.qlxOrders=()=>ALL().filter(r=>r.ord&&(X.com||r.type!=="Commercial")).map(
 function openQuote(id){ if(id==="6000024967"){ fillOpenQuote(); setPage("quote"); } else if(id[0]==="o"){ if(window.qomOpenOrder) window.qomOpenOrder(id.slice(1)); else showToast(`Opens order ${id.slice(1)}.`); } else showToast("Only quote 6000024967 is built in the prototype."); }
 function closePops(){ root.querySelectorAll(".qlxpop").forEach(p=>{ p.hidden=true; p.parentNode.querySelector(".qlxpb").setAttribute("aria-expanded","false"); }); }
 function setTab(t,focus){ if(t==="projects") X.proj=""; if(t===X.tab){ render(); return; } X.sortBy[X.tab]=[X.sort,X.dir]; X.tab=t; [X.sort,X.dir]=X.sortBy[t]; X.page=1; X.found=""; X.archV=false; closePops(); Object.assign(X.dt,{f:"",from:"",to:"",pre:"",custom:false}); /* Closing and Ordered are different dates */
-  try{ localStorage.setItem("qom-v5-qlxtab",t); }catch(e){} render(); if(focus) q("#qlxTab-"+t).focus(); }
+  try{ localStorage.setItem("qom-v5-qlxtab",t); }catch(e){} render(); navLabels(); if(focus) (X.pages&&!X.proj?q("#qlxQ"):q("#qlxTab-"+t)).focus(); }
 /* an exact quote or order number that's only on the other tab switches to it, and says why
    (a converted quote's number finds its order) */
 function search(v){ X.q=v.trim(); X.page=1; X.found=""; const ws=words();
@@ -1258,26 +1264,49 @@ const oRender=renderQL; renderQL=function(){ oRender.apply(this,arguments); rend
 function fillOpenQuote(){ if(quoteLines().length) return; const sc=document.getElementById("scenario"); if(!sc) return;
   sc.value="normal"; sc.dispatchEvent(new Event("change",{bubbles:true})); }
 document.addEventListener("click",ev=>{ if(ev.target.closest?.('[data-hmq="6000024967"]')) fillOpenQuote(); },true); // Home's recent quotes
-const oSetPage=setPage; setPage=function(p){ if(!qv.hidden) qvClose(); if(p==="quotes"&&LD.mode!=="ok"){ clearTimeout(LD.t); Object.assign(LD,{busy:false,sig:null,prev:null}); } /* opening the list loads it again */ const r=oSetPage.apply(this,arguments); if(document.body.classList.contains("page-quotes")) document.title=(X.on?NAME:"Quotes")+" · QOM"; return r; };
+const oSetPage=setPage; setPage=function(p){ if(!qv.hidden) qvClose(); if(p==="quotes"&&LD.mode!=="ok"){ clearTimeout(LD.t); Object.assign(LD,{busy:false,sig:null,prev:null}); } /* opening the list loads it again */ const r=oSetPage.apply(this,arguments); if(document.body.classList.contains("page-quotes")) document.title=(X.on?pageName():"Quotes")+" · QOM"; setTimeout(markCur,0); return r; };
 /* one place for quotes and orders (Sam, Nov 25): with the redesign on, the nav has one item, "Quotes & orders", and no Orders;
    the page title and breadcrumb follow. Off shows today's separate Quotes and Orders. The top bar is built after this layer,
    so the labels are set again once the page has loaded */
 const NAME="Quotes & orders";
+/* Tabs or separate pages (Sam, Dec 4; demo bar "List navigation"): separate pages puts Quotes, Orders and Projects in the nav
+   as pages of their own, with no tabs except inside a project. Same data and list either way */
+try{ X.pages=localStorage.getItem("qom-v5-qlxpages")==="on"; }catch(e){}
+document.body.classList.toggle("qlx-pages",!!X.pages);
+const pageName=()=>X.pages?(X.archV?"Quotes":TABS[X.tab].name):NAME;
+window.qlxNavName=t=>X.on&&X.pages?(t?TABS[t].name:pageName()):NAME; /* breadcrumbs on the quote and order pages */
+/* the extra words ⌘K matches on (proposal.js): delivery address and specifier */
+window.qlxExtra=(kind,key)=>{ if(kind==="project"&&!ALL().some(x=>x.proj===key)) return ""; const r=kind==="project"?projOf(key):ALL().find(x=>kind==="order"?x.ord===key:x.id===key); if(!r) return "";
+  const a=kind==="project"?r.addr:rowAddr(r), sp=kind==="project"?r.spec:specOf(r); return [a,sp&&sp.firm,sp&&sp.name].filter(Boolean).join(" · "); };
+const navA=()=>[...document.querySelectorAll(".rail a.rlink, #tnBar .tnlinks a")];
+const navTab=a=>a.dataset.nav==="quotes"?"quotes":({Orders:"orders",Projects:"projects"})[a.textContent.trim()];
+/* the current page in the nav follows the list's page; a quote is under Quotes */
+function markCur(){ if(!X.on||!X.pages) return; const B=document.body.classList, home=B.contains("page-home");
+  const cur=home?"":!B.contains("page-quotes")?"quotes":X.proj?(X.projFrom==="projects"?"projects":X.projFrom||"quotes"):X.archV?"quotes":X.tab;
+  navA().forEach(a=>{ const t=navTab(a); if(!t) return; const on=t===cur; a.classList.toggle("cur",on); if(on) a.setAttribute("aria-current","page"); else a.removeAttribute("aria-current"); }); }
+document.addEventListener("click",ev=>{ if(!X.on||!X.pages) return; const a=ev.target.closest?.(".rail a.rlink, #tnBar .tnlinks a, .qcrumbs a[data-nav=\"quotes\"], a.qback, #qCrumb a"); if(!a) return;
+  const t=navTab(a)||(a.dataset.nav==="quotes"?"quotes":""); if(!t) return;
+  X.proj=""; X.archV=false; if(X.tab!==t) setTab(t); else { render(); navLabels(); }
+  if(t==="quotes") return; /* v2's own data-nav handler opens the page */
+  ev.preventDefault(); ev.stopImmediatePropagation(); setPage("quotes"); scrollTo(0,0); },true);
 window.qlxShowTab=t=>{ if(TABS[t]) setTab(t); };
 function setText(el,t){ if(!el) return; const rl=el.querySelector(".rl"); if(rl){ rl.textContent=t; return; }
   const n=[...el.childNodes].reverse().find(c=>c.nodeType===3&&c.textContent.trim()); if(n) n.textContent=t; else el.append(t); }
-function navLabels(){ const t=X.on?NAME:"Quotes";
-  document.querySelectorAll('.rail a.rlink[data-nav="quotes"], #tnBar .tnlinks a[data-nav="quotes"]').forEach(a=>setText(a,t));
-  [...document.querySelectorAll(".rail a.rlink, #tnBar .tnlinks a")].filter(a=>["Orders","Projects"].includes(a.textContent.trim())).forEach(a=>{ a.hidden=X.on; }); /* both fold into Quotes & orders (Projects: Dec 1, Leslie Petty) */
+function navLabels(){ const t=X.on?pageName():"Quotes", nm=X.on?(X.pages?"Quotes":NAME):"Quotes";
+  document.querySelectorAll('.rail a.rlink[data-nav="quotes"], #tnBar .tnlinks a[data-nav="quotes"]').forEach(a=>setText(a,nm));
+  [...document.querySelectorAll(".rail a.rlink, #tnBar .tnlinks a")].filter(a=>["Orders","Projects"].includes(a.textContent.trim())).forEach(a=>{ a.hidden=X.on&&!X.pages; if(!X.pages){ a.classList.remove("cur"); a.removeAttribute("aria-current"); } });
+  /* back links named for the page they go to */
+  setText(q("#qlxArch .qlxback"),X.on&&X.pages?"Quotes":NAME); document.querySelectorAll("a.qback").forEach(a=>setText(a,X.on&&X.pages?"Quotes":NAME));
+  document.querySelectorAll('.qcrumbs a[data-nav="quotes"]').forEach(a=>{ a.textContent=X.on&&X.pages?"Quotes":NAME; }); /* both fold into Quotes & orders (Projects: Dec 1, Leslie Petty) */
   const h=q("#qlTitle"); if(h) h.textContent=t; setText(q("#qlCrumb")," "+t);
   /* the breadcrumbs drop "Projects ›" with the redesign on (Sam, Dec 1: Projects is off the nav, folded into Quotes & orders);
      they show with the side nav and on phones. Off restores today's "Projects › Quotes" */
   const qc=q("#qlCrumb"), pc=q("#qCrumb");
   [qc,pc].forEach(c=>{ if(c&&!c.dataset.orig) c.dataset.orig=c.innerHTML; });
   if(X.on){ const ic=(qc?.querySelector("svg")?.outerHTML)||"";
-    if(qc) qc.innerHTML=ic+NAME; if(pc) pc.innerHTML=ic+`<a href="#" class="crumblink" data-nav="quotes">${NAME}</a> <span>›</span> # 6000024967`; }
+    if(qc) qc.innerHTML=ic+t; if(pc) pc.innerHTML=ic+`<a href="#" class="crumblink" data-nav="quotes">${nm}</a> <span>›</span> # 6000024967`; }
   else [qc,pc].forEach(c=>{ if(c&&c.dataset.orig) c.innerHTML=c.dataset.orig; });
-  if(document.body.classList.contains("page-quotes")) document.title=t+" · QOM"; }
+  if(document.body.classList.contains("page-quotes")&&!document.body.classList.contains("page-order")) document.title=t+" · QOM"; markCur(); }
 if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",navLabels); else setTimeout(navLabels,0);
 function apply(){ document.body.classList.toggle("qlx-on",X.on); if(!X.on&&!qv.hidden) qvClose(); if(X.on) render(); renderTri(); navLabels(); }
 /* the Waterworks brand bronze as the accent (Jen's deck, Nov 25): on by default, remembered in the browser */
@@ -1290,6 +1319,9 @@ q("#qlxOn")?.closest("label")?.after(lsw);
 const trsw=document.createElement("label"); trsw.title="v5 only (Dec 4): where Needs your attention goes. Top of the list: a group above the table's rows. Title button: a button in the title row that steps through your quotes in Quick view, with three reasons (Paid, order held; expiring or recently expired; Conv. date passed over 14 days). Off shows the right-hand box.";
 trsw.innerHTML=`Needs your attention <select id="qlxTri" autocomplete="off"><option value="top">Top of the list</option><option value="button">Title button</option><option value="box">Box (before)</option></select>`; q("#qlxOn")?.closest("label")?.after(trsw);
 q("#qlxTri").value=MODE; q("#qlxTri").addEventListener("change",e=>{ MODE=e.target.value; TRI=MODE!=="box"; try{ localStorage.setItem("qom-v5-attnmode",MODE); }catch(er){} if(!qv.hidden) qvClose(); render(); renderTri(); });
+const psw=document.createElement("label"); psw.title="v5 only (Dec 4): Tabs is one Quotes & orders page with Quotes, Orders and Projects tabs. Separate pages puts Quotes, Orders and Projects in the nav as pages of their own (tabs only inside a project); a search says what it also finds on the other pages, and ⌘K searches everything, addresses and specifiers included.";
+psw.innerHTML=`List navigation <select id="qlxPages" autocomplete="off"><option value="tabs">Tabs</option><option value="pages">Separate pages</option></select>`; q("#qlxOn")?.closest("label")?.after(psw);
+q("#qlxPages").value=X.pages?"pages":"tabs"; q("#qlxPages").addEventListener("change",e=>{ X.pages=e.target.value==="pages"; try{ localStorage.setItem("qom-v5-qlxpages",X.pages?"on":"off"); }catch(er){} document.body.classList.toggle("qlx-pages",X.pages); X.archV=false; render(); navLabels(); markCur(); });
 const rsw=document.createElement("label"); rsw.title="v5 only: who's signed in. The Mine / team / everyone control means different things for a residential SC (Annie: Mine, Chicago showroom, All residential) and a commercial one (Leslie: My business unit, Commercial, Everyone). Dec 1 sync.";
 rsw.innerHTML=`Signed in as <select id="qlxRole" autocomplete="off"><option value="resi">Residential SC, Chicago showroom</option><option value="com">Commercial SC</option></select>`; lsw.after(rsw);
 try{ if(localStorage.getItem("qom-v5-role")==="com") X.role="com"; }catch(e){} q("#qlxRole").value=X.role;

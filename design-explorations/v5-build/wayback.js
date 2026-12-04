@@ -70,7 +70,7 @@ const qvEl=q(".qlxqv"); if(qvEl) new MutationObserver(()=>{ const b=qvEl.querySe
 
 /* ---------- 4. breadcrumb ---------- */
 const t=q("#quoteTitle"); if(t){ const nav=document.createElement("nav"); nav.className="qcrumbs"; nav.setAttribute("aria-label","Breadcrumb");
-  const draw=()=>{ nav.innerHTML=`<ol><li><a href="#" data-nav="quotes">Quotes &amp; orders</a></li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Quote ${qid()}</span></li></ol>`; };
+  const draw=()=>{ nav.innerHTML=`<ol><li><a href="#" data-nav="quotes">${(window.qlxNavName?.("quotes")||"Quotes & orders").replace("&","&amp;")}</a></li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Quote ${qid()}</span></li></ol>`; };
   draw(); (q(".qback")||t).before(nav);
   new MutationObserver(()=>{ if(!nav.textContent.includes(qid())) draw(); }).observe(t,{childList:true,characterData:true,subtree:true}); }
 })();

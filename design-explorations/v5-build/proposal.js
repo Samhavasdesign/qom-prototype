@@ -162,7 +162,7 @@ const syncOrdIdx=()=>{ for(let i=IDX.length-1;i>=0;i--) if(IDX[i].kind==="order"
 const GROUPS=["Clients","Projects","Quotes","Orders"];
 const RECENT=()=>[IDX.find(x=>x.id==="6000024967"),IDX.find(x=>x.kind==="client"&&x.t==="Quality Finishes"),IDX.find(x=>x.kind==="project"),IDX.filter(x=>x.kind==="quote")[3],IDX.find(x=>x.kind==="order")].filter(Boolean);
 let gsHits=[], gsCur=0, gsFrom=null;
-function gsMatch(x,words){ const hay=(x.t+" "+x.m).toLowerCase(); const w=hay.split(/[^a-z0-9]+/).filter(Boolean); return words.every(t=>w.some(y=>y.startsWith(t))); }
+function gsMatch(x,words,noS){ const hay=(x.t+" "+x.m+(noS?"":" "+(x.s||""))).toLowerCase(); const w=hay.split(/[^a-z0-9]+/).filter(Boolean); return words.every(t=>w.some(y=>y.startsWith(t))); }
 const hl=(s,words)=>{ let h=e_(s); words.forEach(t=>{ h=h.replace(new RegExp("(^|[^a-z0-9])("+t.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","gi"),"$1<mark>$2</mark>"); }); return h; };
 function gsRender(){ const v=q("#gsQ").value.trim().toLowerCase(), words=v.split(/\s+/).filter(Boolean), L=q("#gsList");
   if(!words.length){ gsHits=RECENT(); L.innerHTML=`<div class="gsgrp">Recent</div>`+gsHits.map((x,i)=>item(x,i,[])).join(""); }
@@ -171,9 +171,11 @@ function gsRender(){ const v=q("#gsQ").value.trim().toLowerCase(), words=v.split
     L.innerHTML=html||`<div class="gsnone">No clients, projects, quotes or orders match "${e_(v)}".</div>`; }
   gsCur=Math.min(gsCur,Math.max(0,gsHits.length-1)); gsSel(); }
 function item(x,i,words){ const ic={client:IC.user,project:IC.folder,quote:IC.quote,order:IC.order}[x.kind];
-  return `<button type="button" class="gsit" role="option" id="gsi${i}" data-gsi="${i}" aria-selected="false"><span class="gsic">${ic}</span><span class="gst">${hl(x.t,words)}</span><span class="gsm">${hl(x.m,words)}</span></button>`; }
+  return `<button type="button" class="gsit" role="option" id="gsi${i}" data-gsi="${i}" aria-selected="false"><span class="gsic">${ic}</span><span class="gst">${hl(x.t,words)}</span><span class="gsm">${hl(x.m+(words.length&&x.s&&!gsMatch(x,words,true)?" · "+x.s:""),words)}</span></button>`; }
 function gsSel(){ document.querySelectorAll(".gsit").forEach(b=>b.setAttribute("aria-selected",String(+b.dataset.gsi===gsCur))); const c=q("#gsi"+gsCur); q("#gsQ").setAttribute("aria-activedescendant",c?c.id:""); c?.scrollIntoView({block:"nearest"}); }
-function gsOpen(){ if(!P.on) return; syncOrdIdx(); gsFrom=document.activeElement; pal.hidden=false; q("#gsQ").value=""; gsCur=0; gsRender(); q("#gsQ").focus(); }
+function gsOpen(){ if(!P.on) return; syncOrdIdx();
+  /* delivery address and specifier match too (Sam, Dec 4): a contractor calls with the job's address */
+  if(window.qlxExtra) IDX.forEach(x=>{ if(x.kind!=="client") try{ x.s=window.qlxExtra(x.kind,x.kind==="order"?x.ord:x.kind==="project"?x.t:x.id)||""; }catch(e){ x.s=""; } }); /* a project the list doesn't know has no summary */ gsFrom=document.activeElement; pal.hidden=false; q("#gsQ").value=""; gsCur=0; gsRender(); q("#gsQ").focus(); }
 function gsClose(){ pal.hidden=true; (gsFrom&&gsFrom.isConnected?gsFrom:gs).focus(); }
 function gsGo(x){ if(!x) return; gsClose();
   const onQuote=!document.body.classList.contains("page-quotes")&&!document.body.classList.contains("page-create");
