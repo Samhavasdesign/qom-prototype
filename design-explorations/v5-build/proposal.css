@@ -454,3 +454,28 @@ html:not(#a) .pplist{width:max-content;min-width:100%}
 html:not(#a) .pplist li{display:flex;align-items:center;gap:8px;white-space:nowrap}
 .pplist li svg{flex:none;margin-left:auto;padding-left:8px;box-sizing:content-box;visibility:hidden;color:var(--ink)}
 .pplist li.cur svg{visibility:visible}
+
+/* Denser lines with Show details on (Sam, Dec 4; SC call, Dec 3, 32:25: move "those requested dates" so "we can see more items
+   within each room at one time", as Q2O did). The item details (Item #, ATP, warehouse status, warehouse, estimated delivery)
+   move up beside the photo, under the title, instead of starting below it, and the RDD, CDD and shipping fields follow at the
+   compact control height (32px). The photo spans the title, details and fields, the stepper and title share the first row, and
+   the move arrows centre on the stepper without making that row taller. A plain line goes from 191px to 135px at 1440 and 1280. The SC
+   suggested putting the dates under the price; a column there leaves the details about 200px at 1280, so they wrap to four or
+   five lines and the line ends up as tall as before. The dates stay in the details row, in one column down the room.
+   Quote panel 601px and wider; narrower, v2's stacked layout stays. */
+@container quote (min-width:601px){
+  html body .line:not(.compact){row-gap:4px}
+  html body .line:not(.compact)>.thumb{grid-column:3;grid-row:1/span 3;align-self:start}
+  html body .line:not(.compact)>:is(.nm,.amt,.lacts){grid-row:1}
+  html body .line:not(.compact)>.qty{grid-row:1;align-self:center;margin-top:0}
+  html body .line:not(.compact)>.lmove{grid-row:1/span 2;margin-top:-9px} /* 50px stack centred on the 32px stepper */
+  html body .line:not(.compact)>:is(.pdet,.rb,.lflag,.kitbox,.cpx,.fc-kitph,.shiprow){grid-column:4/-1}
+  html body .line:not(.compact)>.pdet{margin-top:0;column-gap:16px}
+  html body .line:not(.compact)>.shiprow{margin-top:4px}
+  html:not(#a) body .line:not(.compact)>.shiprow :is(input,select){height:var(--control-h-sm,32px)}
+  html body .line:not(.compact)>.shiprow .cal{top:16px}
+}
+@container quote (min-width:688px){ /* (the panel's content width: 689px at 1280, 792px at 1440) the shipping select gets the room to show "Standard Shipping (S01)" (197px) beside two 123px dates;
+  on commercial lines the fourth field, Plumbing code, wraps under RDD as before */
+  html body .line:not(.compact)>.shiprow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);column-gap:8px}
+}
