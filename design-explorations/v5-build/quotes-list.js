@@ -462,10 +462,10 @@ function projList(){ const ws=words(), m=new Map();
   return [...m].map(([p,rs])=>projSummary(p,rs)).filter(P=>P.rows.some(x=>inScope(x))&&(!X.specs.size||X.specs.has(P.spec.firm))
     &&ws.every(w=>[P.name,P.addr,P.spec.firm,P.spec.name,P.m3,...P.rows.flatMap(x=>[x.id,x.ord,x.cust,x.desc,x.sc])].some(v=>String(v||"").toLowerCase().includes(w))))
     .sort((a,b)=>a.act<b.act?1:a.act>b.act?-1:0); } /* most recent activity first, as Q2O */
-function openProject(p){ if(!p) return; X.proj=p; X.q=""; q("#qlxQ").value=""; syncQx(); X.found=""; X.page=1; closePops();
+function openProject(p){ if(!p) return; if(!X.proj) X.projFrom=X.tab; X.proj=p; X.q=""; q("#qlxQ").value=""; syncQx(); X.found=""; X.page=1; closePops();
   const t=rowsFor("quotes").length?"quotes":"orders"; if(X.tab!==t){ X.sortBy[X.tab]=[X.sort,X.dir]; X.tab=t; [X.sort,X.dir]=X.sortBy[t]; }
   render(); q("#qlxProjT")?.focus({preventScroll:false}); }
-function closeProject(toList){ const p=X.proj; X.proj=""; X.page=1; if(toList) setTab("projects"); else render();
+function closeProject(toList){ const p=X.proj; X.proj=""; X.page=1; if(toList) setTab("projects"); else if(X.projFrom&&X.projFrom!==X.tab) setTab(X.projFrom); else render();
   if(toList) root.querySelector(`tr[data-qlxprow="${CSS.escape(p)}"]`)?.focus(); }
 
 /* ---------- Needs your attention (Dec 1): replaces Pick up where you left off on the list, which the Last edited sort now covers
@@ -615,12 +615,17 @@ if(window.ResizeObserver){ const ro_=new ResizeObserver(()=>fitAttn()); ro_.obse
 if(window.MutationObserver){ new MutationObserver(()=>fitRule()).observe(root.querySelector(".qlxbar"),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]}); } /* a pill's label changing or Clear filters coming and going doesn't resize the row; one call per batch of changes */
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitRule); /* refit when its rows or the filter row change height (fonts loading, wrapping) */
 /* the project you're in: its name, specifier, address, and what's in it, over the Quotes and Orders tabs */
-function renderProjHead(){ const ph=q("#qlxProj"); ph.hidden=!X.proj; if(!X.proj){ ph.innerHTML=""; return; } const P=projOf(X.proj);
-  ph.innerHTML=`<div class="qlxph-top"><button type="button" class="qlxback" data-qlx="projects">${IC.left}All projects</button><button type="button" class="qlxarchb" data-qlx="noproj">Show all quotes and orders</button></div>
-    <p class="qlxph-eye">${IC.folder}Project</p><h2 id="qlxProjT" tabindex="-1">${esc(P.name)}</h2>
+/* the project is the page (Sam, Dec 4): its name is the page title in place of "Quotes & orders", with no box, no "Project" label and one
+   way back, to where it was opened from ("‹ Projects", or "‹ Quotes & orders" from a quote's or order's project name); it replaces
+   "All projects" and "Show all quotes and orders". Purchasers is a count, the names its tooltip, so the stats stay one line.
+   The top bar's Quotes & orders stays current. Clear filters no longer leaves the project */
+function renderProjHead(){ const ph=q("#qlxProj"); ph.hidden=!X.proj; root.parentNode?.classList.toggle("qlx-inproj",!!X.proj); if(!X.proj){ ph.innerHTML=""; return; } const P=projOf(X.proj);
+  const fromList=X.projFrom==="projects", buy=P.buyers.join(", ");
+  ph.innerHTML=`<button type="button" class="qlxback" data-qlx="${fromList?"projects":"noproj"}">${IC.left}${fromList?"Projects":"Quotes &amp; orders"}</button>
+    <h1 id="qlxProjT" tabindex="-1">${esc(P.name)}</h1>
     <p class="qlxph-meta">${[P.spec.firm?`Specifier <b>${esc(P.spec.firm)}</b>${P.spec.name?` · ${esc(P.spec.name)}`:""}`:"",P.addr?esc(P.addr):"",esc(P.type),P.m3?`M3 project ${esc(P.m3)}`:""].filter(Boolean).join('<span aria-hidden="true"> · </span>')}</p>
     <dl class="qlxph-stats"><div><dt>Open quotes</dt><dd>${P.open.length}</dd></div><div><dt>Orders</dt><dd>${P.orders.length}</dd></div>
-      <div class="buy"><dt>Purchasers</dt><dd>${P.buyers.length}<small title="${esc(P.buyers.join(", "))}">${esc(P.buyers.join(", "))}</small></dd></div>
+      <div><dt>Purchasers</dt><dd><span class="qlxbuy" title="${esc(buy)}" tabindex="0">${P.buyers.length}<span class="sr">: ${esc(buy)}</span></span></dd></div>
       ${X.tot?`<div><dt>Open quotes total</dt><dd>${usd0(P.openTot)}</dd></div>`:""}<div><dt>Last activity</dt><dd>${actLabel(P.act)}</dd></div></dl>`; }
 /* a search that matches a project's name offers the project (Leslie: "I'm going to know that it's Four Seasons Telluride") */
 function renderProjHits(){ const h=q("#qlxProjHit"), t=X.q.toLowerCase().trim(), hits=t&&!X.proj&&X.tab!=="projects"?projList().filter(P=>P.name.toLowerCase().includes(t)).slice(0,2):[];
@@ -691,7 +696,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   q("#qlxAttPop").innerHTML=QF.map(([k,ic,l,fn,t])=>`<label class="qlxopt" title="${t}"><input type="checkbox" data-qlxatt="${k}"${X[k]?" checked":""}><span class="qlxatt">${ic}${l}</span><em>${base.filter(fn).length}</em></label>`).join("")
     +(att.length?`<div class="qlxpopf"><button type="button" data-qlxclr="att">Clear</button></div>`:"");
   q("#qlxAttW").classList.toggle("on",att.length>0); q("#qlxAttL").textContent=!att.length?"Action items":att.length===1?attName(att[0]):`Action items: ${att.length}`; /* the filter is "Action items" (Leslie's word) and the box "Needs your attention" (Sam, Dec 3): the filter works on any scope, so "your" would be wrong on Everyone */ /* "Needs your attention" (Sam, Dec 3, later); "Action items" for a few hours before that, Leslie's words (Dec 1 sync: "action items… this is what needs attention"); it was "Needs attention" (Sam, Dec 3) */ pillX("#qlxAttW","att",att.length>0);
-  root.querySelector("[data-qlx=clear]").hidden=!(X.otypes.size||X.proj||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.expsoon||X.blocked||X.frfail||X.quiet||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.q); /* the scope (Mine, the showroom or unit, everyone) is a view, not a filter, so it never shows Clear filters and Clear filters leaves it alone (Sam, Dec 3; it showed whenever the scope wasn't Mine, and reset it) */
+  root.querySelector("[data-qlx=clear]").hidden=!(X.otypes.size||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.expsoon||X.blocked||X.frfail||X.quiet||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.q); /* the scope (Mine, the showroom or unit, everyone) is a view, not a filter, so it never shows Clear filters and Clear filters leaves it alone (Sam, Dec 3; it showed whenever the scope wasn't Mine, and reset it) */
   /* Needs your attention (Dec 1): hidden while you search, filter or look at a project, and on Orders, so results come straight up */
   const att_=attnList(); let recOn=X.tab==="quotes"&&!X.archV&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
   /* dismissed (Sam, Dec 3: an × in place of the count and "Show all in the list"): the box stays away, remembered in the browser,
@@ -1221,7 +1226,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlx==="archx"){ X.archV=false; X.page=1; X.found=""; render(); q("[data-qlx=archv]")?.focus()||q("#qlxQ")?.focus(); return; }
   if(d.qlx==="retry"){ LD.err=false; LD.errSig=null; LD.retried=true; render(); q("#qlxQ").focus(); return; }
   if(d.qlx==="everyone"){ X.who="all"; X.page=1; render(); return; }
-  if(d.qlx==="clear"){ X.archV=false; X.otypes.clear(); X.proj=""; X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.expsoon=false; X.blocked=false; X.frfail=false; X.quiet=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type="";  X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
+  if(d.qlx==="clear"){ X.archV=false; X.otypes.clear(); X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.expsoon=false; X.blocked=false; X.frfail=false; X.quiet=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type="";  X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
   if(ev.target.closest("[data-qlxattfold]")){ const L=attnList(); attFold=attFold?null:L.map(({x,a})=>x.id+":"+a.l); try{ attFold?localStorage.setItem("qom-v5-attnfold",JSON.stringify(attFold)):localStorage.removeItem("qom-v5-attnfold"); }catch(e){} render(); q("[data-qlxattfold]")?.focus(); return; }
   if(ev.target.closest("[data-qlxattmore]")){ attMore=!attMore; render(); q("[data-qlxattmore]")?.focus(); return; }
   if(b) return;

@@ -783,3 +783,11 @@ html.warm .qlx .qlxtrow .qlxarchent:hover em{background:#fff}
   .qlx.qlx-sc{--qlx-desc-w:96px}
   .qlx.qlx-sc .qlxt .qlxsince{max-width:120px;overflow:hidden;text-overflow:ellipsis}
 }
+/* the project as the page (Sam, Dec 4): no box; the name takes the page title's place and style; v2's "Quotes & orders" title hides */
+#quotesPage.qlx-inproj #qlTitle{display:none}
+.qlx .qlxph#qlxProj{max-width:none;margin:0 0 24px;padding:0;border:0;border-radius:0;background:none}
+.qlx #qlxProj .qlxback{margin:0 0 4px}
+.qlx #qlxProj h1{margin:0 0 6px;font-family:var(--serif);font-weight:400;font-size:30px;line-height:36px;color:var(--foreground,var(--ink));outline:none}
+@media (width < 768px){ .qlx #qlxProj h1{font-size:24px;line-height:32px} } /* md */
+.qlx #qlxProj .qlxph-meta{margin:0 0 16px}
+.qlxbuy{text-decoration:underline dotted;text-decoration-color:var(--ink-3,#8a8a8a);text-underline-offset:4px;cursor:help}
