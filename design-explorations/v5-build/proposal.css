@@ -479,3 +479,6 @@ html:not(#a) .pplist li{display:flex;align-items:center;gap:8px;white-space:nowr
   on commercial lines the fourth field, Plumbing code, wraps under RDD as before */
   html body .line:not(.compact)>.shiprow{grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.6fr);column-gap:8px}
 }
+@media (width < 768px){ /* below md: the phone drawer drops the Staging block (Sam, Dec 4); the top bar's Staging pill still shows from md up */
+  .rail .envbadge{display:none}
+}
