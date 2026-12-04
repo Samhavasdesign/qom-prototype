@@ -6703,7 +6703,7 @@ function projSummary(p,rs){ const quotes=rs.filter(x=>!x.ord), open=quotes.filte
   return {name:p,rows:rs,quotes,open,orders,buyers:[...new Set(rs.map(x=>title(x.cust)))],spec:specOf(lead),addr:rowAddr(lead)||rs.map(rowAddr).find(Boolean)||"",m3:(rs.find(x=>x.m3)||{}).m3||"",
     type:rs.some(x=>x.type==="Commercial")?(rs.some(x=>x.type!=="Commercial")?"Residential and commercial":"Commercial"):"Residential",act:rs.map(actKey).sort().pop()||"",openTot:open.reduce((a,x)=>a+rowTotal(x),0),
     mine:rs.some(x=>x.sc===QL.ME),team:rs.some(x=>QL.TEAM.includes(x.sc))}; }
-function projOf(p){ return projSummary(p,ALL().filter(x=>x.proj===p&&!x.oo&&(X.com||x.type!=="Commercial"))); }
+function projOf(p){ return projSummary(p,ALL().filter(x=>x.proj===p&&!x.oo&&(X.com||x.type!=="Commercial")&&(X.role==="com"||x.type!=="Commercial"))); } /* the header counts what the tabs show (Sam, Dec 4): a residential SC never sees commercial work (Kelli's rule), so it isn't counted, listed as a purchaser or named in the type either */
 /* a project is Mine (or My team's) when one of its quotes or orders is; search looks across everything in it */
 function projList(){ const ws=words(), m=new Map();
   ALL().forEach(x=>{ if(!x.proj||x.oo||!(X.com||x.type!=="Commercial")) return; if(!m.has(x.proj)) m.set(x.proj,[]); m.get(x.proj).push(x); });
@@ -8580,10 +8580,12 @@ body.page-order .main>#orderPage{display:block !important}
 .op-alert svg{flex:none;margin-top:2px;color:var(--warning,#a94e08)}
 .op-alert b{font-weight:500;color:var(--warning,#a94e08)}
 /* the money first: what SCs are asked about most (Kelli) */
-.op-money{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;margin:20px 0 0;border:1px solid var(--line);border-radius:var(--r-lg,6px);background:var(--line);overflow:hidden}
-.op-stat{padding:14px 16px;background:var(--bg,#fff)}
-.op-stat dt{font-size:12px;color:var(--ink-2)}
-.op-stat dd{margin:2px 0 0;font-size:20px;line-height:28px;font-weight:500;font-variant-numeric:tabular-nums}
+/* as Quick view's facts (Sam, Dec 4): one grey box, 12px labels over 14px medium figures; they were bordered tiles with 20px figures,
+   which read as a second set of headings under the title */
+.op-money{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px 20px;margin:20px 0 0;padding:16px;border-radius:var(--r-lg,6px);background:var(--surface,#f3f3f3)}
+.op-stat{padding:0;background:none}
+.op-stat dt{font-size:12px;color:var(--ink-2);margin-bottom:2px}
+.op-stat dd{margin:0;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums}
 .op-stat dd small{display:flex;align-items:center;gap:4px;margin-top:2px;font-size:12px;line-height:16px;font-weight:400;color:var(--ink-2)}
 .op-stat.due dd{color:var(--ink)}.op-stat.due dd small{color:var(--warning,#a94e08);font-weight:500}
 .op-stat.done dd small{color:var(--success,#047857);font-weight:500}
