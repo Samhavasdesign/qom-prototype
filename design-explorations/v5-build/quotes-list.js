@@ -293,7 +293,7 @@ const TEXTSORT={proj:1,desc:1,spec:1,cust:1}; /* names: A to Z, ignoring case; a
 /* no-total version (Nov 25): QOM stores no quote total today (QOM-3336), so if the build can't add one for v1, the list drops the Total
    column, the Total filter, its sort, and anything worked out from a total (Orders' "$X due" / "Paid in full" and the Balance due chip).
    Amount paid and unshipped value stay (both are stored on orders). Quick view keeps its subtotal: it loads the quote's lines anyway */
-const COLS=()=>(X.tab==="orders"?COLSO:COLSQ).filter(c=>(X.tot||c[0]!=="tot")&&(showSC()||c[0]!=="sc"));
+const COLS=()=>(X.tab==="orders"?COLSO:COLSQ).filter(c=>(X.tot||c[0]!=="tot")&&(showSC()||c[0]!=="sc")&&!(X.proj&&c[0]==="proj")); /* inside a project every row is that project, so no Project column (Sam, Dec 4) */
 /* on Mine every row is yours, so Sales consultant goes and Description gets the room (Nov 25 audit) */
 const showSC=()=>X.who!=="me";
 const sortsFor=t=>SORTS[t].filter(k=>X.tot||k!=="tot");
@@ -731,7 +731,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   /* body */
   const idCell=x=>`<span class="qlxid"><a href="#" data-qlxopen="${x.id}">${hl(x.id,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.id}" aria-label="Copy quote number ${x.id}" title="Copy">${IC.copy}</button></span>`;
   const qvb=x=>`<button type="button" class="qlxqvb" data-qlxqv="${K(x)}" aria-label="Quick view of ${x.oo?"order "+x.ord:"quote "+x.id}" title="Quick view">${IC.eye}<span>Quick view</span></button>`;
-  const projCell=x=>`<td class="c-proj">${x.proj?(X.proj?`<span class="p1" title="${esc(x.proj)}">${hl(x.proj,ws)}</span>`:`<button type="button" class="p1 qlxplink" data-qlxproj="${esc(x.proj)}" title="Everything for ${esc(x.proj)}">${hl(x.proj,ws)}</button>`):`<span class="p1 none" title="No project name">—</span>`}</td>`;
+  const projCell=x=>X.proj?"":`<td class="c-proj">${x.proj?(X.proj?`<span class="p1" title="${esc(x.proj)}">${hl(x.proj,ws)}</span>`:`<button type="button" class="p1 qlxplink" data-qlxproj="${esc(x.proj)}" title="Everything for ${esc(x.proj)}">${hl(x.proj,ws)}</button>`):`<span class="p1 none" title="No project name">—</span>`}</td>`;
   const addrCell=x=>addrTd(rowAddr(x),ws);
   /* Specifier on top, the sold-to customer beneath (Annie, Dec 1: customer and payer are always the same; the specifier is what differs) */
   /* copy buttons on the customer and the description (Sam, Dec 3; production had them, for pasting into M3 or an email) */
@@ -913,17 +913,18 @@ function qvOrder(x){ const i=shown.findIndex(r=>K(r)===X.qv), lines=x.rooms[0].l
     <div class="qvbody">
       <h2 id="qlxQvT" tabindex="-1">${esc(title(x.cust))}</h2>
       <p class="qvaddr">${esc(x.addr)}</p>
+      ${''/* money first, as on a quote's Quick view (Sam, Dec 4): the subtotal was in the foot beside the buttons */}
       <dl class="qvfacts">
+        ${fact("Subtotal",money(tot)+"<small>Before freight and tax</small>")}${ordFacts(x,fact)}
         ${fact("Sales consultant",x.sc?esc(x.sc):"—")}
         ${fact("Ordered",fmt(x.date))}
         ${fact("Source",esc(x.src))}
         ${fact("Quote","No QOM quote<small>Made outside QOM, so there's no quote to open</small>")}${payDiff(x)?fact("Payer",esc(payDiff(x))+"<small>Not the sold-to</small>"):""}
-        ${ordFacts(x,fact)}
       </dl>
       <h3>${lines.length} ${lines.length===1?"line":"lines"}</h3>
       <div class="qvroom">${(st_=>lines.map((l,i)=>`<div class="qvline"><span class="qvq">${l.qty}</span><span class="qvn">${esc(l.name)}<small>${esc(l.sku)}${lsTag(st_[i])}</small></span><span class="qvp">${money(l.qty*l.unit)}</span></div>`).join(""))(lineStats(x))}</div>
     </div>
-    <div class="qvfoot"><div class="qvtot"><span>Subtotal</span><b>${money(tot)}</b></div>
+    <div class="qvfoot"><span class="qvsp"></span>
       <button type="button" class="btn ghost" data-qlxcopy="${x.ord}">${IC.copy}Copy order #</button><button type="button" class="btn" data-qlxopen="${K(x)}">Open order</button></div>`;
   q("#qlxQvP").querySelector("h2").focus({preventScroll:true});
   root.querySelectorAll("tr[data-qlxrow]").forEach(t=>t.classList.toggle("qvcur",t.dataset.qlxrow===X.qv)); }
