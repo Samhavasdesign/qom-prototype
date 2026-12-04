@@ -794,13 +794,9 @@ html.warm .qlx .qlxtrow .qlxarchent:hover em{background:#fff}
 
 /* inside a project (Sam, Dec 4, later): the header and the Quotes / Orders tabs are one grey band (theme v1's fill, rounded), so the
    tabs read as the project's own, not the list's; the toolbar and table sit on white under it. Links and the tab counts take the
-   fill's colours: the back link in the darker link bronze (5.2:1 on the grey), unselected counts white */
+   fill's colours: the back link in the darker link bronze (5.2:1 on the grey), unselected counts white. Replaced later the same day by the record-page look below */
 #quotesPage.qlx-inproj .qlx .qlxph#qlxProj{margin:0;padding:20px 24px 12px;background:var(--surface,#f3f3f3);border-radius:var(--r-lg,8px) var(--r-lg,8px) 0 0}
 #quotesPage.qlx-inproj .qlx .qlxtabs{margin:0;padding:0 10px;background:var(--surface,#f3f3f3);border-bottom:1px solid var(--line);border-radius:0 0 var(--r-lg,8px) var(--r-lg,8px)}
-#quotesPage.qlx-inproj .qlx #qlxProj .qlxback{color:var(--brand-on-fill,#7a6143)}
-#quotesPage.qlx-inproj .qlx #qlxProj .qlxback:hover{color:var(--brand-hover,#5f4b34)}
-#quotesPage.qlx-inproj .qlx .qlxtab:not([aria-selected="true"]) em{background:var(--bg,#fff)}
-body.qlx-bronze #quotesPage.qlx-inproj .qlx .qlxtab[aria-selected="true"]{border-bottom-color:var(--brand-on-fill,#7a6143)}
 /* Separate pages (Sam, Dec 4; demo bar "List navigation"): no tabs outside a project, since the nav picks the page;
    a search names what it also finds on the other pages */
 body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
@@ -816,3 +812,16 @@ body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
 .qlx.qlx-splitproj .qlxtabs{display:none}
 /* Quotes & orders first in the bar, then Projects: the SC's daily list before the folders */
 body.qlx-split #tnBar .tnlinks a[data-tn="Projects"]{order:1}
+
+/* the project as a record page (Sam, Dec 4, later; with Projects its own page): it reads like the quote and order pages. The grey band
+   over the header and tabs goes; a breadcrumb ("Projects › Henry bar and club house") replaces "‹ Projects"; the stats are one grey
+   box like the order page's money (12px labels over 14px medium figures); the Quotes / Orders tabs are the list's own, on white */
+#quotesPage.qlx-inproj .qlx .qlxph#qlxProj{margin:0 0 24px;padding:0;background:none;border-radius:0}
+#quotesPage.qlx-inproj .qlx .qlxtabs{padding:0;background:none;border-radius:0}
+.qlx #qlxProj .qcrumbs{display:block;margin:0 0 6px}
+.qlx #qlxProj .qlxcrumb{border:0;background:none;padding:0;font:inherit;font-weight:500;color:var(--bronze,var(--brand,#8c704e));cursor:pointer}
+.qlx #qlxProj .qlxcrumb:hover{text-decoration:underline;text-underline-offset:3px;color:var(--brand-hover,#5f4b34)}
+.qlx #qlxProj .qcrumbs span[aria-current]{color:var(--muted-foreground,#666);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:480px}
+.qlx #qlxProj .qlxph-stats{display:flex;flex-wrap:wrap;gap:14px 40px;width:fit-content;max-width:100%;box-sizing:border-box;padding:16px 20px;border-radius:var(--r-lg,6px);background:var(--surface,#f3f3f3)}
+.qlx #qlxProj .qlxph-stats dt{margin-bottom:2px}
+.qlx #qlxProj .qlxph-stats dd{font-size:14px}

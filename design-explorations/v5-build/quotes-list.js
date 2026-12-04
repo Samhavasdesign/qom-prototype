@@ -637,7 +637,8 @@ if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitRule); /* 
    The top bar's Quotes & orders stays current. Clear filters no longer leaves the project */
 function renderProjHead(){ root.classList.toggle("qlx-splitproj",!!(X.split&&X.tab==="projects"&&!X.proj)); const ph=q("#qlxProj"); ph.hidden=!X.proj; root.parentNode?.classList.toggle("qlx-inproj",!!X.proj); if(!X.proj){ ph.innerHTML=""; return; } const P=projOf(X.proj);
   const fromList=X.projFrom==="projects", buy=P.buyers.join(", ");
-  ph.innerHTML=`<button type="button" class="qlxback" data-qlx="${fromList?"projects":"noproj"}">${IC.left}${fromList?"Projects":X.pages?TABS[X.projFrom||"quotes"].name:"Quotes &amp; orders"}</button>
+  /* a breadcrumb like the quote and order pages' (Sam, Dec 4): "Projects › Henry bar and club house" */
+  ph.innerHTML=`<nav class="qcrumbs" aria-label="Breadcrumb"><ol><li><button type="button" class="qlxcrumb" data-qlx="${fromList?"projects":"noproj"}">${fromList?"Projects":X.pages?TABS[X.projFrom||"quotes"].name:"Quotes &amp; orders"}</button></li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">${esc(P.name)}</span></li></ol></nav>
     <h1 id="qlxProjT" tabindex="-1">${esc(P.name)}</h1>
     <p class="qlxph-meta">${[P.spec.firm?`Specifier <b>${esc(P.spec.firm)}</b>${P.spec.name?` · ${esc(P.spec.name)}`:""}`:"",P.addr?esc(P.addr):"",esc(P.type),P.m3?`M3 project ${esc(P.m3)}`:""].filter(Boolean).join('<span aria-hidden="true"> · </span>')}</p>
     <dl class="qlxph-stats"><div><dt>Open quotes</dt><dd>${P.open.length}</dd></div><div><dt>Orders</dt><dd>${P.orders.length}</dd></div>
