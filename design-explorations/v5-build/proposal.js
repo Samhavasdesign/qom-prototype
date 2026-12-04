@@ -79,7 +79,22 @@ function applyFold(){ document.body.classList.toggle("prop-fold",P.on&&P.fold); 
 const oSetPTab=setPTab;
 setPTab=function(n){ if(P.on&&n>=0&&n<=3) n=5; if(!P.on&&(n===5||n===6)) n=4; if(P.on&&P.fold){ P.fold=false; applyFold(); } oSetPTab(n); };
 const oRenderQuote=renderQuote;
-renderQuote=function(){ oRenderQuote.apply(this,arguments); if(P.on) refreshTools(); };
+renderQuote=function(){ oRenderQuote.apply(this,arguments); lineMeta(); if(P.on) refreshTools(); };
+/* Item #, warehouse status and ATP under every compact line's title (Sam, Dec 4; SC call, Dec 3: ATP and warehouse status
+   are critical, and production shows them right under the product). Show details off hides the details row, so each
+   compact line gets one grey caption line with the same values: "HNHK-N · Whse status 20 · ATP 4". Show details on already
+   shows them, so nothing is added. Values come from v2's own pdetails helpers (atpInfo, fmtLong); the ATP tooltip stays on
+   the details row. */
+function lineMeta(){ if(S.det) return;
+  document.querySelectorAll("#rooms .line.compact[data-lsku]").forEach(el=>{
+    const nm=el.querySelector(":scope>.nm"), pn=nm&&nm.querySelector(":scope>.pn"); if(!pn||nm.querySelector(":scope>.lmeta")) return;
+    const r=S.quote.rooms.find(x=>x.name===el.dataset.lroom), l=r&&r.lines.find(x=>x.sku===el.dataset.lsku), p=l&&CAT.find(x=>x.sku===l.sku); if(!p) return;
+    const a=atpInfo(p,l), n=a.qty.toLocaleString("en-US"), atp=a.from?`${n} from ${fmtLong(a.from)}`:n;
+    const w=p.whst==null?"—":p.whst, st=p.st==null?"—":p.st, sku=p.same||p.sku;
+    const s=document.createElement("small"); s.className="lmeta";
+    s.title=`Item # ${sku} · Status ${p.st==null?"not available":p.st} · Warehouse status ${p.whst==null?"not available":p.whst} · Available to Promise (ATP) ${atp}`;
+    s.innerHTML=`<span>${findHl(sku,isFindHit(r.name,l.sku),true)}</span> · <span class="lms">Status ${st}</span> · <span class="lmw">Whse ${w}</span> · <span class="lma">ATP ${atp}</span>`;
+    pn.after(s); }); }
 /* Things to fix: a missing field is in Details now, not on a tab */
 const oSendItems=sendItems;
 sendItems=function(){ const it=oSendItems.apply(this,arguments); if(!P.on) return it;
