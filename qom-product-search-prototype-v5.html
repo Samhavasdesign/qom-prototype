@@ -7540,7 +7540,9 @@ const NAME="Quotes & orders";
    as pages of their own, with no tabs except inside a project. Same data and list either way */
 try{ X.pages=localStorage.getItem("qom-v5-qlxpages")==="on"; }catch(e){}
 /* a link can pick it (Sam, Dec 4, for sending to SCs): ?nav=tabs or ?nav=pages, which is then remembered like the switch */
-try{ const nv=new URLSearchParams(location.search).get("nav"); if(nv==="tabs"||nv==="pages"){ X.pages=nv==="pages"; localStorage.setItem("qom-v5-qlxpages",X.pages?"on":"off"); } }catch(e){}
+try{ const nv=new URLSearchParams(location.search).get("nav"); if(nv==="tabs"||nv==="pages"){ X.pages=nv==="pages"; localStorage.setItem("qom-v5-qlxpages",X.pages?"on":"off");
+  /* these links go to SCs (Sam, Dec 4), so the prototype controls start hidden; "Show prototype controls" at the top right brings them back */
+  if(typeof setProto==="function") setProto(false); } }catch(e){}
 document.body.classList.toggle("qlx-pages",!!X.pages);
 const pageName=()=>X.pages?(X.archV?"Quotes":TABS[X.tab].name):NAME;
 window.qlxNavName=t=>X.on&&X.pages?(t?TABS[t].name:pageName()):NAME; /* breadcrumbs on the quote and order pages */
