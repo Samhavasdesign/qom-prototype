@@ -6406,12 +6406,19 @@ const HELD_DO="Don’t change this quote: saved changes go into the order. Ask y
 /* the open quote converts in the prototype (Convert to order, or M3 answering a paid quote): it moves to the Orders tab */
 function syncBuilt(){ const b=QL.rows.find(r=>r.built), o=window.qomOrd; if(!b||!o) return; const was=b.ord;
   b.ord=o.ord||""; if(b.ord&&!was){ b.odate=o.ordDate||"11/25/2026"; b.nc=!!o.nc; b.paidR=o.nc?0:.5; b.shipR=1; } }
-/* orders with no QOM quote: m3-services takes in every M3 sales order, whether or not a QOM quote exists. Mock only */
+/* orders with no QOM quote: m3-services takes in every M3 sales order, whether or not a QOM quote exists. Mock only.
+   Labelled by where the quote lives (Sam, Dec 4, after a code check across m3-services, sp-ux and sp-fe; Annie: every order is
+   quoted first). M3 keeps the quote number on an order made from a quote (OOHEAD.OFNO), so most of these were quoted, just not in
+   QOM: in JDE before QOM (crossover) or in M3. E-commerce orders are created in M3 with no quote, and anyone can key one into M3.
+   So: "Quoted outside QOM" with its quote number (nothing to open), "Web order · no quote", "Keyed in M3 · no quote". The order type
+   stays beside the date. How many of each exist today is Pauline's query (asked Dec 4) */
+const OQ={out:{s:"Quoted outside QOM",tip:"Quoted before QOM or in M3, so there's no QOM quote to open"},web:{s:"Web order · no quote",tip:"A web order: it went straight into M3 without a quote"},m3:{s:"Keyed in M3 · no quote",tip:"Keyed straight into M3, with no quote"}};
+const oqTxt=x=>x.qk==="out"?`Quoted outside QOM (quote ${x.oq})`:OQ[x.qk]?.s.replace(" · no quote",", no quote")||"No QOM quote";
 const ORD_ONLY=(()=>{ let seed=77; const rnd=n=>{ seed=(seed*9301+49297)%233280; return Math.floor(seed/233280*n); };
   const md=(y,m,d)=>String(m).padStart(2,"0")+"/"+String(d).padStart(2,"0")+"/"+y, out=[];
   const custs=[...new Set(QL.rows.map(r=>r.cust))], scs=[QL.ME,"Jordan Lee","Riley Chen","Taylor Brooks","Sam Okafor"];
-  for(let i=0;i<7;i++){ const web=i%3===2, dd=new Date(2026,9,28-i*9-rnd(5)), c=web?"WEB CUSTOMER "+(10400+rnd(500)):custs[rnd(custs.length)];
-    out.push({oo:true,id:"",ord:String(1000500000+rnd(99999)),src:web?"E-commerce":"Keyed in M3",date:md(dd.getFullYear(),dd.getMonth()+1,dd.getDate()),
+  for(let i=0;i<7;i++){ const web=i%3===2, qk=web?"web":[1,4,6].includes(i)?"out":"m3", dd=new Date(2026,9,28-i*9-rnd(5)), c=web?"WEB CUSTOMER "+(10400+rnd(500)):custs[rnd(custs.length)];
+    out.push({oo:true,id:"",ord:String(1000500000+rnd(99999)),qk,oq:qk==="out"?String(2300000+rnd(99999)):"",src:OQ[qk].s,date:md(dd.getFullYear(),dd.getMonth()+1,dd.getDate()),
       type:web||rnd(4)?"Residential":"Commercial",cust:c,payer:c,proj:"",desc:web?"":["Showroom order","Replacement parts","Add-on to job"][rnd(3)],
       sc:web?"":scs[i===0?0:rnd(scs.length)],exp:"",pipe:"",m3:"",
       addr:(10+rnd(480))+" "+STREETS[rnd(STREETS.length)]+", "+TOWNS[rnd(TOWNS.length)],
@@ -6685,7 +6692,7 @@ function matchesBase(x){ return (X.com||x.type!=="Commercial")&&(!!X.proj?(X.rol
 /* search reaches inside a quote's or order's lines (Sam, Dec 3; Leslie, Dec 1: a client needs a new handle for an Easton faucet, so
    she finds the order for that item): a word that matches no field can match a line's product name or item number, and the row says
    which line ("Includes …"). Whether the real search can look inside lines is for Pauline */
-const baseHay=x=>[x.id,x.ord,x.proj,rowAddr(x),x.desc,specOf(x).firm,specOf(x).name,x.cust,x.payer,x.m3,x.sc].map(v=>String(v||"").toLowerCase()).join(" \u0001 ");
+const baseHay=x=>[x.id,x.oq,x.ord,x.proj,rowAddr(x),x.desc,specOf(x).firm,specOf(x).name,x.cust,x.payer,x.m3,x.sc].map(v=>String(v||"").toLowerCase()).join(" \u0001 ");
 const lineHay=x=>rowRooms(x).flatMap(r=>r.lines.map(l=>(l.name+" "+l.sku).toLowerCase())).join(" \u0001 ");
 function lineHit(x,ws){ if(!ws.length) return null; const b=baseHay(x), miss=ws.filter(w=>!b.includes(w)); if(!miss.length) return null;
   const ls=rowRooms(x).flatMap(r=>r.lines); return ls.find(l=>miss.every(w=>(l.name+" "+l.sku).toLowerCase().includes(w)))||ls.find(l=>miss.some(w=>(l.name+" "+l.sku).toLowerCase().includes(w)))||null; }
@@ -6790,7 +6797,7 @@ window.qomAttention={list:attnList,html:n=>attnList().slice(0,n).map(attnRow).jo
 window.qlxShowAttention=()=>{ setPage("quotes"); X.proj=""; X.q=""; q("#qlxQ").value=""; syncQx(); X.who="me"; X.pipes.clear(); X.lostX.clear(); X.type=""; X.val=0;
   QUEUES.forEach(k=>{ X[k]=["paid","blocked","frfail","exp","expsoon","stale","sent","soon","quiet"].includes(k); }); X.page=1; if(X.tab!=="quotes") setTab("quotes"); else render(); };
 
-function pipeCell(x,att){ if(x.oo) return `<span class="qlxsrc">Order</span><span class="p2">${esc(x.src)}</span>`; const d=PIPE[RANK[x.pipe]];
+function pipeCell(x,att){ if(x.oo) return `<span class="qlxsrc">Order</span><span class="p2" title="${esc((OQ[x.qk]?.tip||x.src)+(x.oq?`: quote ${x.oq}`:""))}">${esc(x.src)}</span>`; const d=PIPE[RANK[x.pipe]];
   /* in the table the likelihood is a tooltip (it made the table too wide at 1440px); the filter shows it in full */
   return `<span class="qlxpipe ${d[2]}"${d[1]?` title="${x.pipe} (${d[1]})"`:x.lost?` title="${esc(x.lost)}"`:""}><i aria-hidden="true"></i>${esc(pipeName(x))}${d[1]?`<span class="sr"> (${d[1]})</span>`:""}</span>`
     /* one note under the status, the one that needs attention first */
@@ -7192,8 +7199,7 @@ function qvOrder(x){ const i=shown.findIndex(r=>K(r)===X.qv), lines=x.rooms[0].l
         ${fact("Subtotal",money(tot)+"<small>Before freight and tax</small>")}${ordFacts(x,fact)}
         ${fact("Sales consultant",x.sc?esc(x.sc):"—")}
         ${fact("Ordered",fmt(x.date))}
-        ${fact("Source",esc(x.src))}
-        ${fact("Quote","No QOM quote<small>Made outside QOM, so there's no quote to open</small>")}${payDiff(x)?fact("Payer",esc(payDiff(x))+"<small>Not the sold-to</small>"):""}
+        ${fact("Quote",x.qk==="out"?`${hl(x.oq,words())}<small>Quoted outside QOM: nothing to open</small>`:`No quote<small>${esc(OQ[x.qk]?.tip||"Made outside QOM")}</small>`)}${payDiff(x)?fact("Payer",esc(payDiff(x))+"<small>Not the sold-to</small>"):""}
       </dl>
       <h3>${lines.length} ${lines.length===1?"line":"lines"}</h3>
       <div class="qvroom">${(st_=>lines.map((l,i)=>`<div class="qvline"><span class="qvq">${l.qty}</span><span class="qvn">${esc(l.name)}<small>${esc(l.sku)}${lsTag(st_[i])}</small></span><span class="qvp">${money(l.qty*l.unit)}</span></div>`).join(""))(lineStats(x))}</div>
@@ -7417,7 +7423,7 @@ function dupAsk(id,opener){ const src=QL.rows.find(r=>r.id===id); if(!src) retur
 /* an order's data for the order page (orderpage.js, Dec 3): everything the list knows about it, as plain values */
 window.qlxOrderData=ord=>{ const x=ALL().find(r=>r.ord===ord); if(!x) return null; const st=lineStats(x); let k=0;
   return {ord:x.ord,odate:x.odate,type:x.type,sub:subOf(x),otype:otypeOf(x),cust:title(x.cust||""),proj:x.proj||"",addr:rowAddr(x)||x.addr||"",desc:x.desc||"",
-    spec:specOf(x),sc:x.sc||"",payer:payDiff(x)||title(x.cust||""),quote:x.oo?null:{id:x.id,date:x.date},src:x.src||"",nc:!!x.nc,m3:x.m3||"",
+    spec:specOf(x),sc:x.sc||"",payer:payDiff(x)||title(x.cust||""),quote:x.oo?null:{id:x.id,date:x.date},src:x.src||"",qtext:x.oo?oqTxt(x):"",nc:!!x.nc,m3:x.m3||"",
     total:Math.round(rowTotal(x)),paid:rowPaid(x),unshipped:rowShip(x),tot:X.tot,
     rooms:rowRooms(x).map(r=>({name:r.name||"Order",lines:r.lines.map(l=>({qty:l.qty,name:l.name,sku:l.sku,unit:x.nc?0:l.unit,status:st[k++]||"Shipped"}))}))}; };
 window.qlxOpenQuote=id=>openQuote(id);
@@ -8734,7 +8740,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
   <nav class="qcrumbs" aria-label="Breadcrumb"><ol><li><a href="#" data-op="back">${(window.qlxNavName?.()||"Quotes & orders").replace("&","&amp;")}</a></li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Order ${e(d.ord)}</span></li></ol></nav>
   <div class="op-head">
     <div><h1 id="opTitle" tabindex="-1">Order ${e(d.ord)}</h1>
-      <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`No QOM quote (${e(d.src)})`}</p></div>
+      <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`${e(d.qtext||"No QOM quote")}`}</p></div>
     <div class="op-acts"><button type="button" class="btn ghost" data-op="pdf">${IC.file}Preview PDF</button>${d.quote?`<button type="button" class="btn ghost" data-op="dup">Duplicate as a quote</button>`:""}</div>
   </div>
   <p class="op-ro">${IC.lock}Orders are managed by your CSS in M3. You can check them here, not change them.</p>
