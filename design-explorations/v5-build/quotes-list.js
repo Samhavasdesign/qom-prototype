@@ -793,12 +793,13 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
      the table's own columns, with the reason under the pipeline status. Shown on Quotes, on Mine, page 1, with no search or filter
      (when the box used to show); hidden at 0. Since iteration B (Sam, Dec 4) the quotes shown here move out of the rows below; the count and paging stay the list's own, so the
      count, paging and Quick view's stepping are the list's own. Three rows, then "Show n more". Folding is remembered and stays
-     folded until a quote has a reason it didn't have then. A row opens Quick view in triage mode (the reason, what to do, ↑ ↓
+     folded until a quote has a reason it didn't have then. Folded, the heading is just the chevron, "Needs attention" and the
+     count; it no longer names the reasons after it (Sam, Dec 4). A row opens Quick view in triage mode (the reason, what to do, ↑ ↓
      through the group) */
   { const ab=q("#qlxAttBody"), {L,folded}=attG;
     ab.hidden=!L.length; ab.innerHTML="";
     if(L.length){ const red=L.filter(o=>o.a.s==="red").length, nc=COLS_.length, cap=attMore?L.length:3;
-      ab.innerHTML=`<tr class="qlxgh"><th colspan="${nc}" scope="colgroup"><button type="button" class="qlxghb" data-qlxattfold aria-expanded="${!folded}">${IC.chev}<span>Needs attention</span><em${red?' class="red"':""}>${L.length}</em></button>${folded?`<span class="qlxghs">${L.slice(0,3).map(o=>o.a.l).join(" · ")}${L.length>3?" …":""}</span>`:""}</th></tr>`
+      ab.innerHTML=`<tr class="qlxgh"><th colspan="${nc}" scope="colgroup"><button type="button" class="qlxghb" data-qlxattfold aria-expanded="${!folded}">${IC.chev}<span>Needs attention</span><em${red?' class="red"':""}>${L.length}</em></button></th></tr>`
         +(folded?"":L.slice(0,cap).map(o=>qRow(o.x,o.a)+whyRow(o.x,o.a,nc)).join("")
           +(L.length>3?`<tr class="qlxgmore"><td colspan="${nc}"><button type="button" class="qlxarchb" data-qlxattmore>${attMore?"Show fewer":`Show ${L.length-3} more`}</button></td></tr>`:""))
         +`<tr class="qlxgh all"><th colspan="${nc}" scope="colgroup"><span>${folded?"All your quotes":"Other quotes"}</span></th></tr>`; } }

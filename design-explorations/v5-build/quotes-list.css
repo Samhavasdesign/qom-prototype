@@ -681,7 +681,6 @@ body.qlx-bronze .qvtri .qlxarchb{color:var(--brand-on-fill,#7a6143)} /* on the g
 .qlxghb em{font-style:normal;font-size:12px;line-height:20px;min-width:20px;padding:0 6px;border-radius:999px;background:var(--warning,#a94e08);color:#fff;text-align:center}
 .qlxghb em.red{background:var(--destructive,#c62828)}
 .qlxghb:hover{background:var(--surface,#f3f3f3)}
-.qlxghs{font-size:12px;color:var(--muted-foreground,var(--ink-2));font-weight:400}
 .qlxgh.all th{padding:20px 8px 8px !important;font-size:13px;color:var(--ink-2);font-weight:500;border-top:1px solid var(--line)}
 .qlxgmore td{padding:6px 8px !important}
 .qlxgmore .qlxarchb{font-size:13px}
