@@ -1,12 +1,12 @@
 # QOM-3336: tickets vs the `?nav=split` prototype (draft, Dec 6)
 
-Draft for Sam and Pauline. **Nothing in Jira has been changed.** Scope decided by Sam on Dec 6: v1 is everything in the prototype except Projects and duplicating quotes (section 1).
+For Pauline, to re-estimate QOM-3336. **In Jira, only the prototype link has changed so far:** every ticket now points at the frozen handoff link, with a note that the prototype is the latest design (Dec 6). The ticket text stays as it is until you've re-estimated. Scope decided by Sam on Dec 6: v1 is everything in the prototype except Projects and duplicating quotes (section 1).
 
 **What was compared:**
 - **The tickets:** the descriptions of the 16 child tickets of QOM-3336 as they are in Jira today. Pauline last edited them on Dec 3, around 10 AM, and points them in QOM-3630.
-- **The prototype:** v5 as of commit 394dd91 (Dec 4), opened with `?nav=split`. Its behaviour is taken from CLAUDE.md's v5 notes and the list layer (`design-explorations/v5-build/quotes-list.js`).
+- **The prototype:** v5 as of commit 394dd91 (Dec 4), opened with `?nav=split`. Its behaviour is taken from the prototype's design notes and its list code.
 
-I didn't click through every state of the live page. Each row below should be checked on screen before its ticket is edited.
+Not every state of the live page was clicked through. Each row below should be checked on screen before its ticket is edited.
 
 **What the tickets describe.** Roughly the prototype of Nov 25 to Dec 1, plus three decisions made since:
 - Orders tab money (Dec 1, QOM-3336 comments 75453 and 75454): "Deposit paid" in v1, with no "$X due" and no Balance due. The tickets credit this to Kelli, but the "Deposit paid" label was **Pauline's** suggestion: Amount Paid only holds the QOM deposit, balance-due payments never update it, and orders keyed in M3 have nothing. Kelli answered Pauline's question: SCs don't chase balances with it. But they'd use paid-to-date "quite a lot" to explain to clients what they've paid against the estimated total and why they were charged when, along with upcoming charges: "a financial dashboard for the SC". So the data limits v1; Kelli wants more, not less.
@@ -32,7 +32,7 @@ Pauline's 50 points and Jan 8 date cover: page and tabs, columns, filters, quick
 
 | # | In the prototype | In the tickets | Backend need | Decision |
 |---|---|---|---|---|
-| 1 | **Projects as its own top-bar item and page** (`?nav=split`): a Projects list and a project record page with Quotes / Orders tabs | Not mentioned. QOM-3546 is one page, two tabs | A "project" to group by. Today that's the quote's project name, since QOM's project entity is off for SCs (open for Pauline) | **Decided (Sam, Dec 6): not in this epic.** v1 builds Quotes & orders with its Quotes and Orders tabs. In the build, the project name is plain text: it doesn't open a project from the table or Quick view, and the search has no "Open project" strip. The nav keeps today's Projects link. The tickets should say the prototype's Projects item, page and project links are out of scope |
+| 1 | **Projects as its own top-bar item and page** (`?nav=split`): a Projects list and a project record page with Quotes / Orders tabs | Not mentioned. QOM-3546 is one page, two tabs | A "project" to group by. Today that's the quote's project name, since QOM's project entity is off for SCs (open for Pauline) | **Decided (Sam, Dec 6): not in this epic.** v1 builds Quotes & orders with its Quotes and Orders tabs. In the build, the project name is plain text: it doesn't open a project from the table or Quick view, and the search has no "Open project" strip. The nav keeps today's Projects link. The handoff link (`?v1`) hides the prototype's Projects item, page and project links |
 | 2 | **Needs attention group** at the top of Mine, page 1, with triage reasons (Paid, order held; Expires / Expired; Conv. date passed over 14 days), a red or amber left edge, and the Quick view alert | Not mentioned | Expiry flag (QOM-3542), conversion date (have it), payment state (prepayments join, not built) | **Decided (Sam, Dec 6): v1, all three reasons.** "Paid, order held" reads `prepayments.status` ORDER_CREATION_PAUSED, which QOM already stores (it's in the list query's prepayments join, not built). New sp-fe ticket (section 3) |
 | 3 | **Last edited column and default sort**, with your own edits first and "by Riley Chen" | QOM-3547: default newest quote first, no Last edited | QOM-3571 (last-saved time) plus who saved, per user. Neither is stored | **Decided (Sam, Dec 6): ticket it in this epic, blocked by QOM-3571.** If QOM-3571 isn't done by Dec 18, v1 ships sorted newest quote first, without the column |
 | 4 | **Paid "$X due" / "Paid in full"**, Balance due in Quick view and on the order page | Deposit paid only (Pauline's proposal, Dec 1; the tickets say Kelli) | M3 payment data | **Decided (Sam, Dec 6): v1 as the prototype shows it** (Paid against the total, "$X due" / "Paid in full", Balance due in Quick view). Pauline flagged this as its own piece of work: Amount Paid holds only the QOM deposit, so it needs M3's payment data, and the label waits on question 15 (does M3's order total include freight and tax). It's what Kelli asked for (comment 75454). Fallback if M3's data can't be read in time: "Deposit paid" |
@@ -51,7 +51,7 @@ Pauline's 50 points and Jan 8 date cover: page and tabs, columns, filters, quick
 
 ## 2. Changes to existing tickets
 
-Each line is old → new. Every ticket should also swap its prototype link for the pinned `?nav=split` link.
+Each line is old → new. (The link swap is done: every ticket points at the frozen handoff link.)
 
 ### QOM-3546 sp-fe: page, tabs, one search
 - **Nav:** "Quotes & orders" is one item, as the ticket says. The prototype's Projects item (before it, with `?nav=split`) is out of scope; today's Projects link stays as it is.
@@ -89,7 +89,7 @@ Each line is old → new. Every ticket should also swap its prototype link for t
   - Project, Description, Specifier and Customer sort A to Z, one way. Pipeline status sorts most likely first, Expires soonest first, Quote newest first. They're plain labels that sort on a click; the sorted one turns bronze.
   - Default: newest first in v1 (Last edited after QOM-3571).
 - **Row click** opens Quick view (unchanged). Copy buttons on the customer and description too.
-- **Cells:** 12px each side and 16px at the table's outer edges. Widths are capped so every view fits at 1440 (the numbers are in CLAUDE.md).
+- **Cells:** 12px each side and 16px at the table's outer edges. Widths are capped so every view fits at 1440 (Sam has the numbers).
 
 ### QOM-3548 sp-fe: filters
 - **Old:** scope, Type, Pipeline status, Total, Clear filters.
@@ -149,7 +149,7 @@ Each line is old → new. Every ticket should also swap its prototype link for t
 - **QOM-3545:** no change. Rerun EXPLAIN if a specifier join is added.
 
 ### UAT and rollout (QOM-3589, QOM-3590)
-- Point both at the pinned link, with Projects and Duplicate hidden. Write UAT steps against the inbound-call task ("a contractor calls about 484 Harbor Lane"), an SC's own follow-ups (Needs attention and Action items) and a client asking about their balance (Quick view and the order page).
+- Both already point at the frozen link, with Projects and Duplicate hidden. Write UAT steps against the inbound-call task ("a contractor calls about 484 Harbor Lane"), an SC's own follow-ups (Needs attention and Action items) and a client asking about their balance (Quick view and the order page).
 - QOM-3589's "covers every sp-fe Task" list grows with the new tickets in section 3.
 
 ## 3. New tickets
@@ -183,13 +183,13 @@ Names are working titles. Pauline decides how to split them and points each one.
 
 Since Dec 6 v1 is everything in the prototype except Projects and Duplicate, so the handoff link shows the prototype as it is, with:
 
-- **Projects hidden:** the Projects top-bar item, the Projects page, project-name links and the "Open project" search strip. Either a `?v1` switch or a note in each ticket.
-- **Duplicate hidden** in Quick view.
-- **Fix the attribution in QOM-3547 and QOM-3549:** they say "Kelli, QOM-3336, Dec 1" for deposit-only. It was Pauline's suggestion; Kelli's reply asks for more payment detail, and v1 now shows it.
+- **Projects hidden (done, `?v1`):** the Projects top-bar item, the Projects page, project-name links and the "Open project" search strip.
+- **Duplicate hidden (done, `?v1`)** in Quick view and on the order page.
+- **To do in the ticket rewrite: fix the attribution in QOM-3547 and QOM-3549:** they say "Kelli, QOM-3336, Dec 1" for deposit-only. It was Pauline's suggestion; Kelli's reply asks for more payment detail, and v1 now shows it.
 
 ## Questions for Pauline (new since the Nov 30 plan)
 
 16. Can the list query return the Primary Specifier Contact (firm and contact) cheaply, and filter on it?
 17. Does QOM know a user's showroom or business unit (for scope names)?
 18. Line shipping status (backordered, picklist printed) on orders: is it readable for the Unshipped cell?
-19. With `?nav=split`, is a Projects page buildable without QOM's project entity, by grouping on the project name?
+19. Later, not v1 (Projects is out of scope): is a Projects page buildable without QOM's project entity, by grouping on the project name?
