@@ -17,7 +17,7 @@ The prototype has moved on in about 30 commits since then (Dec 3 and 4).
 
 ## 0. Before editing anything
 
-1. **Pin the version.** Tag the commit Pauline builds from, e.g. `git tag qom-3336-handoff`. Then link the tickets to the tagged file, not the live GitHub Pages page, which changes with every push.
+1. **Pin the version (done Dec 6).** The tickets link to the frozen copy, https://samhavasdesign.github.io/qom-prototype/qom-3336-handoff.html?nav=split&v1, not to v5, which changes with every push. The commit is tagged `qom-3336-handoff`. `?v1` hides Projects and Duplicate, which are out of scope.
 2. **Set the handoff link's demo-bar state, so the link shows v1.**
    - Use `?nav=split`.
    - Leave "Quote totals in list" on: totals are v1 (Sam, Dec 6).

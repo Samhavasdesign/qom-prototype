@@ -45,7 +45,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
   <div class="op-head">
     <div><h1 id="opTitle" tabindex="-1">Order ${e(d.ord)}</h1>
       <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`${e(d.qtext||"No QOM quote")}`}</p></div>
-    <div class="op-acts"><button type="button" class="btn ghost" data-op="pdf">${IC.file}Preview PDF</button>${d.quote?`<button type="button" class="btn ghost" data-op="dup">Duplicate as a quote</button>`:""}</div>
+    <div class="op-acts"><button type="button" class="btn ghost" data-op="pdf">${IC.file}Preview PDF</button>${d.quote&&!document.documentElement.classList.contains("v1")?`<button type="button" class="btn ghost" data-op="dup">Duplicate as a quote</button>`:""}</div>
   </div>
   <p class="op-ro">${IC.lock}Orders are managed by your CSS in M3. You can check them here, not change them.</p>
   ${bo?`<p class="op-alert">${IC.alert}<span><b>${bo} ${bo===1?"line is":"lines are"} backordered.</b> The dates below are M3's latest; ask your CSS if the client needs them sooner.</span></p>`:""}

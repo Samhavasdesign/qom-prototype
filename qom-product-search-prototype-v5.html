@@ -6303,7 +6303,12 @@ let TRI=MODE!=="box";
 let attFold=null; try{ attFold=JSON.parse(localStorage.getItem("qom-v5-attnfold")||"null"); }catch(e){}
 let attMore=false;
 const T={on:false,idx:0,done:false,empty:false,timer:null}; /* Quick view's triage mode */
-try{ X.on=localStorage.getItem("qom-v5-qlx")!=="off"; const st_=localStorage.getItem("qom-v5-qlxtab"); if(st_==="orders"||st_==="projects"){ X.tab=st_; [X.sort,X.dir]=X.sortBy[st_]; } }catch(e){}
+/* ?v1 (Sam, Dec 6): the QOM-3336 handoff link shows only what v1 builds. Everything in the prototype is v1 except Projects and
+   duplicating quotes, so ?v1 hides the Projects nav item, page and tab, project-name links (plain text instead), Quick view's project
+   line, the "Open project" search strip and Duplicate. Link-only, not remembered; without it the prototype is unchanged */
+const V1=(()=>{ try{ return new URLSearchParams(location.search).has("v1"); }catch(e){ return false; } })();
+document.documentElement.classList.toggle("v1",V1);
+try{ X.on=localStorage.getItem("qom-v5-qlx")!=="off"; const st_=localStorage.getItem("qom-v5-qlxtab"); if(st_==="orders"||(st_==="projects"&&!V1)){ X.tab=st_; [X.sort,X.dir]=X.sortBy[st_]; } }catch(e){}
 
 /* pipeline status: sp-fe's PROJECT_STATUS (quote-constants.ts) plus Lost; rank sets the sort order */
 const PIPE=[["Predictable",">95%","pr"],["Feasible","75–95%","fe"],["Possible","<75%","po"],["Lead","","le"],["On Hold","","oh"],["Duplicate","","du"],["Lost","","lo"],["Crossover Order","","xo"]]; /* colours: the Sales Portal's, see quotes-list.css */
@@ -6841,10 +6846,10 @@ function syncPh(){ const i=q("#qlxQ"); if(!i) return; const ph=X.archV?"Search l
 /* separate pages (Sam, Dec 4, behind a switch): with no tabs, a search says what it also finds on the other pages,
    and a click there carries the search over */
 function syncAlso(nCur){ const el=q("#qlxAlso"); if(!el) return; const on=(X.pages||(X.split&&X.tab==="projects"))&&!X.proj&&!X.archV&&!!X.q;
-  const hs=on?Object.keys(TABS).filter(k=>k!==X.tab).map(k=>[k,k==="projects"?projList().length:rowsFor(k).length]).filter(([,n])=>n):[];
+  const hs=on?Object.keys(TABS).filter(k=>k!==X.tab&&!(V1&&k==="projects")).map(k=>[k,k==="projects"?projList().length:rowsFor(k).length]).filter(([,n])=>n):[];
   el.hidden=!hs.length; el.innerHTML=hs.length?`Also matching “${esc(X.q)}”: `+hs.map(([k,n])=>`<button type="button" data-qlxtab="${k}">${n.toLocaleString("en-US")} ${n===1?TABS[k].one:TABS[k].name.toLowerCase()}</button>`).join('<span aria-hidden="true"> · </span>'):""; }
 function syncTabs(nCur){ syncPh(); syncAlso(nCur); Object.keys(TABS).forEach(k=>{ const b=q("#qlxTab-"+k), n=k===X.tab?nCur:k==="projects"?projList().length:rowsFor(k).length;
-    b.hidden=k==="projects"&&(!!X.proj||!!X.split); b.setAttribute("aria-selected",String(k===X.tab)); b.tabIndex=k===X.tab?0:-1;
+    b.hidden=k==="projects"&&(!!X.proj||!!X.split||V1); b.setAttribute("aria-selected",String(k===X.tab)); b.tabIndex=k===X.tab?0:-1;
     q("#qlxTabN-"+k).textContent=n.toLocaleString("en-US"); b.setAttribute("aria-label",`${TABS[k].name}, ${n}${X.q?" matching":""}`); }); }
 /* Specifier and Date pills: labels, ×, the specifier list (filtered by its own search box) and the date popover */
 function renderSpecPill(){ const ns=X.specs.size, w=q("#qlxSpecW"); w.classList.toggle("on",ns>0);
@@ -6919,7 +6924,7 @@ function renderProjHead(){ root.classList.toggle("qlx-splitproj",!!(X.split&&X.t
       <div><dt>Purchasers</dt><dd><span class="qlxbuy" title="${esc(buy)}" tabindex="0">${P.buyers.length}<span class="sr">: ${esc(buy)}</span></span></dd></div>
       ${X.tot?`<div><dt>Open quotes total</dt><dd>${usd0(P.openTot)}</dd></div>`:""}<div><dt>Last activity</dt><dd>${actLabel(P.act)}</dd></div></dl>`; }
 /* a search that matches a project's name offers the project (Leslie: "I'm going to know that it's Four Seasons Telluride") */
-function renderProjHits(){ const h=q("#qlxProjHit"), t=X.q.toLowerCase().trim(), hits=t&&!X.proj&&X.tab!=="projects"?projList().filter(P=>P.name.toLowerCase().includes(t)).slice(0,2):[];
+function renderProjHits(){ const h=q("#qlxProjHit"), t=X.q.toLowerCase().trim(), hits=t&&!V1&&!X.proj&&X.tab!=="projects"?projList().filter(P=>P.name.toLowerCase().includes(t)).slice(0,2):[];
   h.hidden=!hits.length; h.innerHTML=hits.map(P=>`<div class="qlxphit">${IC.folder}<span>Project <b>${hl(P.name,words())}</b> · ${P.open.length} open ${P.open.length===1?"quote":"quotes"}, ${P.orders.length} ${P.orders.length===1?"order":"orders"}, ${P.buyers.length} ${P.buyers.length===1?"purchaser":"purchasers"}</span><button type="button" class="qlxarchb" data-qlxproj="${esc(P.name)}">Open project</button></div>`).join(""); }
 /* the Projects tab: one row per project, most recent activity first; a row opens the project */
 /* the count row's number (Sam, Dec 4): "7 quotes" on one page, "1–50 of 83 quotes" on more; the range was the footer's "Showing 1–50 of 83" */
@@ -7022,7 +7027,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   /* body */
   const idCell=x=>`<span class="qlxid"><a href="#" data-qlxopen="${x.id}">${hl(x.id,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.id}" aria-label="Copy quote number ${x.id}" title="Copy">${IC.copy}</button></span>`;
   const qvb=x=>`<button type="button" class="qlxqvb" data-qlxqv="${K(x)}" aria-label="Quick view of ${x.oo?"order "+x.ord:"quote "+x.id}" title="Quick view">${IC.eye}<span>Quick view</span></button>`;
-  const projCell=x=>X.proj?"":`<td class="c-proj">${x.proj?(X.proj?`<span class="p1" title="${esc(x.proj)}">${hl(x.proj,ws)}</span>`:`<button type="button" class="p1 qlxplink" data-qlxproj="${esc(x.proj)}" title="Everything for ${esc(x.proj)}">${hl(x.proj,ws)}</button>`):`<span class="p1 none" title="No project name">—</span>`}</td>`;
+  const projCell=x=>X.proj?"":`<td class="c-proj">${x.proj?(X.proj||V1?`<span class="p1" title="${esc(x.proj)}">${hl(x.proj,ws)}</span>`:`<button type="button" class="p1 qlxplink" data-qlxproj="${esc(x.proj)}" title="Everything for ${esc(x.proj)}">${hl(x.proj,ws)}</button>`):`<span class="p1 none" title="No project name">—</span>`}</td>`;
   const addrCell=x=>addrTd(rowAddr(x),ws);
   /* Specifier on top, the sold-to customer beneath (Annie, Dec 1: customer and payer are always the same; the specifier is what differs) */
   /* copy buttons on the customer and the description (Sam, Dec 3; production had them, for pasting into M3 or an email) */
@@ -7165,7 +7170,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
       <button type="button" class="qvx" data-qvclose aria-label="Close quick view">${IC.x}</button></div>
     <div class="qvbody">
       <h2 id="qlxQvT" tabindex="-1">${esc(rowName(x))}</h2>
-      ${x.proj&&!X.proj?(P_=>`<button type="button" class="qvproj" data-qlxproj="${esc(x.proj)}">${IC.folder}Project: ${P_.open.length} open ${P_.open.length===1?"quote":"quotes"}, ${P_.orders.length} ${P_.orders.length===1?"order":"orders"}</button>`)(projOf(x.proj)):""}
+      ${x.proj&&!X.proj&&!V1?(P_=>`<button type="button" class="qvproj" data-qlxproj="${esc(x.proj)}">${IC.folder}Project: ${P_.open.length} open ${P_.open.length===1?"quote":"quotes"}, ${P_.orders.length} ${P_.orders.length===1?"order":"orders"}</button>`)(projOf(x.proj)):""}
       ${ad?`<p class="qvaddr">${esc(ad)}</p>`:`<p class="qvaddr none">No delivery address yet</p>`}
       ${''/* the subtotal is the first fact (Sam, Dec 4): it was a large serif figure under the address, a second headline beside the name;
          Annie (Dec 1) needed to find it, so it stays first, beside Order, with a converted order's Paid, Balance due and Unshipped */}
@@ -7186,7 +7191,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
     </div>
     ${''/* Dec 1: Archive (or Unarchive) on the left, away from the main actions; Duplicate beside Open quote, the one filled button */}
     <div class="qvfoot">${x.arch?`<button type="button" class="btn ghost" data-qvunarch="${x.id}">${ADI.arch}Unarchive</button>`:canArch(x)?`<button type="button" class="btn ghost" data-qvarch="${x.id}">${ADI.arch}Archive</button>`:""}<span class="qvsp"></span>
-      <button type="button" class="btn ghost" data-qvdup="${x.id}">${ADI.dup}Duplicate</button>${x.ord?`<button type="button" class="btn ghost" data-qlxopen="${x.id}">Open quote</button><button type="button" class="btn" data-qlxopen="o${x.ord}">Open order</button>`:`<button type="button" class="btn" data-qlxopen="${x.id}">Open quote</button>`}</div>`;
+      ${V1?"":`<button type="button" class="btn ghost" data-qvdup="${x.id}">${ADI.dup}Duplicate</button>`}${x.ord?`<button type="button" class="btn ghost" data-qlxopen="${x.id}">Open quote</button><button type="button" class="btn" data-qlxopen="o${x.ord}">Open order</button>`:`<button type="button" class="btn" data-qlxopen="${x.id}">Open quote</button>`}</div>`;
   if(T.on) triStrip(x); else { const a_=!x.arch&&attnTri(x); if(a_) q("#qlxQvP").querySelector(".qvhead").insertAdjacentHTML("afterend",qvAlert(a_)); }
   q("#qlxQvP").querySelector("h2").focus({preventScroll:true});
   root.querySelectorAll("tr[data-qlxrow]").forEach(t=>t.classList.toggle("qvcur",t.dataset.qlxrow===X.qv)); }
@@ -7585,7 +7590,7 @@ function setText(el,t){ if(!el) return; const rl=el.querySelector(".rl"); if(rl)
 function navLabels(){ const t=X.on?pageName():"Quotes", nm=X.on?(X.pages?"Quotes":NAME):"Quotes";
   root.classList.toggle("qlx-splitproj",!!(X.split&&X.tab==="projects"&&!X.proj));
   document.querySelectorAll('.rail a.rlink[data-nav="quotes"], #tnBar .tnlinks a[data-nav="quotes"]').forEach(a=>setText(a,nm));
-  [...document.querySelectorAll(".rail a.rlink, #tnBar .tnlinks a")].filter(a=>["Orders","Projects"].includes(a.textContent.trim())).forEach(a=>{ a.hidden=X.on&&!X.pages&&!(X.split&&a.textContent.trim()==="Projects"); if(!X.pages&&!X.split){ a.classList.remove("cur"); a.removeAttribute("aria-current"); } });
+  [...document.querySelectorAll(".rail a.rlink, #tnBar .tnlinks a")].filter(a=>["Orders","Projects"].includes(a.textContent.trim())).forEach(a=>{ a.hidden=(X.on&&!X.pages&&!(X.split&&a.textContent.trim()==="Projects"))||(V1&&a.textContent.trim()==="Projects"); if(!X.pages&&!X.split){ a.classList.remove("cur"); a.removeAttribute("aria-current"); } });
   /* back links named for the page they go to */
   setText(q("#qlxArch .qlxback"),X.on&&X.pages?"Quotes":NAME); document.querySelectorAll("a.qback").forEach(a=>setText(a,X.on&&X.pages?"Quotes":NAME));
   document.querySelectorAll('.qcrumbs a[data-nav="quotes"]').forEach(a=>{ a.textContent=X.on&&X.pages?"Quotes":NAME; }); /* both fold into Quotes & orders (Projects: Dec 1, Leslie Petty) */
@@ -8822,7 +8827,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
   <div class="op-head">
     <div><h1 id="opTitle" tabindex="-1">Order ${e(d.ord)}</h1>
       <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`${e(d.qtext||"No QOM quote")}`}</p></div>
-    <div class="op-acts"><button type="button" class="btn ghost" data-op="pdf">${IC.file}Preview PDF</button>${d.quote?`<button type="button" class="btn ghost" data-op="dup">Duplicate as a quote</button>`:""}</div>
+    <div class="op-acts"><button type="button" class="btn ghost" data-op="pdf">${IC.file}Preview PDF</button>${d.quote&&!document.documentElement.classList.contains("v1")?`<button type="button" class="btn ghost" data-op="dup">Duplicate as a quote</button>`:""}</div>
   </div>
   <p class="op-ro">${IC.lock}Orders are managed by your CSS in M3. You can check them here, not change them.</p>
   ${bo?`<p class="op-alert">${IC.alert}<span><b>${bo} ${bo===1?"line is":"lines are"} backordered.</b> The dates below are M3's latest; ask your CSS if the client needs them sooner.</span></p>`:""}
