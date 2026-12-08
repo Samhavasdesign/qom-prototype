@@ -13,6 +13,9 @@ rep('<label title="v4 only: restyles controls',
 # demo bar: a button beside Scenario that opens the one-step New quote form (same as Quotes list → Create new)
 j=s.index('<select id="scenario">'); j=s.index('</label>',j)+len('</label>')
 s=s[:j]+'\n  <button type="button" class="pbtn" id="propNew" title="v5 only: opens the one-step New quote form, as Quotes → Create new does. Create opens a fresh quote with no lines.">New quote form</button>'+s[j:]
+# Required plumbing in the refreshed layout (QOM-3706, Dec 8): the attached label by SKU, production's tooltips and the trim-and-valves group; first, so the proposal layer's first render uses it
+i=s.rindex('</body>')
+s=s[:i]+'<style>'+open(D+'plumbing.css').read()+'</style>\n'+open(D+'plumbing.js').read()+s[i:]
 i=s.rindex('</body>')
 s=s[:i]+'<style>'+open(D+'proposal.css').read()+'</style>\n'+open(D+'proposal.js').read()+s[i:]
 # Quotes list redesign (QOM-3332, Nov 24): its own layer and switch, after the proposal layer

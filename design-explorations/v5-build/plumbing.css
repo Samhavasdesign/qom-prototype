@@ -1,0 +1,15 @@
+/* QOM-3706 (Sam, Dec 8): a trim and its attached plumbing read as one group, lighter than the legacy layout's grey block.
+   One bar down the left of the trim and every valve attached to it (--control-line, 3.5:1, so the grouping meets the 3:1 for
+   graphics) and dashed rules between them instead of solid ones. Attachment is by position only, so the trim is the line directly
+   above an attached valve. Replaces v2's 3px --line rule on attached valves alone. No indent: the valve lines up with its trim. */
+html body .line:not(.rpatt):has(+.line.rpatt),html body .line.rpatt{box-shadow:inset 3px 0 0 var(--control-line)}
+html body .line:has(+.line.rpatt){border-bottom-style:dashed}
+/* An attached valve's row is grey (--surface), the grey a kit's "Included in this kit" box uses: part of the item above. The whole row,
+   not a box inside it like the kit's, because the valve is its own line with its own quantity and price. The trim stays white (Sam). */
+html body .line.rpatt{background:var(--surface)}
+/* The label is a badge: the neutral alert (.rb.unk), with the global .rb's size, padding, 12px icon and alignment unchanged. On the grey row it's white with a --line edge, the Design Audit's rule for fact
+   badges on a grey surface ("Facts on grey": outline). The darker grey tried first (--surface-2) left its 11px text at 4.34:1. */
+html body .line.rpatt .rb.rpchip{background:var(--bg);border-color:var(--line)}
+.rb.rpchip.none{color:var(--ink-3)}
+.rb.rpchip .rpsku{white-space:nowrap;font-weight:500} /* a SKU never breaks at its hyphen, as in production; 500 is the alerts' own emphasis (.rb b) */
+.rb.rpchip[title]{cursor:default}
