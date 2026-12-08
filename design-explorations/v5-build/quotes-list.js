@@ -172,8 +172,18 @@ const ALL=()=>QL.rows.concat(ORD_ONLY);
    Warranty replacement (both at no charge) or Export. The row shows it only when it isn't a plain sales order, and the Orders tab has an
    Order type filter. Mock: a few of each */
 const OTYPES=["Sales order","Samples","Warranty replacement","Export"];
-(function seedOtype(){ ALL().filter(r=>r.ord&&!r.built).forEach((r,i)=>{ if(i%6===1){ r.otype="Samples"; r.nc=true; r.paidR=0; } else if(i%9===4){ r.otype="Warranty replacement"; r.nc=true; r.paidR=0; } else if(i%7===3) r.otype="Export"; }); })();
+(function seedOtype(){ ALL().filter(r=>r.ord&&!r.built).forEach((r,i)=>{ if(i%6===1){ r.otype="Samples"; r.nc=true; r.paidR=0; } else if(i%9===4){ r.otype="Warranty replacement"; r.nc=true; r.paidR=0; } else if(i%7===3) r.otype="Export"; else if(i%11===5) r.otype="Showroom order"; }); })();
 const otypeOf=r=>r.otype||(r.nc?"Samples":"Sales order");
+/* one Order type filter (Sam, Dec 8; Leslie asked where "order type" comes from, since New quote's Order Type is Residential or
+   Commercial): production's Order Type is one M3 field (sp-fe quote-constants), grouped Residential, Commercial, Sample, Warranty,
+   Miscellaneous (Showroom order, Employee sale), Liquidation and Boutique Partner, each with subtypes (Domestic, Export, UK…). So the
+   Type pill (Residential / Commercial) and the Orders tab's Order type pill (Sales order, Samples, Warranty replacement, Export) were
+   one field split in two; now they're one filter on Quotes and Orders, using production's groups. Export is a subtype, not a type.
+   The build maps each group to its Type values and sends them in the list call's existing order_types parameter (p.type = ANY), the
+   one today's Resi. / Com. chips use. Only groups with rows in the view are listed. Model room and Service parts (Leslie) are Project
+   Element values, not order types, and wait for projects */
+const OGROUPS=["Residential","Commercial","Samples","Warranty","Showroom order"];
+const ogOf=r=>{ const o=otypeOf(r); return o==="Samples"?"Samples":o==="Warranty replacement"?"Warranty":o==="Showroom order"?"Showroom order":r.type; };
 /* payer, when it isn't the sold-to (Sam, Dec 3): the list leaves Payer out (Annie: they're the same), and Quick view shows it only when
    it differs, e.g. a contractor buys and the owner's company pays. Mock: a few commercial quotes and orders */
 (function seedPayer(){ const PAY=["Hollis Park Development","Orchard Lane Homes","Meridian Hospitality Group"]; ALL().filter(r=>r.type==="Commercial"&&!r.built).forEach((r,i)=>{ if(i%5===2) r.payer=PAY[i%PAY.length]; }); })();
@@ -192,6 +202,9 @@ function shipNote(x){ const st=lineStats(x), b=st.filter(t=>t==="Backordered").l
    order's Export follows its order type. Mock: one open quote in eight is Export; 6000024967 reads its Order Subtype */
 const subOf=r=>r.built?(/export/i.test(tfv("osub"))?"Export":"Domestic"):r.ord?(otypeOf(r)==="Export"?"Export":"Domestic"):(r.osub||"Domestic");
 (function seedSub(){ QL.rows.filter(r=>!r.ord&&!r.built).forEach((r,i)=>{ if(i%8===5) r.osub="Export"; }); })();
+/* sample and warranty quotes (Dec 8): in production a sample or warranty order starts as a quote with that Order Type, so the mock has
+   a few, marked beside the date as orders are ("May 27 · Samples"), and the Order type filter can find them on Quotes too */
+(function seedQType(){ QL.rows.filter(r=>!r.ord&&!r.built).forEach((r,i)=>{ if(i%13===4) r.otype="Samples"; else if(i%19===9) r.otype="Warranty replacement"; }); })();
 const K=x=>x.id||"o"+x.ord; /* a row's key: its quote number, or its order number when there's no quote */
 
 /* the open quote (6000024967) as the list sees it */
@@ -388,12 +401,8 @@ root.innerHTML=`
       <div class="qlxpop qlxspecpop" id="qlxSpecPop" hidden role="group" aria-label="Specifier"><div class="qlxpopq">${IC.search}<input type="search" id="qlxSpecQ" placeholder="Find a specifier" aria-label="Find a specifier" autocomplete="off"></div><div class="qlxspecl" id="qlxSpecList"></div><div id="qlxSpecF"></div></div></div>
     <div class="qlxpill" id="qlxDateW"><button type="button" class="qlxpb" data-qlxpop="date" aria-expanded="false" aria-controls="qlxDatePop"><span id="qlxDateL">Date</span>${IC.chev}</button>
       <div class="qlxpop qlxdatepop" id="qlxDatePop" hidden role="group" aria-label="Date"></div></div>
-    <div class="qlxpill" id="qlxOtW" hidden><button type="button" class="qlxpb" data-qlxpop="otype" aria-expanded="false" aria-controls="qlxOtPop"><span id="qlxOtL">Order type</span>${IC.chev}</button>
+    <div class="qlxpill" id="qlxOtW"><button type="button" class="qlxpb" data-qlxpop="otype" aria-expanded="false" aria-controls="qlxOtPop"><span id="qlxOtL">Order type</span>${IC.chev}</button>
       <div class="qlxpop" id="qlxOtPop" hidden role="group" aria-label="Order type"></div></div>
-    ${''/* Type (Sam, Dec 8): only on a commercial SC's Everyone, the one scope that mixes residential and commercial. Last among the
-       pills, so it appearing and going doesn't move the others. Leaving Everyone clears it */}
-    <div class="qlxpill" id="qlxTypeW" hidden><button type="button" class="qlxpb" data-qlxpop="type" aria-expanded="false" aria-controls="qlxTypePop"><span id="qlxTypeL">Type</span>${IC.chev}</button>
-      <div class="qlxpop" id="qlxTypePop" hidden role="radiogroup" aria-label="Type"></div></div>
     ${''/* no Action items filter (Sam, Dec 8; Annie: it repeated Home and the bell, which already show what's expiring and what to follow up,
        and the list is for finding a quote quickly by specifier, customer, description or project). The row notes stay */}
     <button type="button" class="qlxclear" data-qlx="clear" hidden>Clear filters</button>
@@ -430,8 +439,7 @@ document.body.append(qv);
 const ROLES={resi:{me:"Mine",team:"Chicago showroom",all:"All residential",allSay:"all residential"},com:{me:"Mine",team:"Commercial West",all:"Everyone",allSay:"everyone's"}};
 /* commercial scopes (Sam, Dec 8, from the SCs' written comment on the Dec 1 sync): Mine is the CMM's own quotes (their associate number),
    the middle option is named for their business unit ("Commercial West"; junior CMMs join the same unit), and Everyone is commercial
-   and residential together, with a Type filter that shows on Everyone only. "All commercial" isn't a scope: it's Everyone with
-   Type: Commercial. Which field "Mine" matches (sales consultant, Responsible or creator) and how QOM knows a unit are for Pauline. */
+   and residential together. "All commercial" isn't a scope: it's Everyone with Order type: Commercial. Which field "Mine" matches (sales consultant, Responsible or creator) and how QOM knows a unit are for Pauline. */
 const inScope=(x,who=X.who)=>X.role==="com"?(who==="all"||x.type==="Commercial"&&(who==="me"?x.sc===QL.ME:QL.TEAM.includes(x.sc))):x.type!=="Commercial"&&(who==="all"||(who==="me"?x.sc===QL.ME:QL.TEAM.includes(x.sc)));
 function matchesBase(x){ return (X.com||x.type!=="Commercial")&&(!!X.proj?(X.role==="com"||x.type!=="Commercial"):inScope(x))&&(!X.type||x.type===X.type); }
 /* the search and the shared filters (whose, type, total) cover both tabs; each tab adds its own quick filters */
@@ -445,7 +453,7 @@ function lineHit(x,ws){ if(!ws.length) return null; const b=baseHay(x), miss=ws.
 const incLine=(x,ws)=>{ const l=lineHit(x,ws); return l?`<span class="p2 qlxinc" title="Includes ${esc(l.name)} · ${esc(l.sku)}">Includes ${hl(l.name,ws)} · ${hl(l.sku,ws)}</span>`:""; };
 function rowsFor(t,withHidden){ const ws=words();
   return ALL().filter(x=>tabOk(x,t)&&(!X.proj||x.proj===X.proj)&&(t!=="quotes"||withHidden||vis(x))&&matchesBase(x)&&(!X.val||rowTotal(x)>X.val)
-    &&(!X.specs.size||X.specs.has(specOf(x).firm))&&dtOk(x,t)&&(t!=="orders"||!X.otypes.size||X.otypes.has(otypeOf(x)))
+    &&(!X.specs.size||X.specs.has(specOf(x).firm))&&dtOk(x,t)&&(!X.otypes.size||X.otypes.has(ogOf(x)))
     &&(t!=="quotes"||(!X.pipes.size||X.pipes.has(x.pipe))&&!(x.pipe==="Lost"&&X.lostX.has(x.lost)))
     &&ws.every(w=>baseHay(x).includes(w)||lineHay(x).includes(w))); }
 function rowsX(){ const ws=words(); let r=rowsFor(X.tab);
@@ -589,16 +597,12 @@ function renderSpecList(){ const cnt=new Map(), t=X.specQ.toLowerCase().trim();
   q("#qlxSpecList").innerHTML=L.length||noneOpt?L.map(([f,n])=>`<label class="qlxopt"><input type="checkbox" data-qlxspec="${esc(f)}"${X.specs.has(f)?" checked":""}><span>${esc(f)}</span><em>${n}</em></label>`).join("")+noneOpt
     :`<p class="qlxpopnone">No specifier matches “${esc(X.specQ)}”.</p>`;
   q("#qlxSpecF").innerHTML=X.specs.size?`<div class="qlxpopf"><button type="button" data-qlxclr="spec">Clear</button></div>`:""; }
-function renderOtPill(){ const w=q("#qlxOtW"), n=X.otypes.size; w.hidden=X.tab!=="orders"; w.classList.toggle("on",n>0);
+function renderOtPill(){ const w=q("#qlxOtW"), n=X.otypes.size; w.hidden=X.tab==="projects"; w.classList.toggle("on",n>0);
   q("#qlxOtL").textContent=n===0?"Order type":n===1?"Order type: "+[...X.otypes][0]:`Order type: ${n} selected`; pillX("#qlxOtW","otype",n>0);
-  const base=ALL().filter(x=>matchesBase(x)&&tabOk(x,"orders")&&(!X.proj||x.proj===X.proj));
-  q("#qlxOtPop").innerHTML=OTYPES.map(o=>`<label class="qlxopt"><input type="checkbox" data-qlxot="${o}"${X.otypes.has(o)?" checked":""}><span>${o}</span><em>${base.filter(x=>otypeOf(x)===o).length}</em></label>`).join("")
+  if(w.hidden) return; const keep=new Set(X.otypes); X.otypes.clear(); const base=rowsFor(X.tab); keep.forEach(v=>X.otypes.add(v)); /* counts match the tab, with every other filter and the search */
+  const opts=OGROUPS.map(o=>[o,base.filter(x=>ogOf(x)===o).length]).filter(([o,c])=>c||X.otypes.has(o));
+  q("#qlxOtPop").innerHTML=(opts.length?opts.map(([o,c])=>`<label class="qlxopt"><input type="checkbox" data-qlxot="${o}"${X.otypes.has(o)?" checked":""}><span>${o}</span><em>${c}</em></label>`).join(""):`<p class="qlxpopnone">Nothing to filter here.</p>`)
     +(n?`<div class="qlxpopf"><button type="button" data-qlxclr="otype">Clear</button></div>`:""); }
-const typeOn=()=>X.role==="com"&&X.who==="all"&&X.com&&!X.proj&&X.tab!=="projects";
-function renderTypePill(){ const w=q("#qlxTypeW"), on=typeOn(); if(!on&&X.type) X.type=""; w.hidden=!on; w.classList.toggle("on",!!X.type);
-  q("#qlxTypeL").textContent=X.type?"Type: "+X.type:"Type"; pillX("#qlxTypeW","type",!!X.type); if(!on) return;
-  const keep=X.type; X.type=""; const base=rowsFor(X.tab); X.type=keep; /* counts are the tab's rows with every other filter and the search, so they match the tab count */
-  q("#qlxTypePop").innerHTML=[["","All types"],["Residential","Residential"],["Commercial","Commercial"]].map(([v,l])=>`<label class="qlxopt"><input type="radio" name="qlxtype" data-qlxtype="${v}"${X.type===v?" checked":""}><span>${l}</span><em>${v?base.filter(x=>x.type===v).length:base.length}</em></label>`).join(""); }
 function renderDatePill(){ const on=!!(X.dt.from||X.dt.to), w=q("#qlxDateW"), f=(DTF[X.tab]||DTF.quotes)[0][1]; w.hidden=X.tab==="projects"; w.classList.toggle("on",on);
   q("#qlxDateL").textContent=on?dtLabel(X.tab):f; pillX("#qlxDateW","date",on); w.querySelector(".qlxpop").setAttribute("aria-label",f); renderDatePop(); }
 function renderDatePop(){ const t=X.tab, pres=DTPRE[t]||DTPRE.quotes, ms=dtMonths(t);
@@ -665,7 +669,7 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   root.querySelectorAll("[data-qlxwho]").forEach(b=>{ b.setAttribute("aria-pressed",String(b.dataset.qlxwho===X.who)); b.textContent=ROLES[X.role][b.dataset.qlxwho]; });
   syncTabs(P.length); root.querySelector(".qlxseg").hidden=false; q("#qlxPanel").setAttribute("aria-labelledby","qlxTab-projects"); root.classList.remove("qlx-ords"); root.classList.add("qlx-projs");
   ["#qlxPipeW","#qlxRec","#qlxProjHit","#qlxAttBody"].forEach(sel=>{ q(sel).hidden=true; }); { const ae=root.querySelector(".qlxarchent"); if(ae) ae.hidden=true; } /* Needs attention and Lost and archived are about quotes: not on Projects (Dec 4) */ root.classList.remove("qlx-attn"); requestAnimationFrame(fitAttn); renderProjHead();
-  renderSpecPill(); renderDatePill(); renderOtPill(); renderTypePill();
+  renderSpecPill(); renderDatePill(); renderOtPill();
   root.querySelector("[data-qlx=clear]").hidden=!(X.q||X.specs.size);
   setCount(`${cntN(P.length)} ${P.length===1?"project":"projects"}`,P.length,"");
   q("#qlxHead").innerHTML=[["proj","Project"],["addr","Delivery address"],["spec","Specifier"],["nq","Open quotes"],["no","Orders"],["buy","Purchasers"],["edited","Last activity"]].map(([k,l])=>`<th scope="col" class="c-${k}"><span class="th">${l}</span></th>`).join("");
@@ -682,7 +686,7 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   const arrow=(d,dis,l)=>`<button type="button" data-qlxpage="${X.page+d}" ${dis?"disabled":""} aria-label="${l} page" class="qlxstep"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d<0?"m15 18-6-6 6-6":"m9 18 6-6-6-6"}"/></svg><span>${l}</span></button>`;
   q("#qlxPager").innerHTML=pages<2?"":arrow(-1,X.page===1,"Previous")+nums.map(n=>`<button type="button" data-qlxpage="${n}"${n===X.page?' aria-current="page"':""} aria-label="Page ${n}">${n}</button>`).join("")+arrow(1,X.page===pages,"Next");
   root.classList.remove("qlx-busy","qlx-nodata"); renderTri(); }
-function render(){ if(!X.on) return; syncBuilt(); if(X.type&&!typeOn()) X.type=""; /* Type only applies on a commercial SC's Everyone (Dec 8) */ if(!X.tot&&X.sort==="tot") [X.sort,X.dir]=X.tab==="orders"?["odate",-1]:["id",-1];
+function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.sort,X.dir]=X.tab==="orders"?["odate",-1]:["id",-1];
   if(X.tab==="projects"&&!X.proj){ renderProjects(); return; } if(X.tab==="projects"){ X.tab="quotes"; [X.sort,X.dir]=X.sortBy.quotes; }
   root.classList.remove("qlx-projs"); if(X.tab!=="quotes"||X.proj) X.archV=false; renderProjHead(); renderProjHits(); q("#qlxArch").hidden=!X.archV; root.classList.toggle("qlx-archv",X.archV); root.querySelector(".qlxseg").hidden=!!X.proj; /* a project shows everyone's quotes and orders */ q("#qlxPipeW").hidden=false;
   if(LD.mode!=="ok"){ const sg=lsig(); if(sg!==LD.sig&&!LD.busy&&!(LD.err&&sg===LD.errSig)){ LD.busy=true; LD.err=false; LD.want=sg; clearTimeout(LD.t);
@@ -701,7 +705,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(X.type&&!typeOn()) X.type="
   q("#qlxPipeW").hidden=X.tab!=="quotes";
   const np=X.tab==="quotes"?X.pipes.size:0;
   q("#qlxPipeW").classList.toggle("on",np>0); q("#qlxPipeL").textContent=np===0?"Pipeline status":np<=2?"Status: "+[...X.pipes].join(", "):`Status: ${np} selected`; pillX("#qlxPipeW","pipe",np>0);
-  renderSpecPill(); renderDatePill(); renderOtPill(); renderTypePill();
+  renderSpecPill(); renderDatePill(); renderOtPill();
   /* Lost is eight M3 statuses; ticking Lost shows its reasons, all ticked, to narrow it */
   const baseP=ALL().filter(x=>matchesBase(x)&&tabOk(x,X.tab)&&(X.archV?isHid(x):!x.arch));
   q("#qlxPipePop").innerHTML=PIPE.map(([n,s,c])=>`<label class="qlxopt"><input type="checkbox" data-qlxpipe="${n}"${X.pipes.has(n)?" checked":""}><span class="qlxpipe ${c}"><i aria-hidden="true"></i>${n}${s?` <small>${s}</small>`:n==="Lost"?` <small>8 reasons</small>`:""}</span><em>${baseP.filter(x=>x.pipe===n).length}</em></label>`
@@ -779,7 +783,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(X.type&&!typeOn()) X.type="
     return `<span class="p1" title="${tip}">${fmtS(x.exp)}</span>${soon?`<span class="p2 qlxexpn soon" title="${tip}">${dd===0?"Today":`In ${dd} ${dd===1?"day":"days"}`}</span>`:gone?`<span class="p2 qlxexpn gone" title="${tip}">Expired</span>`:""}`; };
   const qRow=(x,att)=>{ const dd=x.exp&&!x.arch&&!payOf(x)?daysTo(x.exp):NaN, xr=att&&/^exp/.test(att.k), soon=!xr&&dd>=0&&dd<=14, gone=!xr&&dd<0, ad=rowAddr(x), tot=rowTotal(x);
     return `<tr data-qlxrow="${K(x)}"${att?" data-qlxtri":""} class="${att?`qlxattr-row qlxs-${att.s} `:""}${x.built?"built":""}${x.oo?" oo":""}${x.arch?" arch":""}">
-    <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)} · ${subOf(x)}">${fmtS(x.date)}${tyL(x)}${subOf(x)==="Export"?" · Export":""}</span></td>
+    <td class="c-id">${idCell(x)}<span class="p2" title="${x.oo?"Ordered":"Quoted"} ${fmt(x.date)} · ${esc(x.type)} · ${subOf(x)}">${fmtS(x.date)}${tyL(x)}${subOf(x)==="Export"?" · Export":""}${x.otype==="Samples"||x.otype==="Warranty replacement"?" · "+otypeOf(x):""}</span></td>
     ${projCell(x)}
     <td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)||adLine(x)}</td>
     ${custCell(x)}
@@ -1203,7 +1207,7 @@ root.addEventListener("change",ev=>{ const d=ev.target.dataset;
   if(ev.target.id==="qlxDtFrom"||ev.target.id==="qlxDtTo"){ X.dt[ev.target.id==="qlxDtFrom"?"from":"to"]=ev.target.value; X.dt.pre=""; X.page=1; render(); q("#"+ev.target.id)?.focus(); return; }
   if(d.qlxtype!==undefined){ X.type=d.qlxtype; X.page=1; render(); q(`[data-qlxtype="${d.qlxtype}"]`)?.focus(); return; }
   if(d.qlxval!==undefined){ X.val=+d.qlxval; X.page=1; render(); q(`[data-qlxval="${d.qlxval}"]`)?.focus(); return; } });
-const POPS={type:"#qlxTypePop",otype:"#qlxOtPop",pipe:"#qlxPipePop",size:"#qlxSizePop",spec:"#qlxSpecPop",date:"#qlxDatePop"};
+const POPS={otype:"#qlxOtPop",pipe:"#qlxPipePop",size:"#qlxSizePop",spec:"#qlxSpecPop",date:"#qlxDatePop"};
 root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const d=b?b.dataset:{};
   if(d.hmq){ openQuote(d.hmq); return; }
   if(d.qlxproj!==undefined){ ev.stopPropagation(); openProject(d.qlxproj); return; }

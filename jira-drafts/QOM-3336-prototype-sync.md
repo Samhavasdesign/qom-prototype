@@ -46,7 +46,7 @@ Pauline's 50 points and Jan 8 date cover: page and tabs, columns, filters, quick
 | 12 | **Search inside lines** (product name and item #, "Includes …") | Not mentioned | Line-level search | **Decided (Sam, Dec 6): v1.** Needs line-level search in sp-ux |
 | 13 | **Scope named by role** (Mine / Chicago showroom / All residential; My business unit / Commercial / Everyone) | Mine / My team / Everyone | Whether QOM knows each user's showroom or business unit (Pauline) | **Decided (Sam, Dec 6): v1.** Depends on QOM knowing each user's showroom or business unit (question 17) |
 | 14 | **Orders with no QOM quote labelled by source** (Quoted outside QOM, Web order, Keyed in M3) | No source in v1 (Sam, Nov 30) | sp-ext-service, m3-services | **Decided (Sam, Dec 6): v1** (reverses the Nov 30 fast follow). Needs the order date and source from m3-services and sp-ext-service, and someone with sp-ext access (open question 11) |
-| 15 | **Order type** beside the order date, and an Order type filter on Orders | Not mentioned | Order type is already on the row | **Decided (Sam, Dec 6): v1** |
+| 15 | **Order type** beside the order date, and one Order type filter on Quotes and Orders (Dec 8: Residential, Commercial, Samples, Warranty, Showroom order; it replaces the Residential / Commercial chips) | Not mentioned | None new: the list call's `order_types` parameter (`p.type = ANY`) already filters by Type; the frontend sends each group's values | **Decided (Sam, Dec 6): v1.** Merged into one filter Dec 8 |
 | 16 | **Getting back and forth**: browser Back, the "Last opened" row mark, Enter in Quick view, the breadcrumb on the quote page | Not mentioned | None | **Decided (Sam, Dec 6): v1**, as a small sp-fe ticket or part of QOM-3546 |
 
 ## 2. Changes to existing tickets
@@ -93,7 +93,7 @@ Each line is old → new. (The link swap is done: every ticket points at the fro
 
 ### QOM-3548 sp-fe: filters
 - **Old:** scope, Type, Pipeline status, Total, Clear filters.
-- **New:** scope, Pipeline status, Specifier (item 6), Date (item 7), Order type (Orders only), Clear filters. No Action items filter (removed Dec 8, item 8; QOM-3549 cancelled).
+- **New:** scope, Pipeline status, Specifier (item 6), Date (item 7), Order type (Quotes and Orders, item 15), Clear filters. No Action items filter (removed Dec 8, item 8; QOM-3549 cancelled).
 - **No Type filter:** Resi. / Com. is a row label. **No Total filter** (the Total column sorts instead).
 - **Scope** is a segmented control (a white segment on a grey track). Clear filters no longer resets it: no scope counts as a filter.
 - **A set pill** names its value ("Status: Possible", "Specifier: 2 selected") with an × that clears just that filter.
