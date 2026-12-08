@@ -221,6 +221,10 @@ const rowRooms=r=>r.built?S.quote.rooms.map(x=>({name:x.name,lines:x.lines.map(l
 const rowAddr=r=>r.built?tfv("addr"):r.addrLive?(tfv("addr")||r.addr):r.addr;
 const rowConv=r=>r.built?(tfv("conv")||QI.conv):r.conv;
 /* specifier: the open quote reads its Primary Specifier Contact ("Dana Whitfield · Whitfield Design Studio") */
+/* a project's quotes can name different specifiers (Leslie, Dec 8: "many times it will only be one"), so two mock projects get a
+   second firm on some of their quotes, enough to show the "2 specifiers" case and no more */
+(function seedSpec2(){ [["Harbor house",["Larkspur Interiors","Ana Lark"],2],["Lakeside spa",["Juniper House Design","Priya Raman"],1]].forEach(([p,f,n])=>{
+  QL.rows.filter(r=>r.proj===p&&!r.built).slice(-n).forEach(r=>{ [r.specFirm,r.specName]=f; }); }); })();
 const specOf=r=>{ if(r.built){ const v=tfv("aspec")||tfv("spec"); const [n,f]=String(v).split(" · "); return {firm:f||n||"",name:f?n:""}; } return {firm:r.specFirm||"",name:r.specName||""}; };
 const lastByOf=x=>x.lastBy||x.sc;
 const myEdOf=x=>x.myEd!==undefined?(x.myEd?{d:x.myEd,t:x.myEdT}:null):(x.sc===QL.ME&&x.edited&&lastByOf(x)===QL.ME?{d:x.edited,t:x.editedT}:null);
@@ -486,15 +490,15 @@ let shown=[]; /* the current page's rows, for Quick view's previous and next */
 const actKey=x=>{ const o=x.ord&&x.odate?x.odate.slice(6)+x.odate.slice(0,2)+x.odate.slice(3,5)+"0000":"", e=edKey(x); return o>e?o:e; };
 function actLabel(k){ if(!k) return "—"; const d=k.slice(4,6)+"/"+k.slice(6,8)+"/"+k.slice(0,4); return d==="11/24/2026"?"Today":d==="11/23/2026"?"Yesterday":fmtS(d); }
 function projSummary(p,rs){ const quotes=rs.filter(x=>!x.ord), open=quotes.filter(x=>!isHid(x)), orders=rs.filter(x=>x.ord), lead=rs.find(x=>x.built)||rs[0];
-  return {name:p,rows:rs,quotes,open,orders,buyers:[...new Set(rs.map(x=>title(x.cust)))],spec:specOf(lead),addr:rowAddr(lead)||rs.map(rowAddr).find(Boolean)||"",m3:(rs.find(x=>x.m3)||{}).m3||"",
+  return {name:p,rows:rs,quotes,open,orders,buyers:[...new Set(rs.map(x=>title(x.cust)))],spec:specOf(lead),specs:[...new Map(rs.map(specOf).filter(v=>v.firm).map(v=>[v.firm,v])).values()],addr:rowAddr(lead)||rs.map(rowAddr).find(Boolean)||"",addrs:[...new Set(rs.map(rowAddr).filter(Boolean))],m3:(rs.find(x=>x.m3)||{}).m3||"",
     type:rs.some(x=>x.type==="Commercial")?(rs.some(x=>x.type!=="Commercial")?"Residential and commercial":"Commercial"):"Residential",act:rs.map(actKey).sort().pop()||"",openTot:open.reduce((a,x)=>a+rowTotal(x),0),
     mine:rs.some(x=>x.sc===QL.ME),team:rs.some(x=>QL.TEAM.includes(x.sc))}; }
 function projOf(p){ return projSummary(p,ALL().filter(x=>x.proj===p&&!x.oo&&(X.com||x.type!=="Commercial")&&(X.role==="com"||x.type!=="Commercial"))); } /* the header counts what the tabs show (Sam, Dec 4): a residential SC never sees commercial work (Kelli's rule), so it isn't counted, listed as a purchaser or named in the type either */
 /* a project is Mine (or My team's) when one of its quotes or orders is; search looks across everything in it */
 function projList(){ const ws=words(), m=new Map();
   ALL().forEach(x=>{ if(!x.proj||x.oo||!(X.com||x.type!=="Commercial")) return; if(!m.has(x.proj)) m.set(x.proj,[]); m.get(x.proj).push(x); });
-  return [...m].map(([p,rs])=>projSummary(p,rs)).filter(P=>P.rows.some(x=>inScope(x))&&(!X.specs.size||X.specs.has(P.spec.firm))
-    &&ws.every(w=>[P.name,P.addr,P.spec.firm,P.spec.name,P.m3,...P.rows.flatMap(x=>[x.id,x.ord,x.cust,x.desc,x.sc])].some(v=>String(v||"").toLowerCase().includes(w))))
+  return [...m].map(([p,rs])=>projSummary(p,rs)).filter(P=>P.rows.some(x=>inScope(x))&&(!X.specs.size||P.specs.some(v=>X.specs.has(v.firm))||X.specs.has("")&&!P.specs.length)
+    &&ws.every(w=>[P.name,...P.addrs,...P.specs.flatMap(v=>[v.firm,v.name]),P.m3,...P.rows.flatMap(x=>[x.id,x.ord,x.cust,x.desc,x.sc])].some(v=>String(v||"").toLowerCase().includes(w))))
     .sort((a,b)=>a.act<b.act?1:a.act>b.act?-1:0); } /* most recent activity first, as Q2O */
 function openProject(p){ if(!p) return; if(!X.proj) X.projFrom=X.tab; X.proj=p; X.q=""; q("#qlxQ").value=""; syncQx(); X.found=""; X.page=1; closePops();
   const t=rowsFor("quotes").length?"quotes":"orders"; if(X.tab!==t){ X.sortBy[X.tab]=[X.sort,X.dir]; X.tab=t; [X.sort,X.dir]=X.sortBy[t]; }
@@ -652,6 +656,9 @@ if(window.ResizeObserver){ const ro_=new ResizeObserver(()=>fitAttn()); ro_.obse
 if(window.MutationObserver){ new MutationObserver(()=>fitRule()).observe(root.querySelector(".qlxbar"),{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:["hidden","class"]}); } /* a pill's label changing or Clear filters coming and going doesn't resize the row; one call per batch of changes */
 if(document.fonts&&document.fonts.ready) document.fonts.ready.then(fitRule); /* refit when its rows or the filter row change height (fonts loading, wrapping) */
 /* the project you're in: its name, specifier, address, and what's in it, over the Quotes and Orders tabs */
+/* no address and no single specifier on a project (Sam, Dec 8, Leslie's written feedback): QOM has no jobsite address, only each
+   quote's delivery address, which can be the contractor's shop (Dina, Dec 3), and by Waterworks' naming practice the jobsite is the
+   project name; and a project's quotes can name more than one specifier, so Specifiers is a stat like Purchasers */
 /* the project is the page (Sam, Dec 4): its name is the page title in place of "Quotes & orders", with no box, no "Project" label and one
    way back, to where it was opened from ("‹ Projects", or "‹ Quotes & orders" from a quote's or order's project name); it replaces
    "All projects" and "Show all quotes and orders". Purchasers is a count, the names its tooltip, so the stats stay one line.
@@ -661,9 +668,9 @@ function renderProjHead(){ root.classList.toggle("qlx-splitproj",!!(X.split&&X.t
   /* a breadcrumb like the quote and order pages' (Sam, Dec 4): "Projects › Henry bar and club house" */
   ph.innerHTML=`<nav class="qcrumbs" aria-label="Breadcrumb"><ol><li><button type="button" class="qlxcrumb" data-qlx="${fromList?"projects":"noproj"}">${fromList?"Projects":X.pages?TABS[X.projFrom||"quotes"].name:"Quotes &amp; orders"}</button></li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">${esc(P.name)}</span></li></ol></nav>
     <h1 id="qlxProjT" tabindex="-1">${esc(P.name)}</h1>
-    <p class="qlxph-meta">${[P.spec.firm?`Specifier <b>${esc(P.spec.firm)}</b>${P.spec.name?` · ${esc(P.spec.name)}`:""}`:"",P.addr?esc(P.addr):"",esc(P.type),P.m3?`M3 project ${esc(P.m3)}`:""].filter(Boolean).join('<span aria-hidden="true"> · </span>')}</p>
+    <p class="qlxph-meta">${[esc(P.type),P.m3?`M3 project ${esc(P.m3)}`:""].filter(Boolean).join('<span aria-hidden="true"> · </span>')}</p>
     <dl class="qlxph-stats"><div><dt>Open quotes</dt><dd>${P.open.length}</dd></div><div><dt>Orders</dt><dd>${P.orders.length}</dd></div>
-      <div><dt>Purchasers</dt><dd><span class="qlxbuy" title="${esc(buy)}" tabindex="0">${P.buyers.length}<span class="sr">: ${esc(buy)}</span></span></dd></div>
+      ${P.specs.length?`<div><dt>${P.specs.length===1?"Specifier":"Specifiers"}</dt><dd>${P.specs.length===1?`<span title="${esc(P.specs[0].name)}">${esc(P.specs[0].firm)}</span>`:`<span class="qlxbuy" title="${esc(P.specs.map(v=>v.firm).join(", "))}" tabindex="0">${P.specs.length}<span class="sr">: ${esc(P.specs.map(v=>v.firm).join(", "))}</span></span>`}</dd></div>`:""}<div><dt>Purchasers</dt><dd><span class="qlxbuy" title="${esc(buy)}" tabindex="0">${P.buyers.length}<span class="sr">: ${esc(buy)}</span></span></dd></div>
       ${X.tot?`<div><dt>Open quotes total</dt><dd>${usd0(P.openTot)}</dd></div>`:""}<div><dt>Last activity</dt><dd>${actLabel(P.act)}</dd></div></dl>`; }
 /* a search that matches a project's name offers the project (Leslie: "I'm going to know that it's Four Seasons Telluride") */
 function renderProjHits(){ const h=q("#qlxProjHit"), t=X.q.toLowerCase().trim(), hits=t&&!V1&&!X.proj&&X.tab!=="projects"?projList().filter(P=>P.name.toLowerCase().includes(t)).slice(0,2):[];
@@ -682,15 +689,15 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   renderSpecPill(); renderDatePill(); renderOtPill();
   root.querySelector("[data-qlx=clear]").hidden=!(X.q||X.specs.size);
   setCount(`${cntN(P.length)} ${P.length===1?"project":"projects"}`,P.length,"");
-  q("#qlxHead").innerHTML=[["proj","Project"],["addr","Delivery address"],["spec","Specifier"],["nq","Open quotes"],["no","Orders"],["buy","Purchasers"],["edited","Last activity"]].map(([k,l])=>`<th scope="col" class="c-${k}"><span class="th">${l}</span></th>`).join("");
+  q("#qlxHead").innerHTML=[["proj","Project"],["spec","Specifier"],["nq","Open quotes"],["no","Orders"],["buy","Purchasers"],["edited","Last activity"]].map(([k,l])=>`<th scope="col" class="c-${k}"><span class="th">${l}</span></th>`).join("");
   q("#qlxBody").innerHTML=rows.length?rows.map(R=>`<tr data-qlxprow="${esc(R.name)}" tabindex="0" aria-label="Open project ${esc(R.name)}">
-    <td class="c-proj"><span class="p1 qlxpname">${IC.folder}<span>${hl(R.name,ws)}</span></span></td>${addrTd(R.addr,ws)}${''/* its own column, as on Quotes and Orders (Sam, Dec 3): the project's main quote's delivery address */}
-    <td class="c-cust c-spec">${R.spec.firm?`<span class="p1">${hl(R.spec.firm,ws)}</span><span class="p2">${esc(R.spec.name)}</span>`:`<span class="p1 none">—</span>`}</td>
+    <td class="c-proj"><span class="p1 qlxpname">${IC.folder}<span>${hl(R.name,ws)}</span></span>${(a=>a?`<span class="p2 qlxinc" title="Delivery address: ${esc(a)}">Delivery address ${hl(a,ws)}</span>`:"")(ws.length?R.addrs.find(a=>ws.some(w=>a.toLowerCase().includes(w))):"")}</td>${''/* no address column (Sam, Dec 8): it was one quote's delivery address, not the jobsite; an address the search matches shows under the name, as on Quotes */}
+    <td class="c-cust c-spec">${R.specs.length===1?`<span class="p1">${hl(R.specs[0].firm,ws)}</span><span class="p2">${esc(R.specs[0].name)}</span>`:R.specs.length?`<span class="p1">${R.specs.length} specifiers</span><span class="p2" title="${esc(R.specs.map(v=>v.firm).join(", "))}">${hl(R.specs.map(v=>v.firm).join(", "),ws)}</span>`:`<span class="p1 none">—</span>`}</td>
     <td class="c-nq">${R.open.length||`<span class="none">0</span>`}${R.quotes.length>R.open.length?`<span class="p2">+${R.quotes.length-R.open.length} lost or archived</span>`:""}</td>
     <td class="c-no">${R.orders.length||`<span class="none">0</span>`}</td>
     <td class="c-buy"><span class="p1">${R.buyers.length}</span><span class="p2" title="${esc(R.buyers.join(", "))}">${esc(R.buyers.slice(0,2).join(", "))}${R.buyers.length>2?` +${R.buyers.length-2}`:""}</span></td>
     <td class="c-edited">${actLabel(R.act)}</td></tr>`).join("")
-    :`<tr><td colspan="7" class="qlxempty"><b>No projects match${X.q?` “${esc(X.q)}”`:""}.</b><span>${X.who!=="all"?`They may belong to someone else. <button type="button" data-qlx="everyone">Search everyone's projects</button>`:`Check the spelling, or search by an address, specifier or quote number.`}</span></td></tr>`;
+    :`<tr><td colspan="6" class="qlxempty"><b>No projects match${X.q?` “${esc(X.q)}”`:""}.</b><span>${X.who!=="all"?`They may belong to someone else. <button type="button" data-qlx="everyone">Search everyone's projects</button>`:`Check the spelling, or search by an address, specifier or quote number.`}</span></td></tr>`;
   q(".qlxsize").hidden=P.length<=25;
   const nums=[], a=Math.max(1,Math.min(X.page-2,pages-4)); for(let i=a;i<=Math.min(pages,a+4);i++) nums.push(i);
   const arrow=(d,dis,l)=>`<button type="button" data-qlxpage="${X.page+d}" ${dis?"disabled":""} aria-label="${l} page" class="qlxstep"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d<0?"m15 18-6-6 6-6":"m9 18 6-6-6-6"}"/></svg><span>${l}</span></button>`;
@@ -1291,7 +1298,7 @@ const pageName=()=>X.pages?(X.archV?"Quotes":TABS[X.tab].name):X.split&&X.tab===
 window.qlxNavName=t=>X.on&&X.pages?(t?TABS[t].name:pageName()):X.on&&X.split?(t==="projects"||(!t&&pageName()==="Projects")?"Projects":NAME):NAME; /* breadcrumbs on the quote and order pages */
 /* the extra words ⌘K matches on (proposal.js): delivery address and specifier */
 window.qlxExtra=(kind,key)=>{ if(kind==="project"&&!ALL().some(x=>x.proj===key)) return ""; const r=kind==="project"?projOf(key):ALL().find(x=>kind==="order"?x.ord===key:x.id===key); if(!r) return "";
-  const a=kind==="project"?r.addr:rowAddr(r), sp=kind==="project"?r.spec:specOf(r); return [a,sp&&sp.firm,sp&&sp.name].filter(Boolean).join(" · "); };
+  const a=kind==="project"?r.addrs.join(" · "):rowAddr(r), sp=kind==="project"?{firm:r.specs.map(v=>v.firm).join(", "),name:r.specs.length===1?r.specs[0].name:""}:specOf(r); return [a,sp&&sp.firm,sp&&sp.name].filter(Boolean).join(" · "); };
 const navA=()=>[...document.querySelectorAll(".rail a.rlink, #tnBar .tnlinks a")];
 const navTab=a=>a.dataset.nav==="quotes"?"quotes":({Orders:"orders",Projects:"projects"})[a.textContent.trim()];
 /* the current page in the nav follows the list's page; a quote is under Quotes */

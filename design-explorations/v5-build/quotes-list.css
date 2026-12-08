@@ -825,3 +825,6 @@ body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
 
 /* Order type filter: Project element heading after the order types (Dec 8) */
 .qlxpoph.qlxotel{margin:8px 4px 4px;padding-top:8px;border-top:1px solid var(--line)}
+
+/* Projects: several specifiers read like Purchasers (Dec 8) */
+.qlx-projs .qlxt .c-spec .p2{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
