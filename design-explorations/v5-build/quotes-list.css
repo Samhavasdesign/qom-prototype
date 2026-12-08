@@ -431,9 +431,6 @@ html:not(#a) .qdopt input{margin-top:2px}
 .qvfacts small.gone{color:var(--destructive,#c62828)}
 /* the search box is one target: a click on its padding focuses the field */
 .qlxsearch{cursor:text}
-/* Needs attention options carry their icon */
-.qlxatt{display:inline-flex;align-items:center;gap:6px}
-.qlxatt svg{flex:none;color:var(--ink-2)}
 /* the whole row opens its Quick view (Sam, Dec 3) */
 .qlxt tbody tr[data-qlxrow]{cursor:pointer}
 /* ---- More sorting (Dec 1) ---- */
@@ -617,7 +614,7 @@ html:not(#a) .qvfacts .qvpipe .pplist{left:auto;right:0} /* it sits in the right
 
 /* Archived (Sam, Dec 3): archived quotes are out of the list, in their own view. The way in is a quiet link at the right of the count
    row, "Archived 3", shown on Quotes when any archived quote matches the search and filters; the view has a header like a project's
-   with a way back, and hides the tabs and Action items */
+   with a way back, and hides the tabs and Action items (the Action items filter is gone since Dec 8) */
 .qlxarchent{display:inline-flex;align-items:center;gap:6px;height:var(--control-h-sm,32px);padding:0 10px;border:0;border-radius:var(--r-sm,4px);background:none;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer}
 .qlxarchent[hidden]{display:none}
 .qlxarchent:hover{color:var(--ink);background:rgba(0,0,0,.05)}

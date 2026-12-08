@@ -39,7 +39,7 @@ Pauline's 50 points and Jan 8 date cover: page and tabs, columns, filters, quick
 | 5 | **Total column** | Waits on QOM-3541; out of v1 per Pauline | QOM-3541 | **Decided (Sam, Dec 6): v1.** Unholds QOM-3541: 3 points with M3's header total, 8 for a line sum (Pauline, Dec 3). Pick which with Pauline; the line sum moves the date about a week |
 | 6 | **Specifier and Customer as two columns**, plus a Specifier filter with search and "No specifier" | Customer column with Payer beneath; no Specifier | The Primary Specifier Contact (firm and contact) in the list query, plus a filter parameter | **Decided (Sam, Dec 6): v1.** If scope has to be cut, this can be a fast follow. Needs an addition to QOM-3540 and a filter parameter |
 | 7 | **Date filter**: Est. conversion by month on Quotes, Ordered on Orders | Not mentioned | Date range parameters | **Decided (Sam, Dec 6): v1.** New sp-ux and sp-fe work (section 3) |
-| 8 | **Action items filter** (one pill with checkboxes, OR) instead of quick-filter chips | QOM-3549 / QOM-3588: single-select chips | QOM-3588 changes from single-select to OR over a set | **Decided (Sam, Dec 6): v1, every option the prototype has.** Each option ships when its data does: Conv. date passed, Closing in 2 weeks, Expired, Expiring and Not fully shipped need nothing new; Paid, order held and Awaiting payment need the prepayments join; Balance due needs item 4; Payment link won't work / expires soon need the payment link's state; Freight failed needs the freight notification's status; Can't be sent needs Send's checks run without sending (ask Pauline); No activity needs QOM-3571 |
+| 8 | ~~**Action items filter**~~ (removed Dec 8; was one pill with checkboxes, OR) instead of quick-filter chips | QOM-3549 / QOM-3588 (both cancelled Dec 8): single-select chips | None now (QOM-3588 cancelled) | **Removed (Sam, Dec 8): out of the prototype and out of v1. QOM-3549 and QOM-3588 are cancelled.** Annie (SC feedback, Dec 8): the filter repeated Home and the notification bell, which already show what's expiring and what to follow up, and the list is for finding a quote quickly (by specifier, customer, description or project). The row notes (Awaiting payment, Paid, order held, Conv. date passed), the Expires column and the Needs attention group (item 2) stay. The frozen handoff link (`qom-3336-handoff.html`) still shows the filter until it's re-cut. Was (Sam, Dec 6): v1, every option the prototype has, each shipping when its data did |
 | 9 | **Lost and archived view** (Lost hidden by default; a toolbar button opens a separate view) | QOM-3551: "Show 11 archived" toggle in the count row | A "hide Lost" default (status filter) plus QOM-3579 for archived | **Decided (Sam, Dec 6): Lost view now, archived later.** v1 hides Lost by default and has the "Lost and archived" view with Lost quotes in it. Archived quotes join when QOM-3579 lands (Pauline's split) |
 | 10 | **Quick view actions**: Archive, Duplicate, and editing Pipeline status and Est. conversion | Open quote and Copy quote # only | Archive is off since go-live (QOM-1152, QOM-2503); Duplicate is greyed out in production; edits write to M3 without the quote open | **Decided (Sam, Dec 6): Archive and the Pipeline status / Est. conversion edits are v1; Duplicate is out of scope.** Archive needs QOM-2503's backend (QOM-3579), so it ships together with the archived half of the view. The edits write to M3 without the quote open (ask Pauline) |
 | 11 | **The single order's page** (the read-only record opened from an order number; not the Quotes & orders list, which is one page with tabs, QOM-3546) | Not in this epic | Order header, lines, deliveries | **Decided (Sam, Dec 6): v1.** New tickets (section 3): an order read for the header, lines, deliveries and contacts, and the sp-fe page. Shares the money question with item 4 |
@@ -93,21 +93,17 @@ Each line is old → new. (The link swap is done: every ticket points at the fro
 
 ### QOM-3548 sp-fe: filters
 - **Old:** scope, Type, Pipeline status, Total, Clear filters.
-- **New:** scope, Pipeline status, Specifier (item 6), Date (item 7), Order type (Orders only), Action items (QOM-3549), Clear filters.
+- **New:** scope, Pipeline status, Specifier (item 6), Date (item 7), Order type (Orders only), Clear filters. No Action items filter (removed Dec 8, item 8; QOM-3549 cancelled).
 - **No Type filter:** Resi. / Com. is a row label. **No Total filter** (the Total column sorts instead).
 - **Scope** is a segmented control (a white segment on a grey track). Clear filters no longer resets it: no scope counts as a filter.
 - **A set pill** names its value ("Status: Possible", "Specifier: 2 selected") with an × that clears just that filter.
 - **Pipeline status:** Lost is hidden by default (item 9). Ticking Lost shows Lost quotes.
 - **Answers the ticket's open question:** pipeline status applies on Quotes only.
 
-### QOM-3549 sp-fe: quick filters → "Action items"
-- **Old:** single-select chips after a divider.
-- **New:** one "Action items" filter pill with checkboxes. Ticked options combine with OR. Set, it reads "Action items: 2", or the option's name when one is ticked.
-- **Options, in this order** (item 8):
-  - Quotes: Paid, order held; Payment link won't work; Can't be sent; Freight failed; Payment link expires soon; Expired; Expiring in 2 weeks; Conv. date passed; Awaiting payment; Closing in 2 weeks; No activity.
-  - Orders: Balance due; Not fully shipped.
-- **Each option ships when its data does** (section 1, row 8). Ready now: Expired, Expiring, Conv. date passed, Closing in 2 weeks, Not fully shipped. An option whose data isn't ready is left out of the menu, not shown greyed.
-- **Row note:** "Conv. date passed" over 14 days, unchanged.
+### QOM-3549 sp-fe: quick filters → "Action items" (cancelled, Sam, Dec 8)
+- **Cancelled.** The Action items filter is out of the prototype and v1 (item 8, after Annie's feedback). Nothing replaces it: the list keeps search, scope, Pipeline status, Specifier, Date and Order type.
+- **Was:** one "Action items" filter pill with checkboxes, OR, in place of today's single-select chips. Options: Paid, order held; Payment link won't work; Can't be sent; Freight failed; Payment link expires soon; Expired; Expiring in 2 weeks; Conv. date passed; Awaiting payment; Closing in 2 weeks; No activity (Quotes); Balance due; Not fully shipped (Orders).
+- **Row note:** the amber "Conv. date passed" note under the pipeline status (over 14 days) is still in the prototype. It was only in this ticket, so it has no ticket now: move it to QOM-3547 (columns) or the Needs attention ticket (section 3), or drop it.
 
 ### QOM-3550 sp-fe: Quick view
 - **Facts:** the subtotal ("before freight and tax") is the first fact in the grey box, beside Order.
@@ -126,7 +122,7 @@ Each line is old → new. (The link swap is done: every ticket points at the fro
 - **Expired:** now its own Expires column (QOM-3547), not under the date. Otherwise unchanged.
 - **Archived:**
   - Old: hidden by default, with "· Show 11 archived" / "Hide archived" in the count row.
-  - New: a separate "Lost and archived" view, opened from the toolbar button ("Lost and archived 10"). It has a header ("‹ Quotes & orders", "Lost and archived quotes") and no tabs or Action items; search and filters are kept.
+  - New: a separate "Lost and archived" view, opened from the toolbar button ("Lost and archived 10"). It has a header ("‹ Quotes & orders", "Lost and archived quotes") and no tabs; search and filters are kept.
   - Lost quotes live there too: hidden from the list by default, not archived. Changing a Lost quote's status puts it back in Quotes.
   - An exact archived number opens the view. A search that only matches archived quotes offers "Open Archived".
   - Unarchive is in Quick view (QOM-3550).
@@ -141,15 +137,15 @@ Each line is old → new. (The link swap is done: every ticket points at the fro
 
 ### Backend tickets
 - **QOM-3540:** add the Primary Specifier Contact (firm and contact) and a search match on it (item 6), order type on ORDER rows (item 15), the total (QOM-3541), paid to date (item 4) and the order source (item 14) as their tickets land. Keep the delivery address: search still uses it. Last edited waits on QOM-3571. No project grouping (out of scope).
-- **QOM-3542:** also an "expiring in the next 14 days" predicate, for Action items and the Expires column's amber.
+- **QOM-3542:** also an "expiring in the next 14 days" predicate, for the Expires column's amber and the Needs attention group (no longer for Action items, removed Dec 8).
 - **QOM-3543:** no change. The "switch tabs" behaviour it fed is gone from sp-fe, but exact-first ranking stays.
 - **QOM-3544:** hide Lost by default. Either the frontend sends the status set or there's a parameter; say which.
-- **QOM-3588:** chips become a set parameter combined with OR, covering every Action items option (QOM-3549), each added as its data lands. Counts per option still follow search and the other filters.
+- **QOM-3588: cancelled (Sam, Dec 8).** The quick-filter parameters aren't needed: the Action items filter is out of v1 (item 8). Was: chips become a set parameter combined with OR, covering every Action items option (QOM-3549).
 - **QOM-3541:** unhold (item 5). Pick M3's header total (3 points) or a line sum (8).
 - **QOM-3545:** no change. Rerun EXPLAIN if a specifier join is added.
 
 ### UAT and rollout (QOM-3589, QOM-3590)
-- Both already point at the frozen link, with Projects and Duplicate hidden. Write UAT steps against the inbound-call task ("a contractor calls about 484 Harbor Lane"), an SC's own follow-ups (Needs attention and Action items) and a client asking about their balance (Quick view and the order page).
+- Both already point at the frozen link, with Projects and Duplicate hidden. Write UAT steps against the inbound-call task ("a contractor calls about 484 Harbor Lane"), an SC's own follow-ups (Needs attention; the Action items filter is out, Dec 8) and a client asking about their balance (Quick view and the order page).
 - QOM-3589's "covers every sp-fe Task" list grows with the new tickets in section 3.
 
 ## 3. New tickets
@@ -162,7 +158,7 @@ Names are working titles. Pauline decides how to split them and points each one.
 - **Specifier in the list query, search and filter** (could fold into QOM-3540).
 - **Date range parameters:** Est. conversion on Quotes, Ordered on Orders.
 - **Line search:** product name and item # inside a quote's or order's lines.
-- **Action items data** beyond QOM-3588: prepayments state (Paid, order held; Awaiting payment), payment link state, freight failure, Can't be sent.
+- ~~**Action items data** beyond QOM-3588~~: **cancelled with QOM-3588 (Sam, Dec 8).** The prepayments state (Paid, order held) is still needed for the Needs attention group (item 2) and the row notes.
 - **Lost hidden by default** (could fold into QOM-3544).
 - **Scope by role:** the user's showroom or business unit, if QOM can know it (question 17).
 - **Order date and source for orders with no QOM quote** (m3-services, sp-ext-service).
@@ -185,7 +181,7 @@ Since Dec 6 v1 is everything in the prototype except Projects and Duplicate, so 
 
 - **Projects hidden (done, `?v1`):** the Projects top-bar item, the Projects page, project-name links and the "Open project" search strip.
 - **Duplicate hidden (done, `?v1`)** in Quick view and on the order page.
-- **To do in the ticket rewrite: fix the attribution in QOM-3547 and QOM-3549:** they say "Kelli, QOM-3336, Dec 1" for deposit-only. It was Pauline's suggestion; Kelli's reply asks for more payment detail, and v1 now shows it.
+- **To do in the ticket rewrite: fix the attribution in QOM-3547 (and QOM-3549, now cancelled):** they say "Kelli, QOM-3336, Dec 1" for deposit-only. It was Pauline's suggestion; Kelli's reply asks for more payment detail, and v1 now shows it.
 
 ## Questions for Pauline (new since the Nov 30 plan)
 

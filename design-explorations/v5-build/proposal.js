@@ -422,6 +422,8 @@ nc.addEventListener("submit",ev=>{ ev.preventDefault(); if(q("#ncCreate").getAtt
     if(TF){ const md=v=>v?v.slice(5,7)+"/"+v.slice(8,10)+"/"+v.slice(0,4):"";
       Object.assign(TF,{cust:c.id+" - "+c.name,payer:c.id+" - "+c.name,wh:c.wh,spec:sp?sp.name+" · "+sp.firm:"",aspec:sp?sp.name+" · "+sp.firm:"",desc,proj:desc,status:stat,osub:NC.sub,rdd:md(NC.rdd)||TF.rdd,conv:md(NC.conv)||TF.conv});
       TF_BASE={...TF}; renderFacts(); }
+    /* For Pauline, not a design change (Annie, Dec 8): the new quote keeps the mock's contacts (TF.shipto and TF.billto, one person), so the
+       Delivery contact shows the Payer contact. The build shouldn't fill the Delivery contact from the Payer contact; the SC enters it later in Details. */
     setPage("quote"); setPTab(4); q("#q")?.focus();
     barToast("Quote 6000024967 created",`${c.name} · ${type}. Add a room, then products. Details marks what's needed before you send.`); },1400); }); // M3 confirms over a websocket a moment after Create
 document.addEventListener("click",ev=>{ if(ev.target.closest("#propNew")){ ev.preventDefault(); if(!P.on){ P.on=true; const w=q("#propOn"); if(w) w.checked=true; try{ localStorage.setItem("qom-v5-proposal","on"); }catch(e){} apply(); } openCreate(); return; } if(P.on&&ev.target.closest("#qlNew")){ ev.preventDefault(); ev.stopPropagation(); openCreate(); } },true);
