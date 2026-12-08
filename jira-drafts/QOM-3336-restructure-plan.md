@@ -262,6 +262,7 @@ Hence the opt-in parameter above.
     - Does M3 give an order's total with freight and tax (TOPY / TOAM, option C above), or a product subtotal (sum of NLAM, option B) with freight and tax separately?
     - Is Amount Paid measured against the total with freight and tax? (Question 4 asks whether it's right for M3-keyed orders.)
     - Design either way: if only the full total, keep "Total" and have the mock add freight and tax; if both, show Subtotal, Freight and tax and Total, with Paid and Balance due against Total. Quick view's quote subtotal ("Before freight and tax") is unaffected.
+16. **Can residential SCs see commercial quotes?** *(Kelli)* Added Dec 8; posted on QOM-3336, comment 75871. Today they can't (Kelli's rule, QOM-1206); Leslie wants every quote visible to both lines. If no, residential keeps Mine · Chicago showroom · All residential. If yes, residential gets Everyone with a Type filter, as commercial SCs have in v5, and two follow-ups: can they open a commercial quote or only see it in the list and Quick view, and do commercial pricing and margins stay hidden.
 
 ## Sam's decisions (Nov 30)
 
