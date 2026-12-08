@@ -4367,6 +4367,80 @@ document.addEventListener("click",e=>{ const b=e.target.closest("[data-lmove]");
 try{on=localStorage.getItem(k)!=="off"}catch(e){}
 h.classList.toggle("sp",on);if(c){c.checked=on;c.addEventListener("change",function(){h.classList.toggle("sp",c.checked);try{localStorage.setItem(k,c.checked?"on":"off")}catch(e){}window.dispatchEvent(new Event("resize"))})}})();
 </script>
+<style>/* QOM-3706 (Sam, Dec 8): a trim and its attached plumbing read as one group, lighter than the legacy layout's grey block.
+   One bar down the left of the trim and every valve attached to it (--control-line, 3.5:1, so the grouping meets the 3:1 for
+   graphics) and dashed rules between them instead of solid ones. Attachment is by position only, so the trim is the line directly
+   above an attached valve. Replaces v2's 3px --line rule on attached valves alone. No indent: the valve lines up with its trim. */
+html body .line:not(.rpatt):has(+.line.rpatt),html body .line.rpatt{box-shadow:inset 3px 0 0 var(--control-line)}
+html body .line:has(+.line.rpatt){border-bottom-style:dashed}
+/* An attached valve's row is grey (--surface), the grey a kit's "Included in this kit" box uses: part of the item above. The whole row,
+   not a box inside it like the kit's, because the valve is its own line with its own quantity and price. The trim stays white (Sam). */
+html body .line.rpatt{background:var(--surface)}
+/* The label is a badge: the neutral alert (.rb.unk), with the global .rb's size, padding, 12px icon and alignment unchanged. On the grey row it's white with a --line edge, the Design Audit's rule for fact
+   badges on a grey surface ("Facts on grey": outline). The darker grey tried first (--surface-2) left its 11px text at 4.34:1. */
+html body .line.rpatt .rb.rpchip{background:var(--bg);border-color:var(--line)}
+.rb.rpchip.none{color:var(--ink-3)}
+.rb.rpchip .rpsku{white-space:nowrap;font-weight:500} /* a SKU never breaks at its hyphen, as in production; 500 is the alerts' own emphasis (.rb b) */
+.rb.rpchip[title]{cursor:default}
+</style>
+<script>
+/* QOM-3706 (Sam, Dec 8): required plumbing in the refreshed quote layout. Wraps v2's crLabel; the grouping is in plumbing.css.
+   Each label is a grey badge in the line's alert slot (under the item info, before any alerts and the delivery fields), the neutral
+   alert .rb.unk that "Stock status unavailable" uses. v2 draws it inside the name block, so moveLabels() moves it after every render.
+   An attached valve's label names its trim by SKU, as production's legacy layout does ("Required plumbing for HGPB10-NWH"): trims often
+   differ only by finish and long names get cut off. Every label carries production's tooltip, word for word (sp-fe
+   utils/required-plumbing-coverage.ts and line-item-grid's requiredPlumbingTooltip). Coverage and attachment are unchanged. */
+(()=>{
+  const PROVIDES="Meets plumbing requirements for an item in this room; move it directly under that item to attach it.";
+  const NOT_NEEDED="Meets no plumbing requirements in this room; remove it unless the client still wants it.";
+  const fullName=sku=>{ const p=CAT.find(x=>x.sku===sku); return p?(p.fin?`${p.name} in ${p.fin}`:p.name):sku; };
+  // Attachment, as production has it since Kelley's Nov 23 decisions (qom-meta openspec/changes/qom-2561-required-plumbing/design.md 6, 14, 15).
+  // 14: a line attaches by position alone, whatever its quantity, also when the quote loads. v2's crLoad marked a loaded valve whose
+  //     quantity didn't match its trim's as loose (l.pa=false); that rule was dropped, so crAttach ignores the flag and crLoad does nothing.
+  crAttach=function(r){ const out=new Map(); if(!CR.on) return out; let cur=null;
+    r.lines.forEach(l=>{ const p=CAT.find(x=>x.sku===l.sku);
+      if(cur&&crAllOpts(CAT.find(x=>x.sku===cur.sku)).includes(crBase(l.sku))){ out.set(l,cur); return; }
+      cur=crOpts(p)?l:null; });
+    return out; };
+  crLoad=function(){};
+  // 15: removing a trim leaves its attached valves in place as ordinary lines, worked out again by position (a valve now directly under
+  //     another trim that lists it attaches there). No second question and no note in the remove dialog; Undo brings the trim back alone.
+  //     sp-fe knows a line is plumbing only through the plumbing sets it holds this session, so a valve left behind reads "Not needed by
+  //     any item in this room" until the page is reloaded, then it's an ordinary line with no label.
+  const SEEN=new Set(); // plumbing SKUs of every trim removed this session (a reload clears it)
+  dropLine=function(rm,idx,name){
+    const l0=rm.lines[idx], p0=CAT.find(x=>x.sku===l0.sku); crAllOpts(p0).forEach(s=>SEEN.add(s));
+    const ls=rm.lines.splice(idx,1); S.dirty=true;
+    if(rm.lines.length){ S.undo={room:rm.name,line:ls[0],lines:ls,idx,name}; renderQuote(); renderRoomMenu(); $("#undoBtn")?.focus(); return; }
+    rm.lines.push(...ls); removeRoom(rm.name,name); };
+  const oRemoveDialog=openRemoveDialog;
+  openRemoveDialog=function(){ const r=oRemoveDialog.apply(this,arguments); document.querySelector("#rmDialog .rpdel")?.remove(); return r; };
+  // The QOM-2561 scenario loaded HNTRV-34 (1) right under HNTVC-N (2) to show a loose "Provides…" valve; under the any-quantity rule it
+  // attaches. It now loads one line lower, under the rain shower head, so it stays loose and every label state still shows.
+  const fixScenario=q=>{ const r=q?.rooms?.find(x=>x.name==="Primary Shower"); if(!r) return false; const i=r.lines.findIndex(l=>l.sku==="HNTRV-34");
+    if(i<1||r.lines[i-1].sku!=="HNTVC-N"||r.lines[i+1]?.sku!=="UNRSH10-N") return false; const [v]=r.lines.splice(i,1); r.lines.splice(i+1,0,v); return true; };
+  const fixAll=()=>{ const a=fixScenario(S.quote); fixScenario(S.base); if(a) renderQuote(); };
+  fixAll(); document.getElementById("scenario")?.addEventListener("change",()=>setTimeout(fixAll,0));
+  const NOT_NEEDED_LBL=`<small class="rplbl none" title="${esc(NOT_NEEDED)}">${RP_ICON}Not needed by any item in this room</small>`;
+  // the badge: each label leaves the name block for the alert slot, as <div class="rb unk rpchip …">. A MutationObserver catches every
+  // render (renderQuote and the later layers' wrappers of it); once moved, nothing is left in .nm to move, so it doesn't loop.
+  const moveLabels=()=>document.querySelectorAll(".line .nm .rplbl").forEach(lb=>{
+    const line=lb.closest(".line"), chip=document.createElement("div");
+    chip.className="rb unk rpchip"+(lb.classList.contains("att")?" att":lb.classList.contains("none")?" none":"");
+    if(lb.title) chip.title=lb.title; chip.innerHTML=lb.innerHTML; lb.remove();
+    const slot=[...line.children].find(c=>c.classList.contains("rb")||c.classList.contains("shiprow"));
+    if(slot) slot.before(chip); else line.appendChild(chip); });
+  new MutationObserver(()=>{ if(document.querySelector(".line .nm .rplbl")) moveLabels(); }).observe(document.body,{childList:true,subtree:true});
+
+  const oLabel=crLabel;
+  crLabel=function(r,l){ const h=oLabel.apply(this,arguments);
+    if(!h){ const p=CAT.find(x=>x.sku===l.sku); return CR.on&&SEEN.has(crBase(l.sku))&&!crAllOpts(p).length?NOT_NEEDED_LBL:h; }
+    if(h.includes('class="rplbl att"')){ const t=crCover(r).att.get(l); if(!t) return h;
+      return `<small class="rplbl att" title="${esc("Meets plumbing requirements for: "+fullName(t.sku))}">${RP_ICON}<span>Required plumbing for <span class="rpsku">${esc(t.sku)}</span></span></small>`; }
+    if(h.includes('class="rplbl none"')) return h.replace('class="rplbl none"',`class="rplbl none" title="${esc(NOT_NEEDED)}"`);
+    return h.replace('class="rplbl"',`class="rplbl" title="${esc(PROVIDES)}"`); };
+})();
+</script>
 <style>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, on top of v4 ====
    On while <body> has class "proposal" (the demo bar's "Proposal layout and global search" switch).
@@ -5276,6 +5350,8 @@ nc.addEventListener("submit",ev=>{ ev.preventDefault(); if(q("#ncCreate").getAtt
     if(TF){ const md=v=>v?v.slice(5,7)+"/"+v.slice(8,10)+"/"+v.slice(0,4):"";
       Object.assign(TF,{cust:c.id+" - "+c.name,payer:c.id+" - "+c.name,wh:c.wh,spec:sp?sp.name+" · "+sp.firm:"",aspec:sp?sp.name+" · "+sp.firm:"",desc,proj:desc,status:stat,osub:NC.sub,rdd:md(NC.rdd)||TF.rdd,conv:md(NC.conv)||TF.conv});
       TF_BASE={...TF}; renderFacts(); }
+    /* For Pauline, not a design change (Annie, Dec 8): the new quote keeps the mock's contacts (TF.shipto and TF.billto, one person), so the
+       Delivery contact shows the Payer contact. The build shouldn't fill the Delivery contact from the Payer contact; the SC enters it later in Details. */
     setPage("quote"); setPTab(4); q("#q")?.focus();
     barToast("Quote 6000024967 created",`${c.name} · ${type}. Add a room, then products. Details marks what's needed before you send.`); },1400); }); // M3 confirms over a websocket a moment after Create
 document.addEventListener("click",ev=>{ if(ev.target.closest("#propNew")){ ev.preventDefault(); if(!P.on){ P.on=true; const w=q("#propOn"); if(w) w.checked=true; try{ localStorage.setItem("qom-v5-proposal","on"); }catch(e){} apply(); } openCreate(); return; } if(P.on&&ev.target.closest("#qlNew")){ ev.preventDefault(); ev.stopPropagation(); openCreate(); } },true);
@@ -5877,9 +5953,6 @@ html:not(#a) .qdopt input{margin-top:2px}
 .qvfacts small.gone{color:var(--destructive,#c62828)}
 /* the search box is one target: a click on its padding focuses the field */
 .qlxsearch{cursor:text}
-/* Needs attention options carry their icon */
-.qlxatt{display:inline-flex;align-items:center;gap:6px}
-.qlxatt svg{flex:none;color:var(--ink-2)}
 /* the whole row opens its Quick view (Sam, Dec 3) */
 .qlxt tbody tr[data-qlxrow]{cursor:pointer}
 /* ---- More sorting (Dec 1) ---- */
@@ -6063,7 +6136,7 @@ html:not(#a) .qvfacts .qvpipe .pplist{left:auto;right:0} /* it sits in the right
 
 /* Archived (Sam, Dec 3): archived quotes are out of the list, in their own view. The way in is a quiet link at the right of the count
    row, "Archived 3", shown on Quotes when any archived quote matches the search and filters; the view has a header like a project's
-   with a way back, and hides the tabs and Action items */
+   with a way back, and hides the tabs and Action items (the Action items filter is gone since Dec 8) */
 .qlxarchent{display:inline-flex;align-items:center;gap:6px;height:var(--control-h-sm,32px);padding:0 10px;border:0;border-radius:var(--r-sm,4px);background:none;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer}
 .qlxarchent[hidden]{display:none}
 .qlxarchent:hover{color:var(--ink);background:rgba(0,0,0,.05)}
@@ -6286,8 +6359,8 @@ body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
    link both ways); and an order with no QOM quote behind it (keyed in M3, or e-commerce), which needs its own row and opens the order. */
 (function(){
 const q=s=>document.querySelector(s);
-const X={on:true,q:"",who:"me",type:"",pipes:new Set(),stale:false,soon:false,paid:false,sent:false,arch:false,archV:false,role:"resi",otypes:new Set(),expd:false,com:true,tot:true,lostX:new Set(),due:false,ship:false,val:0,sort:"id",dir:-1,size:50,page:1,qv:null,
-  tab:"quotes",sortBy:{quotes:["mine",-1],orders:["odate",-1],projects:["act",-1]},found:"",exp:false,proj:"",specs:new Set(),specQ:"",dt:{f:"",from:"",to:"",pre:""}};
+const X={on:true,q:"",who:"me",type:"",pipes:new Set(),arch:false,archV:false,role:"resi",otypes:new Set(),expd:false,com:true,tot:true,lostX:new Set(),val:0,sort:"id",dir:-1,size:50,page:1,qv:null,
+  tab:"quotes",sortBy:{quotes:["mine",-1],orders:["odate",-1],projects:["act",-1]},found:"",proj:"",specs:new Set(),specQ:"",dt:{f:"",from:"",to:"",pre:""}};
 X.sort="mine"; /* your own last edit first (Sam, Dec 1; it was last edited by anyone first earlier the same day) */
 /* dismissing Action items lasts until the page is reloaded (Sam, Dec 3; it was remembered in the browser), or until something new
    needs attention; moving between pages in the app keeps it dismissed */
@@ -6414,7 +6487,6 @@ const lostShort=l=>l==="Lost for Other Reasons"?"Other reasons":l.replace(/^Lost
   const mine=cand.filter(r=>r.sc===QL.ME); if(mine[1]) mine[1].blk=BLK[0]; if(mine[3]) mine[3].frFail="11/21/2026";
   cand.filter(r=>r.sc!==QL.ME).forEach((r,i)=>{ if(i%9===2) r.blk=BLK[(i/9|0)%BLK.length]; else if(i%11===5) r.frFail="11/2"+(i%4)+"/2026"; }); })();
 const payOf=r=>{ if(!r.built) return r.pay||null; const o=window.qomOrd; return o&&!o.ord&&(o.pay==="pending"||o.pay==="held")?{st:o.pay,date:o.paidDate,time:o.paidTime}:null; };
-const isPaid=r=>!!payOf(r);
 /* why a held order stuck (Dec 4, from the repo check): M3 stores no reason text, but QOM keeps the stalled batch's status (EVSTAT)
    with the payment: 15 header error (an expired validity date stalls here too), 20 lines missing, 25 line error, 30 credit blocked.
    Mock: every held quote is a credit hold. Releasing it is manual work in M3 (OIS275), and it reads the quote as it is then, so
@@ -6554,7 +6626,6 @@ const isSoon=r=>!r.ord&&!r.arch&&!payOf(r)&&!(r.exp&&daysTo(r.exp)<0)&&STALE_OK(
   ALL().filter(x=>x.ord).forEach(x=>{ x.paidR=[1,1,1,.5,.5,.3,0][r2(7)]; x.shipR=x.paidR===1?[0,0,0,.25][r2(4)]:[1,1,.6,.3][r2(4)];
     if(x.oo){ x.odate=x.date; return; } const d=pd(x.date); d.setDate(d.getDate()+5+r2(30)); if(d>=TODAY) d.setTime(TODAY-864e5*(1+r2(4))); x.odate=md(d); }); })();
 const rowPaid=x=>Math.round(rowTotal(x)*(x.paidR??0)), rowShip=x=>Math.round(rowTotal(x)*(x.shipR??0));
-const isDue=x=>!x.nc&&rowPaid(x)<Math.round(rowTotal(x)), isShip=x=>rowShip(x)>0;
 const TABS={quotes:{name:"Quotes",one:"quote",
     icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7.5A1.5 1.5 0 0 0 6 4.5v15A1.5 1.5 0 0 0 7.5 21h9a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 3v4h4"/><path d="M13.7 11.1c-.3-.5-.9-.8-1.7-.8-.9 0-1.7.5-1.7 1.2 0 1.7 3.4.9 3.4 2.7 0 .7-.7 1.2-1.7 1.2-.8 0-1.5-.3-1.8-.9M12 9.4v.9M12 15.4v1"/></svg>'},
   orders:{name:"Orders",one:"order",
@@ -6666,12 +6737,8 @@ root.innerHTML=`
       <div class="qlxpop qlxdatepop" id="qlxDatePop" hidden role="group" aria-label="Date"></div></div>
     <div class="qlxpill" id="qlxOtW" hidden><button type="button" class="qlxpb" data-qlxpop="otype" aria-expanded="false" aria-controls="qlxOtPop"><span id="qlxOtL">Order type</span>${IC.chev}</button>
       <div class="qlxpop" id="qlxOtPop" hidden role="group" aria-label="Order type"></div></div>
-    ${''/* quick filters sit with the other filters (Nov 25 audit: at the count row's far right they were a long way from the pills) */}
-    ${''/* the quick filters as one pill (Leslie, Dec 1: conversion date passed, closing in 2 weeks and expired in one group you tick).
-       Ticked options combine with OR, so ticking several shows everything that needs a follow-up; with AND (Nov 25) they could
-       never be true together, which is why they were one at a time */}
-    <div class="qlxpill" id="qlxAttW"><button type="button" class="qlxpb" data-qlxpop="att" aria-expanded="false" aria-controls="qlxAttPop"><span id="qlxAttL">Action items</span>${IC.chev}</button>
-      <div class="qlxpop" id="qlxAttPop" hidden role="group" aria-label="Action items"></div></div>
+    ${''/* no Action items filter (Sam, Dec 8; Annie: it repeated Home and the bell, which already show what's expiring and what to follow up,
+       and the list is for finding a quote quickly by specifier, customer, description or project). The row notes stay */}
     <button type="button" class="qlxclear" data-qlx="clear" hidden>Clear filters</button>
   </div>
   </div>
@@ -6718,7 +6785,7 @@ const incLine=(x,ws)=>{ const l=lineHit(x,ws); return l?`<span class="p2 qlxinc"
 function rowsFor(t,withHidden){ const ws=words();
   return ALL().filter(x=>tabOk(x,t)&&(!X.proj||x.proj===X.proj)&&(t!=="quotes"||withHidden||vis(x))&&matchesBase(x)&&(!X.val||rowTotal(x)>X.val)
     &&(!X.specs.size||X.specs.has(specOf(x).firm))&&dtOk(x,t)&&(t!=="orders"||!X.otypes.size||X.otypes.has(otypeOf(x)))
-    &&(t!=="quotes"||(!X.pipes.size||X.pipes.has(x.pipe))&&!(x.pipe==="Lost"&&X.lostX.has(x.lost)))&&(a=>!a.length||a.some(k=>QFN[k](x)))(attOn(t))
+    &&(t!=="quotes"||(!X.pipes.size||X.pipes.has(x.pipe))&&!(x.pipe==="Lost"&&X.lostX.has(x.lost)))
     &&ws.every(w=>baseHay(x).includes(w)||lineHay(x).includes(w))); }
 function rowsX(){ const ws=words(); let r=rowsFor(X.tab);
   const ymd=s=>s?s.slice(6)+s.slice(0,2)+s.slice(3,5):"";
@@ -6771,7 +6838,7 @@ function closeProject(toList){ const p=X.proj; X.proj=""; X.page=1; if(toList) s
 /* the triage reasons (Sam, Dec 4): exactly three, most urgent first. Money stuck; the quote expiring in the next 14 days or expired in
    the last 14 (older expired quotes have gone cold; a payment link out makes an expired one red); the conversion date more than 14
    days past (the list's row note uses the same threshold). The rest (can't be sent, freight failed, awaiting payment, closing soon,
-   no activity) stay in the Action items filter. k: the Action items options that show it */
+   no activity) were in the Action items filter, removed Dec 8 (Sam). k: the Action items option that showed it, unused since */
 function attnTri(x){ const p=payOf(x), dE=x.exp?daysTo(x.exp):NaN, cv=rowConv(x), link=isSent(x);
   /* l: the status; t: the table's short action; a: the flyout's recommended action; w and n: the flyout's supporting context (Sam, Dec 4) */
   if(p&&p.st==="held") return {r:0,u:0,s:"red",ic:IC.cash,l:"Paid, order held",t:"Do not edit · Contact CSS",w:`Deposit paid ${fmtS(p.date)}. M3 couldn’t create the order (${HELD_WHY}). Saved changes go into the order when it’s released.`,a:"Don’t edit this quote. Ask your CSS to release the order in M3.",n:"The client was told to contact you if they don’t get a confirmation within 24 hours.",k:"paid"};
@@ -6812,8 +6879,6 @@ const attnRow=({x,a})=>{ const [n,sub]=attnName(x); return `<li><button type="bu
     <span class="qlxat-act">${a.a}</span>
     <span class="hm-rc" aria-hidden="true">${IC.chr}</span></button></li>`; };
 window.qomAttention={list:attnList,html:n=>attnList().slice(0,n).map(attnRow).join("")};
-window.qlxShowAttention=()=>{ setPage("quotes"); X.proj=""; X.q=""; q("#qlxQ").value=""; syncQx(); X.who="me"; X.pipes.clear(); X.lostX.clear(); X.type=""; X.val=0;
-  QUEUES.forEach(k=>{ X[k]=["paid","blocked","frfail","exp","expsoon","stale","sent","soon","quiet"].includes(k); }); X.page=1; if(X.tab!=="quotes") setTab("quotes"); else render(); };
 
 function pipeCell(x,att){ if(x.oo) return `<span class="qlxsrc">Order</span><span class="p2" title="${esc((OQ[x.qk]?.tip||x.src)+(x.oq?`: quote ${x.oq}`:""))}">${esc(x.src)}</span>`; const d=PIPE[RANK[x.pipe]];
   /* in the table the likelihood is a tooltip (it made the table too wide at 1440px); the filter shows it in full */
@@ -6833,12 +6898,9 @@ const payNote=p=>p.st==="held"
    thin progress bar, so the table doesn't jump while you type. An error keeps the search and filters and offers Try again (which works
    the second time, as a dropped connection would). Screen readers hear "Loading quotes" and the result count through the count row */
 const LD={mode:"ok",busy:false,err:false,sig:null,errSig:null,want:null,retried:false,prev:null,t:null};
-const lsig=()=>JSON.stringify([X.tab,X.q,X.who,X.type,[...X.specs],X.dt,[...X.pipes],[...X.lostX],[...X.otypes],X.stale,X.soon,X.exp,X.expsoon,X.blocked,X.frfail,X.quiet,X.paid,X.sent,X.arch,X.archV,X.expd,X.com,X.tot,X.due,X.ship,X.val,X.sort,X.dir,X.size,X.page]);
-const QUEUES=["sent","stale","soon","exp","expsoon","paid","blocked","frfail","quiet","due","ship"];
-const QFN={quiet:x=>isQuiet(x),frfail:x=>isFrFail(x),blocked:x=>isBlocked(x),expsoon:x=>isExpSoon(x),sent:x=>isSent(x),stale:x=>isStale(x),soon:x=>isSoon(x),exp:x=>isExp(x),paid:x=>isPaid(x),due:x=>isDue(x),ship:x=>isShip(x)};
-const attOn=t=>(t==="quotes"?["paid","blocked","frfail","exp","expsoon","stale","sent","soon","quiet"]:["due","ship"]).filter(k=>X[k]);
+const lsig=()=>JSON.stringify([X.tab,X.q,X.who,X.type,[...X.specs],X.dt,[...X.pipes],[...X.lostX],[...X.otypes],X.arch,X.archV,X.expd,X.com,X.tot,X.val,X.sort,X.dir,X.size,X.page]);
 /* a set filter says what it filters and what it's set to ("Status: Possible"), with an × that removes just that filter */
-const XBTN=k=>`<button type="button" class="qlxx" data-qlxclr="${k}" aria-label="Remove ${k==="type"?"Type":k==="pipe"?"Pipeline status":k==="att"?"Action items":k==="spec"?"Specifier":k==="otype"?"Order type":k==="date"?"Date":"Total"} filter" title="Remove filter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
+const XBTN=k=>`<button type="button" class="qlxx" data-qlxclr="${k}" aria-label="Remove ${k==="type"?"Type":k==="pipe"?"Pipeline status":k==="spec"?"Specifier":k==="otype"?"Order type":k==="date"?"Date":"Total"} filter" title="Remove filter"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>`;
 function pillX(id,k,on){ const w=q(id); let b=w.querySelector(".qlxx"); if(on&&!b) w.insertAdjacentHTML("beforeend",XBTN(k)); else if(!on&&b) b.remove(); }
 /* the search says what it searches, for the tab you're on (Sam, Dec 4) */
 const QPH={quotes:"Search quotes",orders:"Search orders",projects:"Search projects"};
@@ -6936,7 +6998,7 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   const rows=P.slice((X.page-1)*X.size,X.page*X.size), ws=words(); shown=[];
   root.querySelectorAll("[data-qlxwho]").forEach(b=>{ b.setAttribute("aria-pressed",String(b.dataset.qlxwho===X.who)); b.textContent=ROLES[X.role][b.dataset.qlxwho]; });
   syncTabs(P.length); root.querySelector(".qlxseg").hidden=false; q("#qlxPanel").setAttribute("aria-labelledby","qlxTab-projects"); root.classList.remove("qlx-ords"); root.classList.add("qlx-projs");
-  ["#qlxPipeW","#qlxAttW","#qlxRec","#qlxProjHit","#qlxAttBody"].forEach(sel=>{ q(sel).hidden=true; }); { const ae=root.querySelector(".qlxarchent"); if(ae) ae.hidden=true; } /* Needs attention and Lost and archived are about quotes: not on Projects (Dec 4) */ root.classList.remove("qlx-attn"); requestAnimationFrame(fitAttn); renderProjHead();
+  ["#qlxPipeW","#qlxRec","#qlxProjHit","#qlxAttBody"].forEach(sel=>{ q(sel).hidden=true; }); { const ae=root.querySelector(".qlxarchent"); if(ae) ae.hidden=true; } /* Needs attention and Lost and archived are about quotes: not on Projects (Dec 4) */ root.classList.remove("qlx-attn"); requestAnimationFrame(fitAttn); renderProjHead();
   renderSpecPill(); renderDatePill(); renderOtPill();
   root.querySelector("[data-qlx=clear]").hidden=!(X.q||X.specs.size);
   setCount(`${cntN(P.length)} ${P.length===1?"project":"projects"}`,P.length,"");
@@ -6956,7 +7018,7 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   root.classList.remove("qlx-busy","qlx-nodata"); renderTri(); }
 function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.sort,X.dir]=X.tab==="orders"?["odate",-1]:["id",-1];
   if(X.tab==="projects"&&!X.proj){ renderProjects(); return; } if(X.tab==="projects"){ X.tab="quotes"; [X.sort,X.dir]=X.sortBy.quotes; }
-  root.classList.remove("qlx-projs"); if(X.tab!=="quotes"||X.proj) X.archV=false; renderProjHead(); renderProjHits(); q("#qlxArch").hidden=!X.archV; root.classList.toggle("qlx-archv",X.archV); root.querySelector(".qlxseg").hidden=!!X.proj; /* a project shows everyone's quotes and orders */ q("#qlxPipeW").hidden=false; q("#qlxAttW").hidden=false;
+  root.classList.remove("qlx-projs"); if(X.tab!=="quotes"||X.proj) X.archV=false; renderProjHead(); renderProjHits(); q("#qlxArch").hidden=!X.archV; root.classList.toggle("qlx-archv",X.archV); root.querySelector(".qlxseg").hidden=!!X.proj; /* a project shows everyone's quotes and orders */ q("#qlxPipeW").hidden=false;
   if(LD.mode!=="ok"){ const sg=lsig(); if(sg!==LD.sig&&!LD.busy&&!(LD.err&&sg===LD.errSig)){ LD.busy=true; LD.err=false; LD.want=sg; clearTimeout(LD.t);
     LD.t=setTimeout(()=>{ LD.busy=false; if(LD.mode==="error"&&!LD.retried){ LD.err=true; LD.errSig=LD.want; } else { LD.sig=LD.want; LD.err=false; } render(); },LD.mode==="error"?900:1300); } }
   const all=rowsX(), pages=Math.max(1,Math.ceil(all.length/X.size)); X.page=Math.min(X.page,pages);
@@ -6974,29 +7036,16 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   const np=X.tab==="quotes"?X.pipes.size:0;
   q("#qlxPipeW").classList.toggle("on",np>0); q("#qlxPipeL").textContent=np===0?"Pipeline status":np<=2?"Status: "+[...X.pipes].join(", "):`Status: ${np} selected`; pillX("#qlxPipeW","pipe",np>0);
   renderSpecPill(); renderDatePill(); renderOtPill();
-  const base=ALL().filter(x=>matchesBase(x)&&tabOk(x,X.tab)&&(X.tab!=="quotes"||vis(x)));
   /* Lost is eight M3 statuses; ticking Lost shows its reasons, all ticked, to narrow it */
   const baseP=ALL().filter(x=>matchesBase(x)&&tabOk(x,X.tab)&&(X.archV?isHid(x):!x.arch));
   q("#qlxPipePop").innerHTML=PIPE.map(([n,s,c])=>`<label class="qlxopt"><input type="checkbox" data-qlxpipe="${n}"${X.pipes.has(n)?" checked":""}><span class="qlxpipe ${c}"><i aria-hidden="true"></i>${n}${s?` <small>${s}</small>`:n==="Lost"?` <small>8 reasons</small>`:""}</span><em>${baseP.filter(x=>x.pipe===n).length}</em></label>`
     +(n==="Lost"&&X.pipes.has("Lost")?`<div class="qlxsub" role="group" aria-label="Lost reasons">${LOST.map(l=>`<label class="qlxopt sub"><input type="checkbox" data-qlxlost="${l}"${X.lostX.has(l)?"":" checked"}><span>${lostShort(l)}</span><em>${baseP.filter(x=>x.lost===l).length}</em></label>`).join("")}</div>`:"")).join("")
     +(np?`<div class="qlxpopf"><button type="button" data-qlx="clearpipe">Clear</button></div>`:"");
-  /* quick filters: the Sales Portal's pipeline pair on Quotes; on Orders, what SCs get asked about (Kelli, Nov 25) */
-  const QF=X.tab==="quotes"?[["sent",IC.send,"Awaiting payment",isSent,"Sent to the client with a payment link; the deposit isn't paid yet"],["stale",IC.clock,"Conv. date passed",isStale,"Open quotes whose estimated conversion date has passed. Update the date or the status so the forecast stays right."],["soon",IC.cal,"Closing in 2 weeks",isSoon,"Open quotes expected to convert in the next 14 days"],["paid",IC.cash,"Paid, no order",isPaid,"The customer paid the deposit, but M3 hasn't created the order yet, or rejected it"]]
-    :[...(X.tot?[["due",IC.cash,"Balance due",isDue,"Orders not paid in full yet"]]:[]),["ship",IC.truck,"Not fully shipped",isShip,"Orders with products still to ship"]];
-  if(X.tab==="quotes") QF.splice(2,0,["exp",IC.clock,"Expired",isExp,"Open quotes past their expiry date. Refresh Quote revives them."],["expsoon",IC.clock,"Expiring in 2 weeks",isExpSoon,"Open quotes that expire in the next 14 days. Follow up, or refresh them before changes stop saving."],
-    ["blocked",IC.alertS,"Can't be sent",isBlocked,"Something on the quote stops it being sent: lines, Autospec, or a block outside QOM"],["frfail",IC.truck,"Freight failed",isFrFail,"M3 couldn't calculate freight, so the quote can't be sent"],["quiet",IC.clock,"No activity in 30 days",isQuiet,"Predictable or Feasible quotes nobody has edited in 30 days"]);
-  /* most urgent first (Sam, Dec 3): money stuck, then what can't be sent or saved, then dates, then follow-ups */
-  const QORD=["paid","blocked","frfail","exp","expsoon","stale","sent","soon","quiet","due","ship"];
-  QF.sort((a,b)=>QORD.indexOf(a[0])-QORD.indexOf(b[0]));
-  const att=attOn(X.tab), attName=k=>QF.find(f=>f[0]===k)?.[2]||"";
-  q("#qlxAttPop").innerHTML=QF.map(([k,ic,l,fn,t])=>`<label class="qlxopt" title="${t}"><input type="checkbox" data-qlxatt="${k}"${X[k]?" checked":""}><span class="qlxatt">${ic}${l}</span><em>${base.filter(fn).length}</em></label>`).join("")
-    +(att.length?`<div class="qlxpopf"><button type="button" data-qlxclr="att">Clear</button></div>`:"");
-  q("#qlxAttW").classList.toggle("on",att.length>0); q("#qlxAttL").textContent=!att.length?"Action items":att.length===1?attName(att[0]):`Action items: ${att.length}`; /* the filter is "Action items" (Leslie's word) and the box "Needs your attention" (Sam, Dec 3): the filter works on any scope, so "your" would be wrong on Everyone */ /* "Needs your attention" (Sam, Dec 3, later); "Action items" for a few hours before that, Leslie's words (Dec 1 sync: "action items… this is what needs attention"); it was "Needs attention" (Sam, Dec 3) */ pillX("#qlxAttW","att",att.length>0);
-  root.querySelector("[data-qlx=clear]").hidden=!(X.otypes.size||X.specs.size||X.dt.from||X.dt.to||np||X.stale||X.soon||X.exp||X.expsoon||X.blocked||X.frfail||X.quiet||X.paid||X.sent||X.arch||X.expd||X.due||X.ship||X.val||X.type||X.q); /* the scope (Mine, the showroom or unit, everyone) is a view, not a filter, so it never shows Clear filters and Clear filters leaves it alone (Sam, Dec 3; it showed whenever the scope wasn't Mine, and reset it) */
+  root.querySelector("[data-qlx=clear]").hidden=!(X.otypes.size||X.specs.size||X.dt.from||X.dt.to||np||X.arch||X.expd||X.val||X.type||X.q); /* the scope (Mine, the showroom or unit, everyone) is a view, not a filter, so it never shows Clear filters and Clear filters leaves it alone (Sam, Dec 3; it showed whenever the scope wasn't Mine, and reset it) */
   /* Needs your attention (Dec 1): hidden while you search, filter or look at a project, and on Orders, so results come straight up */
-  const att_=attnList(); let recOn=X.tab==="quotes"&&!X.archV&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&!attOn("quotes").length&&att_.length>0;
+  const att_=attnList(); let recOn=X.tab==="quotes"&&!X.archV&&!X.proj&&!X.q&&!np&&!X.type&&!X.val&&!X.specs.size&&!X.dt.from&&!X.dt.to&&att_.length>0;
   /* dismissed (Sam, Dec 3: an × in place of the count and "Show all in the list"): the box stays away, remembered in the browser,
-     until something new needs attention; the Needs attention filter still lists them all */
+     until something new needs attention (the Action items filter that still listed them all was removed Dec 8) */
   const baseAtt=recOn, attK=({x,a})=>x.id+":"+a.l, attNew=att_.some(t=>!attnX.has(attK(t)));
   recOn=recOn&&attNew&&!TRI; /* the triage switch replaces the box with the title row's button */
   q("#qlxRec").hidden=!recOn; root.classList.toggle("qlx-attn",recOn); root.classList.toggle("qlx-sc",showSC()); requestAnimationFrame(fitAttn); if(recOn){ q("#qlxRecL").innerHTML=att_.slice(0,5).map(attnRow).join(""); }
@@ -7141,7 +7190,7 @@ const qvAlert=(a,pos,extra)=>`<div class="qvtri qvalert ${a.s}" role="group" ari
 function triStrip(x){ const P=q("#qlxQvP"), L=attnList(), i=L.findIndex(o=>K(o.x)===K(x)); if(i>=0){ T.idx=i; T.empty=false; }
   const html=T.done?`<div class="qvtri done"><p class="qvtri-n">${DONE}<b>Done</b></p><p class="qvtri-a">${L.length?`${L.length} more ${L.length===1?"needs":"need"} your attention. Moving to the next…`:"That was the last one."}</p></div>`
     :i<0?`<div class="qvtri done"><p class="qvtri-n">${DONE}<b>Nothing else needs your attention</b></p></div>`
-    :qvAlert(L[i].a,triPos(i,L.length),MODE==="top"?"":`<button type="button" class="qlxarchb" data-qvtrilist>Show them in the list</button>`);
+    :qvAlert(L[i].a,triPos(i,L.length)); /* no "Show them in the list" since Dec 8 (Sam): it ticked the Action items filter, which is gone */
   P.querySelector(".qvhead").insertAdjacentHTML("afterend",html); P.append(triLive);
   /* ↑ ↓ and the panel's own step buttons move through these quotes only */
   const [pv,nx]=P.querySelectorAll("[data-qvgo]"); const at=i>=0?i:T.idx-0.5;
@@ -7157,9 +7206,6 @@ function triAfter(x){ const L=attnList(), i=L.findIndex(o=>K(o.x)===K(x)); X.qv=
     if(L2.some(o=>K(o.x)===K(x))){ qvRender(); return; } /* undone meanwhile */
     if(!L2.length){ T.empty=true; qvRender(); return; }
     T.idx=Math.min(T.idx,L2.length-1); X.qv=K(L2[T.idx].x); qvRender(); triSay(); },1400); }
-/* "Show them in the list": ticks the Action items options these reasons belong to, on your own quotes, and closes Quick view */
-function triToList(){ const ks=new Set(attnList().map(o=>o.a.k)); qvClose(); X.proj=""; X.archV=false; X.q=""; q("#qlxQ").value=""; syncQx(); X.found="";
-  X.who="me"; QUEUES.forEach(k=>{ X[k]=ks.has(k); }); X.page=1; if(X.tab!=="quotes") setTab("quotes"); else render(); q("#qlxAttW .qlxpb")?.focus(); }
 
 /* ---------- Quick view: what's on the quote, without opening it ---------- */
 function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo) return qvOrder(x); const i=shown.findIndex(r=>K(r)===X.qv), rooms=rowRooms(x), tot=rowTotal(x), nl=rooms.reduce((a,r)=>a+r.lines.length,0), ad=rowAddr(x), cv=rowConv(x), d=PIPE[RANK[x.pipe]];
@@ -7239,7 +7285,7 @@ function qvGo(d){ if(T.on){ triGo(d); return; } const i=shown.findIndex(r=>K(r)=
 qv.addEventListener("click",ev=>{ if(ev.target===qv){ qvClose(); const under=document.elementFromPoint(ev.clientX,ev.clientY);
     if(under&&under!==qv) under.dispatchEvent(new MouseEvent("click",{bubbles:true,cancelable:true,view:window,clientX:ev.clientX,clientY:ev.clientY})); return; }
   const b=ev.target.closest("button"); if(!b) return; const d=b.dataset;
-  if(d.qvclose!==undefined) qvClose(); else if(d.qvgo) qvGo(+d.qvgo); else if(d.qvtrilist!==undefined) triToList();
+  if(d.qvclose!==undefined) qvClose(); else if(d.qvgo) qvGo(+d.qvgo);
   else if(d.qlxcopy){ navigator.clipboard?.writeText(d.qlxcopy).catch(()=>{}); showToast("Copied "+d.qlxcopy,"ok"); }
   else if(d.qlxopen){ const id=d.qlxopen; qvClose(); openQuote(id); }
   else if(d.qlxproj){ const p_=d.qlxproj; qvClose(); openProject(p_); }
@@ -7489,11 +7535,9 @@ root.addEventListener("change",ev=>{ const d=ev.target.dataset;
   if(d.qlxot){ ev.target.checked?X.otypes.add(d.qlxot):X.otypes.delete(d.qlxot); X.page=1; render(); q(`[data-qlxot="${d.qlxot}"]`)?.focus(); return; }
   if(d.qlxspec!==undefined){ ev.target.checked?X.specs.add(d.qlxspec):X.specs.delete(d.qlxspec); X.page=1; render(); q(`[data-qlxspec="${CSS.escape(d.qlxspec)}"]`)?.focus(); return; }
   if(ev.target.id==="qlxDtFrom"||ev.target.id==="qlxDtTo"){ X.dt[ev.target.id==="qlxDtFrom"?"from":"to"]=ev.target.value; X.dt.pre=""; X.page=1; render(); q("#"+ev.target.id)?.focus(); return; }
-  if(d.qlxatt){ X[d.qlxatt]=ev.target.checked; X.page=1; render(); q(`[data-qlxatt="${d.qlxatt}"]`)?.focus(); return; }
-  if(d.qlxstale){ X.stale=ev.target.checked; X.page=1; render(); q("[data-qlxstale]")?.focus(); return; }
   if(d.qlxtype!==undefined){ X.type=d.qlxtype; X.page=1; render(); q(`[data-qlxtype="${d.qlxtype}"]`)?.focus(); return; }
   if(d.qlxval!==undefined){ X.val=+d.qlxval; X.page=1; render(); q(`[data-qlxval="${d.qlxval}"]`)?.focus(); return; } });
-const POPS={otype:"#qlxOtPop",pipe:"#qlxPipePop",size:"#qlxSizePop",att:"#qlxAttPop",spec:"#qlxSpecPop",date:"#qlxDatePop"};
+const POPS={otype:"#qlxOtPop",pipe:"#qlxPipePop",size:"#qlxSizePop",spec:"#qlxSpecPop",date:"#qlxDatePop"};
 root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const d=b?b.dataset:{};
   if(d.hmq){ openQuote(d.hmq); return; }
   if(d.qlxproj!==undefined){ ev.stopPropagation(); openProject(d.qlxproj); return; }
@@ -7502,7 +7546,6 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlxdtm){ const v=d.qlxdtm, [a_,b_]=monthRange(+v.slice(0,4),+v.slice(5,7)-1); if(X.dt.from===a_&&X.dt.to===b_&&!X.dt.pre) Object.assign(X.dt,{from:"",to:"",pre:""}); else Object.assign(X.dt,{from:a_,to:b_,pre:"",custom:false}); X.page=1; render(); q(`[data-qlxdtm="${v}"]`)?.focus(); return; }
   if(d.qlxdtc){ X.dt.custom=true; renderDatePop(); q("#qlxDtFrom")?.focus(); return; }
   if(d.qlxdtp){ const p_=(DTPRE[X.tab]||DTPRE.quotes).find(z=>z[0]===d.qlxdtp); if(X.dt.pre===d.qlxdtp) Object.assign(X.dt,{from:"",to:"",pre:""}); else { const [a,b]=p_[2](); Object.assign(X.dt,{from:a,to:b,pre:d.qlxdtp,custom:false}); } X.page=1; render(); q(`[data-qlxdtp="${d.qlxdtp}"]`)?.focus(); return; }
-  if(d.qlx==="attall"){ window.qlxShowAttention(); q("#qlxAttW .qlxpb")?.focus(); return; }
   if(d.qlx==="attx"){ const was=new Set(attnX); attnList().forEach(({x,a})=>attnX.add(x.id+":"+a.l)); saveAttnX(); render(); q("#qlxQ")?.focus();
     undoToast("Needs your attention dismissed","It comes back when you reload the page, or when something new needs attention.",()=>{ attnX=was; saveAttnX(); render(); }); return; }
   if(d.qlxcopy){ ev.stopPropagation(); navigator.clipboard?.writeText(d.qlxcopy).catch(()=>{}); showToast("Copied "+d.qlxcopy,"ok"); return; }
@@ -7511,10 +7554,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlxpop){ const p=q(POPS[d.qlxpop]), was=!p.hidden; closePops(); if(!was){ p.hidden=false; b.setAttribute("aria-expanded","true"); (p.querySelector("input")||p.querySelector('[aria-selected="true"]'))?.focus(); } return; }
   if(d.qlxsize){ X.size=+d.qlxsize; X.page=1; q("#qlxSizeV").textContent=d.qlxsize; q("#qlxSizePop").querySelectorAll("[data-qlxsize]").forEach(o=>o.setAttribute("aria-selected",o===b)); closePops(); render(); q(".qlxsizeb").focus(); return; }
   if(d.qlxtab){ setTab(d.qlxtab,true); return; }
-  /* quick filters are work queues, one at a time (Sam, Nov 25): two of them can never both be true (awaiting payment vs paid;
-     date passed vs closing soon), so combining them only ever made an empty list. Picking the current one again turns it off */
-  if(d.qlxclr){ ev.stopPropagation(); const k=d.qlxclr; if(k==="type") X.type=""; else if(k==="pipe"){ X.pipes.clear(); X.lostX.clear(); } else if(k==="att") QUEUES.forEach(q_=>{ X[q_]=false; }); else if(k==="spec") X.specs.clear(); else if(k==="otype") X.otypes.clear(); else if(k==="date") Object.assign(X.dt,{from:"",to:"",pre:""}); else X.val=0; X.page=1; closePops(); render(); q({type:"#qlxTypeW",pipe:"#qlxPipeW",val:"#qlxValW",att:"#qlxAttW",spec:"#qlxSpecW",date:"#qlxDateW"}[k]+" .qlxpb")?.focus(); return; }
-  if(d.qlxquick){ const was=X[d.qlxquick]; QUEUES.forEach(k=>{ X[k]=false; }); X[d.qlxquick]=!was; X.page=1; render(); root.querySelector(`[data-qlxquick="${d.qlxquick}"]`).focus(); return; }
+  if(d.qlxclr){ ev.stopPropagation(); const k=d.qlxclr; if(k==="type") X.type=""; else if(k==="pipe"){ X.pipes.clear(); X.lostX.clear(); } else if(k==="spec") X.specs.clear(); else if(k==="otype") X.otypes.clear(); else if(k==="date") Object.assign(X.dt,{from:"",to:"",pre:""}); else X.val=0; X.page=1; closePops(); render(); q({type:"#qlxTypeW",pipe:"#qlxPipeW",val:"#qlxValW",spec:"#qlxSpecW",date:"#qlxDateW"}[k]+" .qlxpb")?.focus(); return; }
   if(d.qlxwho!==undefined){ X.who=d.qlxwho; X.page=1; render(); return; }
   if(d.qlxsort){ if(!setSort(d.qlxsort)) return; render(); q(`[data-qlxsort="${d.qlxsort}"]`).focus(); return; }
   if(d.qlxsortby){ setSort(d.qlxsortby); closePops(); render(); q("#qlxSortW .qlxpb").focus(); return; } /* the Sort menu: same as a header click */
@@ -7527,7 +7567,7 @@ root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const
   if(d.qlx==="archx"){ X.archV=false; X.page=1; X.found=""; render(); q("[data-qlx=archv]")?.focus()||q("#qlxQ")?.focus(); return; }
   if(d.qlx==="retry"){ LD.err=false; LD.errSig=null; LD.retried=true; render(); q("#qlxQ").focus(); return; }
   if(d.qlx==="everyone"){ X.who="all"; X.page=1; render(); return; }
-  if(d.qlx==="clear"){ X.archV=false; X.otypes.clear(); X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.stale=false; X.soon=false; X.exp=false; X.expsoon=false; X.blocked=false; X.frfail=false; X.quiet=false; X.paid=false; X.sent=false; X.arch=false; X.expd=false; X.lostX.clear(); X.due=false; X.ship=false; X.found=""; X.val=0; X.type="";  X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
+  if(d.qlx==="clear"){ X.archV=false; X.otypes.clear(); X.specs.clear(); X.specQ=""; q("#qlxSpecQ").value=""; Object.assign(X.dt,{f:"",from:"",to:"",pre:""}); X.pipes.clear(); X.arch=false; X.expd=false; X.lostX.clear(); X.found=""; X.val=0; X.type="";  X.q=""; q("#qlxQ").value=""; syncQx(); X.page=1; closePops(); render(); q("#qlxQ").focus(); return; }
   if(ev.target.closest("[data-qlxattfold]")){ const L=attnList(); attFold=attFold?null:L.map(({x,a})=>x.id+":"+a.l); try{ attFold?localStorage.setItem("qom-v5-attnfold",JSON.stringify(attFold)):localStorage.removeItem("qom-v5-attnfold"); }catch(e){} render(); q("[data-qlxattfold]")?.focus(); return; }
   if(ev.target.closest("[data-qlxattmore]")){ attMore=!attMore; render(); q("[data-qlxattmore]")?.focus(); return; }
   if(b) return;
@@ -7626,7 +7666,7 @@ const csw=document.createElement("label"); csw.title="v5 only: the SC's commerci
 csw.innerHTML=`<input type="checkbox" id="qlxCom" checked autocomplete="off"> Commercial access`; rsw.after(csw);
 const tsw=document.createElement("label"); tsw.title="v5 only: off shows the list as v1 would be if the backend can't add a quote total (QOM-3336): no Total column, Total filter or sort, and no balance due on Orders.";
 tsw.innerHTML=`<input type="checkbox" id="qlxTot" checked autocomplete="off"> Quote totals in list`; csw.after(tsw);
-q("#qlxTot").addEventListener("change",e=>{ X.tot=e.target.checked; document.body.classList.toggle("qlx-nototal",!X.tot); if(!X.tot){ X.val=0; X.due=false; if(X.sort==="tot"){ [X.sort,X.dir]=X.tab==="orders"?["odate",-1]:["id",-1]; } } X.page=1; render(); });
+q("#qlxTot").addEventListener("change",e=>{ X.tot=e.target.checked; document.body.classList.toggle("qlx-nototal",!X.tot); if(!X.tot){ X.val=0; if(X.sort==="tot"){ [X.sort,X.dir]=X.tab==="orders"?["odate",-1]:["id",-1]; } } X.page=1; render(); });
 q("#qlxCom").addEventListener("change",e=>{ X.com=e.target.checked; if(!X.com) X.type=""; X.page=1; render(); });
 q("#qlxData").addEventListener("change",e=>{ LD.mode=e.target.value; clearTimeout(LD.t); Object.assign(LD,{busy:false,err:false,sig:null,errSig:null,retried:false,prev:null}); render(); });
 const sw=q("#qlxOn"); if(sw){ sw.checked=X.on; sw.addEventListener("change",()=>{ X.on=sw.checked; try{ localStorage.setItem("qom-v5-qlx",X.on?"on":"off"); }catch(e){} apply(); }); }
