@@ -390,6 +390,10 @@ root.innerHTML=`
       <div class="qlxpop qlxdatepop" id="qlxDatePop" hidden role="group" aria-label="Date"></div></div>
     <div class="qlxpill" id="qlxOtW" hidden><button type="button" class="qlxpb" data-qlxpop="otype" aria-expanded="false" aria-controls="qlxOtPop"><span id="qlxOtL">Order type</span>${IC.chev}</button>
       <div class="qlxpop" id="qlxOtPop" hidden role="group" aria-label="Order type"></div></div>
+    ${''/* Type (Sam, Dec 8): only on a commercial SC's Everyone, the one scope that mixes residential and commercial. Last among the
+       pills, so it appearing and going doesn't move the others. Leaving Everyone clears it */}
+    <div class="qlxpill" id="qlxTypeW" hidden><button type="button" class="qlxpb" data-qlxpop="type" aria-expanded="false" aria-controls="qlxTypePop"><span id="qlxTypeL">Type</span>${IC.chev}</button>
+      <div class="qlxpop" id="qlxTypePop" hidden role="radiogroup" aria-label="Type"></div></div>
     ${''/* no Action items filter (Sam, Dec 8; Annie: it repeated Home and the bell, which already show what's expiring and what to follow up,
        and the list is for finding a quote quickly by specifier, customer, description or project). The row notes stay */}
     <button type="button" class="qlxclear" data-qlx="clear" hidden>Clear filters</button>
@@ -423,8 +427,12 @@ document.body.append(qv);
    all residential. Leslie (commercial): her business unit, all of commercial, everyone (commercial and residential). A residential SC
    never sees commercial quotes (Kelli's rule; Leslie wants them visible to everyone, parked). Mock: the showroom and the business
    unit are both QL.TEAM. Whether QOM knows a user's showroom or business unit is for Pauline. Demo bar "Signed in as" */
-const ROLES={resi:{me:"Mine",team:"Chicago showroom",all:"All residential",allSay:"all residential"},com:{me:"My business unit",team:"Commercial",all:"Everyone",allSay:"everyone's"}};
-const inScope=(x,who=X.who)=>X.role==="com"?(who==="all"||x.type==="Commercial"&&(who==="team"||QL.TEAM.includes(x.sc))):x.type!=="Commercial"&&(who==="all"||(who==="me"?x.sc===QL.ME:QL.TEAM.includes(x.sc)));
+const ROLES={resi:{me:"Mine",team:"Chicago showroom",all:"All residential",allSay:"all residential"},com:{me:"Mine",team:"Commercial West",all:"Everyone",allSay:"everyone's"}};
+/* commercial scopes (Sam, Dec 8, from the SCs' written comment on the Dec 1 sync): Mine is the CMM's own quotes (their associate number),
+   the middle option is named for their business unit ("Commercial West"; junior CMMs join the same unit), and Everyone is commercial
+   and residential together, with a Type filter that shows on Everyone only. "All commercial" isn't a scope: it's Everyone with
+   Type: Commercial. Which field "Mine" matches (sales consultant, Responsible or creator) and how QOM knows a unit are for Pauline. */
+const inScope=(x,who=X.who)=>X.role==="com"?(who==="all"||x.type==="Commercial"&&(who==="me"?x.sc===QL.ME:QL.TEAM.includes(x.sc))):x.type!=="Commercial"&&(who==="all"||(who==="me"?x.sc===QL.ME:QL.TEAM.includes(x.sc)));
 function matchesBase(x){ return (X.com||x.type!=="Commercial")&&(!!X.proj?(X.role==="com"||x.type!=="Commercial"):inScope(x))&&(!X.type||x.type===X.type); }
 /* the search and the shared filters (whose, type, total) cover both tabs; each tab adds its own quick filters */
 /* search reaches inside a quote's or order's lines (Sam, Dec 3; Leslie, Dec 1: a client needs a new handle for an Easton faucet, so
@@ -513,7 +521,7 @@ function attnOf(x){ if(TRI) return attnTri(x); const p=payOf(x), dE=x.exp?daysTo
   if(isQuiet(x)) return {r:10,u:-dQ,s:"info",ic:IC.clock,l:`No activity for ${dQ} days`,w:`Last edited ${fmtS(x.edited)}.`,a:"Check in, or update the status"};
   return null; }
 /* your own open quotes that the first scope covers (Sam, Dec 4): a commercial SC's are commercial, so the residential quotes the mock
-   user also owns no longer show over My business unit's commercial list */
+   user also owns no longer show over Mine's commercial list */
 function attnList(){ return QL.rows.filter(x=>x.sc===QL.ME&&!x.ord&&!isHid(x)&&inScope(x,"me")&&(X.com||x.type!=="Commercial")).map(x=>({x,a:attnOf(x)})).filter(o=>o.a)
   .sort((m,n)=>m.a.r-n.a.r||m.a.u-n.a.u||(edKey(m.x)<edKey(n.x)?1:-1)); }
 /* two columns (Sam, Dec 3): what the quote is and what needs doing; no quote number, since SCs never have it (Leslie, Dec 1 sync). The
@@ -586,6 +594,11 @@ function renderOtPill(){ const w=q("#qlxOtW"), n=X.otypes.size; w.hidden=X.tab!=
   const base=ALL().filter(x=>matchesBase(x)&&tabOk(x,"orders")&&(!X.proj||x.proj===X.proj));
   q("#qlxOtPop").innerHTML=OTYPES.map(o=>`<label class="qlxopt"><input type="checkbox" data-qlxot="${o}"${X.otypes.has(o)?" checked":""}><span>${o}</span><em>${base.filter(x=>otypeOf(x)===o).length}</em></label>`).join("")
     +(n?`<div class="qlxpopf"><button type="button" data-qlxclr="otype">Clear</button></div>`:""); }
+const typeOn=()=>X.role==="com"&&X.who==="all"&&X.com&&!X.proj&&X.tab!=="projects";
+function renderTypePill(){ const w=q("#qlxTypeW"), on=typeOn(); if(!on&&X.type) X.type=""; w.hidden=!on; w.classList.toggle("on",!!X.type);
+  q("#qlxTypeL").textContent=X.type?"Type: "+X.type:"Type"; pillX("#qlxTypeW","type",!!X.type); if(!on) return;
+  const keep=X.type; X.type=""; const base=rowsFor(X.tab); X.type=keep; /* counts are the tab's rows with every other filter and the search, so they match the tab count */
+  q("#qlxTypePop").innerHTML=[["","All types"],["Residential","Residential"],["Commercial","Commercial"]].map(([v,l])=>`<label class="qlxopt"><input type="radio" name="qlxtype" data-qlxtype="${v}"${X.type===v?" checked":""}><span>${l}</span><em>${v?base.filter(x=>x.type===v).length:base.length}</em></label>`).join(""); }
 function renderDatePill(){ const on=!!(X.dt.from||X.dt.to), w=q("#qlxDateW"), f=(DTF[X.tab]||DTF.quotes)[0][1]; w.hidden=X.tab==="projects"; w.classList.toggle("on",on);
   q("#qlxDateL").textContent=on?dtLabel(X.tab):f; pillX("#qlxDateW","date",on); w.querySelector(".qlxpop").setAttribute("aria-label",f); renderDatePop(); }
 function renderDatePop(){ const t=X.tab, pres=DTPRE[t]||DTPRE.quotes, ms=dtMonths(t);
@@ -652,7 +665,7 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   root.querySelectorAll("[data-qlxwho]").forEach(b=>{ b.setAttribute("aria-pressed",String(b.dataset.qlxwho===X.who)); b.textContent=ROLES[X.role][b.dataset.qlxwho]; });
   syncTabs(P.length); root.querySelector(".qlxseg").hidden=false; q("#qlxPanel").setAttribute("aria-labelledby","qlxTab-projects"); root.classList.remove("qlx-ords"); root.classList.add("qlx-projs");
   ["#qlxPipeW","#qlxRec","#qlxProjHit","#qlxAttBody"].forEach(sel=>{ q(sel).hidden=true; }); { const ae=root.querySelector(".qlxarchent"); if(ae) ae.hidden=true; } /* Needs attention and Lost and archived are about quotes: not on Projects (Dec 4) */ root.classList.remove("qlx-attn"); requestAnimationFrame(fitAttn); renderProjHead();
-  renderSpecPill(); renderDatePill(); renderOtPill();
+  renderSpecPill(); renderDatePill(); renderOtPill(); renderTypePill();
   root.querySelector("[data-qlx=clear]").hidden=!(X.q||X.specs.size);
   setCount(`${cntN(P.length)} ${P.length===1?"project":"projects"}`,P.length,"");
   q("#qlxHead").innerHTML=[["proj","Project"],["addr","Delivery address"],["spec","Specifier"],["nq","Open quotes"],["no","Orders"],["buy","Purchasers"],["edited","Last activity"]].map(([k,l])=>`<th scope="col" class="c-${k}"><span class="th">${l}</span></th>`).join("");
@@ -669,7 +682,7 @@ function renderProjects(){ const P=projList(), pages=Math.max(1,Math.ceil(P.leng
   const arrow=(d,dis,l)=>`<button type="button" data-qlxpage="${X.page+d}" ${dis?"disabled":""} aria-label="${l} page" class="qlxstep"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d<0?"m15 18-6-6 6-6":"m9 18 6-6-6-6"}"/></svg><span>${l}</span></button>`;
   q("#qlxPager").innerHTML=pages<2?"":arrow(-1,X.page===1,"Previous")+nums.map(n=>`<button type="button" data-qlxpage="${n}"${n===X.page?' aria-current="page"':""} aria-label="Page ${n}">${n}</button>`).join("")+arrow(1,X.page===pages,"Next");
   root.classList.remove("qlx-busy","qlx-nodata"); renderTri(); }
-function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.sort,X.dir]=X.tab==="orders"?["odate",-1]:["id",-1];
+function render(){ if(!X.on) return; syncBuilt(); if(X.type&&!typeOn()) X.type=""; /* Type only applies on a commercial SC's Everyone (Dec 8) */ if(!X.tot&&X.sort==="tot") [X.sort,X.dir]=X.tab==="orders"?["odate",-1]:["id",-1];
   if(X.tab==="projects"&&!X.proj){ renderProjects(); return; } if(X.tab==="projects"){ X.tab="quotes"; [X.sort,X.dir]=X.sortBy.quotes; }
   root.classList.remove("qlx-projs"); if(X.tab!=="quotes"||X.proj) X.archV=false; renderProjHead(); renderProjHits(); q("#qlxArch").hidden=!X.archV; root.classList.toggle("qlx-archv",X.archV); root.querySelector(".qlxseg").hidden=!!X.proj; /* a project shows everyone's quotes and orders */ q("#qlxPipeW").hidden=false;
   if(LD.mode!=="ok"){ const sg=lsig(); if(sg!==LD.sig&&!LD.busy&&!(LD.err&&sg===LD.errSig)){ LD.busy=true; LD.err=false; LD.want=sg; clearTimeout(LD.t);
@@ -688,7 +701,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
   q("#qlxPipeW").hidden=X.tab!=="quotes";
   const np=X.tab==="quotes"?X.pipes.size:0;
   q("#qlxPipeW").classList.toggle("on",np>0); q("#qlxPipeL").textContent=np===0?"Pipeline status":np<=2?"Status: "+[...X.pipes].join(", "):`Status: ${np} selected`; pillX("#qlxPipeW","pipe",np>0);
-  renderSpecPill(); renderDatePill(); renderOtPill();
+  renderSpecPill(); renderDatePill(); renderOtPill(); renderTypePill();
   /* Lost is eight M3 statuses; ticking Lost shows its reasons, all ticked, to narrow it */
   const baseP=ALL().filter(x=>matchesBase(x)&&tabOk(x,X.tab)&&(X.archV?isHid(x):!x.arch));
   q("#qlxPipePop").innerHTML=PIPE.map(([n,s,c])=>`<label class="qlxopt"><input type="checkbox" data-qlxpipe="${n}"${X.pipes.has(n)?" checked":""}><span class="qlxpipe ${c}"><i aria-hidden="true"></i>${n}${s?` <small>${s}</small>`:n==="Lost"?` <small>8 reasons</small>`:""}</span><em>${baseP.filter(x=>x.pipe===n).length}</em></label>`
@@ -1190,7 +1203,7 @@ root.addEventListener("change",ev=>{ const d=ev.target.dataset;
   if(ev.target.id==="qlxDtFrom"||ev.target.id==="qlxDtTo"){ X.dt[ev.target.id==="qlxDtFrom"?"from":"to"]=ev.target.value; X.dt.pre=""; X.page=1; render(); q("#"+ev.target.id)?.focus(); return; }
   if(d.qlxtype!==undefined){ X.type=d.qlxtype; X.page=1; render(); q(`[data-qlxtype="${d.qlxtype}"]`)?.focus(); return; }
   if(d.qlxval!==undefined){ X.val=+d.qlxval; X.page=1; render(); q(`[data-qlxval="${d.qlxval}"]`)?.focus(); return; } });
-const POPS={otype:"#qlxOtPop",pipe:"#qlxPipePop",size:"#qlxSizePop",spec:"#qlxSpecPop",date:"#qlxDatePop"};
+const POPS={type:"#qlxTypePop",otype:"#qlxOtPop",pipe:"#qlxPipePop",size:"#qlxSizePop",spec:"#qlxSpecPop",date:"#qlxDatePop"};
 root.addEventListener("click",ev=>{ const b=ev.target.closest("button,a"); const d=b?b.dataset:{};
   if(d.hmq){ openQuote(d.hmq); return; }
   if(d.qlxproj!==undefined){ ev.stopPropagation(); openProject(d.qlxproj); return; }
@@ -1311,7 +1324,7 @@ q("#qlxTri").value=MODE; q("#qlxTri").addEventListener("change",e=>{ MODE=e.targ
 const psw=document.createElement("label"); psw.title="v5 only (Dec 4): Tabs is one Quotes & orders page with Quotes, Orders and Projects tabs. Separate pages puts Quotes, Orders and Projects in the nav as pages of their own (tabs only inside a project); a search says what it also finds on the other pages, and ⌘K searches everything, addresses and specifiers included.";
 psw.innerHTML=`List navigation <select id="qlxPages" autocomplete="off"><option value="tabs">Tabs</option><option value="pages">Separate pages</option><option value="split">Quotes &amp; orders + Projects</option></select>`; q("#qlxOn")?.closest("label")?.after(psw);
 q("#qlxPages").value=X.split?"split":X.pages?"pages":"tabs"; q("#qlxPages").addEventListener("change",e=>{ X.pages=e.target.value==="pages"; X.split=e.target.value==="split"; try{ localStorage.setItem("qom-v5-qlxpages",navVal()); }catch(er){} document.body.classList.toggle("qlx-pages",X.pages); document.body.classList.toggle("qlx-split",X.split); if(X.split&&X.tab==="projects"&&!X.proj) setTab(X.qoTab||"quotes"); X.archV=false; render(); navLabels(); markCur(); });
-const rsw=document.createElement("label"); rsw.title="v5 only: who's signed in. The Mine / team / everyone control means different things for a residential SC (Annie: Mine, Chicago showroom, All residential) and a commercial one (Leslie: My business unit, Commercial, Everyone). Dec 1 sync.";
+const rsw=document.createElement("label"); rsw.title="v5 only: who's signed in. The Mine / team / everyone control means different things for a residential SC (Annie: Mine, Chicago showroom, All residential) and a commercial one (Leslie: Mine, Commercial West, Everyone). Dec 1 sync and Dec 8 comment.";
 rsw.innerHTML=`Signed in as <select id="qlxRole" autocomplete="off"><option value="resi">Residential SC, Chicago showroom</option><option value="com">Commercial SC</option></select>`; lsw.after(rsw);
 try{ if(localStorage.getItem("qom-v5-role")==="com") X.role="com"; }catch(e){} q("#qlxRole").value=X.role;
 q("#qlxRole").addEventListener("change",e=>{ X.role=e.target.value; try{ localStorage.setItem("qom-v5-role",X.role); }catch(er){} X.page=1; render(); });
