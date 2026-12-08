@@ -6344,6 +6344,9 @@ body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
 .qlx #qlxProj .qlxph-stats{display:flex;flex-wrap:wrap;gap:14px 40px;width:fit-content;max-width:100%;box-sizing:border-box;padding:16px 20px;border-radius:var(--r-lg,6px);background:var(--surface,#f3f3f3)}
 .qlx #qlxProj .qlxph-stats dt{margin-bottom:2px}
 .qlx #qlxProj .qlxph-stats dd{font-size:14px}
+
+/* Order type filter: Project element heading after the order types (Dec 8) */
+.qlxpoph.qlxotel{margin:8px 4px 4px;padding-top:8px;border-top:1px solid var(--line)}
 </style>
 <script>
 /* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332; brief "Improved Quote Search") ====
@@ -6530,6 +6533,14 @@ const otypeOf=r=>r.otype||(r.nc?"Samples":"Sales order");
    one today's Resi. / Com. chips use. Only groups with rows in the view are listed. Model room and Service parts (Leslie) are Project
    Element values, not order types, and wait for projects */
 const OGROUPS=["Residential","Commercial","Samples","Warranty","Showroom order"];
+/* Model room and Service parts (Sam, Dec 8; Leslie's list): not order types but M3's Project Element (ELNO), which QOM already syncs onto
+   every order from M3's order header and returns in the list's rows (OrderPaginatedDTO element). SCs can't set it on a quote (the field
+   needs the projects feature and a project), but CSS attaches project codes to big commercial jobs in M3 once they're orders, so orders
+   can carry it. In the same filter, under its own heading, and only listed where orders have it. Needs a filter condition on the list
+   call, and a count from Pauline of how many orders have an element. Mock: a few orders, mostly commercial */
+const ELEMS=["Model room","Service parts"];
+(function seedElem(){ let c=0,o=0; ALL().filter(r=>r.ord&&!r.built&&["Sales order","Export"].includes(otypeOf(r))).forEach(r=>{ if(r.type==="Commercial"){ if(c++%2===0) r.elem="Model room"; } else if(o++%5===2) r.elem="Service parts"; }); })();
+const otMatch=x=>X.otypes.has(ogOf(x))||!!x.elem&&X.otypes.has(x.elem);
 const ogOf=r=>{ const o=otypeOf(r); return o==="Samples"?"Samples":o==="Warranty replacement"?"Warranty":o==="Showroom order"?"Showroom order":r.type; };
 /* payer, when it isn't the sold-to (Sam, Dec 3): the list leaves Payer out (Annie: they're the same), and Quick view shows it only when
    it differs, e.g. a contractor buys and the owner's company pays. Mock: a few commercial quotes and orders */
@@ -6800,7 +6811,7 @@ function lineHit(x,ws){ if(!ws.length) return null; const b=baseHay(x), miss=ws.
 const incLine=(x,ws)=>{ const l=lineHit(x,ws); return l?`<span class="p2 qlxinc" title="Includes ${esc(l.name)} · ${esc(l.sku)}">Includes ${hl(l.name,ws)} · ${hl(l.sku,ws)}</span>`:""; };
 function rowsFor(t,withHidden){ const ws=words();
   return ALL().filter(x=>tabOk(x,t)&&(!X.proj||x.proj===X.proj)&&(t!=="quotes"||withHidden||vis(x))&&matchesBase(x)&&(!X.val||rowTotal(x)>X.val)
-    &&(!X.specs.size||X.specs.has(specOf(x).firm))&&dtOk(x,t)&&(!X.otypes.size||X.otypes.has(ogOf(x)))
+    &&(!X.specs.size||X.specs.has(specOf(x).firm))&&dtOk(x,t)&&(!X.otypes.size||otMatch(x))
     &&(t!=="quotes"||(!X.pipes.size||X.pipes.has(x.pipe))&&!(x.pipe==="Lost"&&X.lostX.has(x.lost)))
     &&ws.every(w=>baseHay(x).includes(w)||lineHay(x).includes(w))); }
 function rowsX(){ const ws=words(); let r=rowsFor(X.tab);
@@ -6947,8 +6958,10 @@ function renderSpecList(){ const cnt=new Map(), t=X.specQ.toLowerCase().trim();
 function renderOtPill(){ const w=q("#qlxOtW"), n=X.otypes.size; w.hidden=X.tab==="projects"; w.classList.toggle("on",n>0);
   q("#qlxOtL").textContent=n===0?"Order type":n===1?"Order type: "+[...X.otypes][0]:`Order type: ${n} selected`; pillX("#qlxOtW","otype",n>0);
   if(w.hidden) return; const keep=new Set(X.otypes); X.otypes.clear(); const base=rowsFor(X.tab); keep.forEach(v=>X.otypes.add(v)); /* counts match the tab, with every other filter and the search */
+  const opt=([o,c])=>`<label class="qlxopt"><input type="checkbox" data-qlxot="${o}"${X.otypes.has(o)?" checked":""}><span>${o}</span><em>${c}</em></label>`;
   const opts=OGROUPS.map(o=>[o,base.filter(x=>ogOf(x)===o).length]).filter(([o,c])=>c||X.otypes.has(o));
-  q("#qlxOtPop").innerHTML=(opts.length?opts.map(([o,c])=>`<label class="qlxopt"><input type="checkbox" data-qlxot="${o}"${X.otypes.has(o)?" checked":""}><span>${o}</span><em>${c}</em></label>`).join(""):`<p class="qlxpopnone">Nothing to filter here.</p>`)
+  const els=ELEMS.map(o=>[o,base.filter(x=>x.elem===o).length]).filter(([o,c])=>c||X.otypes.has(o));
+  q("#qlxOtPop").innerHTML=(opts.length||els.length?opts.map(opt).join("")+(els.length?`<p class="qlxpoph qlxotel" id="qlxOtElH">Project element</p><div role="group" aria-labelledby="qlxOtElH">${els.map(opt).join("")}</div>`:""):`<p class="qlxpopnone">Nothing to filter here.</p>`)
     +(n?`<div class="qlxpopf"><button type="button" data-qlxclr="otype">Clear</button></div>`:""); }
 function renderDatePill(){ const on=!!(X.dt.from||X.dt.to), w=q("#qlxDateW"), f=(DTF[X.tab]||DTF.quotes)[0][1]; w.hidden=X.tab==="projects"; w.classList.toggle("on",on);
   q("#qlxDateL").textContent=on?dtLabel(X.tab):f; pillX("#qlxDateW","date",on); w.querySelector(".qlxpop").setAttribute("aria-label",f); renderDatePop(); }
@@ -7114,7 +7127,7 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
     return `<span class="p1" title="${esc(tip)}">${edLbl(m.d,m.t)}</span>`+(note||(after?`<span class="p2 qlxsince" title="${esc(tip)}">Since: ${esc(who)}, ${fmtS(e)}</span>`:"")); };
   const orderRow=x=>{ const tot=rowTotal(x), paid=rowPaid(x), sh=rowShip(x), bal=Math.round(tot)-paid;
     return `<tr data-qlxrow="${K(x)}" data-qlxgo="o${x.ord}" class="${x.oo?"oo":""}">
-    <td class="c-ord"><span class="qlxid"><a href="#" data-qlxopen="o${x.ord}">${hl(x.ord,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.ord}" aria-label="Copy order number ${x.ord}" title="Copy">${IC.copy}</button></span><span class="p2" title="Ordered ${fmt(x.odate)} · ${esc(x.type)} · ${otypeOf(x)}">${fmtS(x.odate)}${tyL(x)}${otypeOf(x)!=="Sales order"?` · <span class="qlxotype">${otypeOf(x)}</span>`:""}</span></td>
+    <td class="c-ord"><span class="qlxid"><a href="#" data-qlxopen="o${x.ord}">${hl(x.ord,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.ord}" aria-label="Copy order number ${x.ord}" title="Copy">${IC.copy}</button></span><span class="p2" title="Ordered ${fmt(x.odate)} · ${esc(x.type)} · ${otypeOf(x)}">${fmtS(x.odate)}${tyL(x)}${otypeOf(x)!=="Sales order"?` · <span class="qlxotype">${otypeOf(x)}</span>`:""}${x.elem?` · <span class="qlxotype">${x.elem}</span>`:""}</span></td>
     ${projCell(x)}<td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)||adLine(x)}</td>${''/* Description on Orders too (Sam, Dec 3; production's Orders list has it) */}${custCell(x)}
     ${X.tot?`<td class="c-tot">${tot?usd0(tot):`<span class="none">$0</span>`}</td>`:""}
     <td class="c-tot c-paid">${!X.tot?(x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:usd0(paid)):x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:`${usd0(paid)}<span class="p2">${bal>0?`${usd0(bal)} due`:`<span class="qlxdone">${DONE}Paid in full</span>`}</span>`}</td>
@@ -7271,7 +7284,7 @@ function qvOrder(x){ const i=shown.findIndex(r=>K(r)===X.qv), lines=x.rooms[0].l
   const fact=(l,v)=>`<div><dt>${l}</dt><dd>${v}</dd></div>`;
   q("#qlxQvP").innerHTML=`<div class="qvhead">
       <div class="qvnav"><button type="button" data-qvgo="-1"${i<=0?" disabled":""} aria-label="Previous" title="Previous (↑)">${IC.prev}</button><button type="button" data-qvgo="1"${i<0||i>=shown.length-1?" disabled":""} aria-label="Next" title="Next (↓)">${IC.next}</button></div>
-      <span class="qvid">Order ${x.ord} · ${esc(x.type)} · ${esc(otypeOf(x))}</span>
+      <span class="qvid">Order ${x.ord} · ${esc(x.type)} · ${esc(otypeOf(x))}${x.elem?" · "+x.elem:""}</span>
       <button type="button" class="qvx" data-qvclose aria-label="Close quick view">${IC.x}</button></div>
     <div class="qvbody">
       <h2 id="qlxQvT" tabindex="-1">${esc(title(x.cust))}</h2>
@@ -7504,7 +7517,7 @@ function dupAsk(id,opener){ const src=QL.rows.find(r=>r.id===id); if(!src) retur
 /* ---------- events ---------- */
 /* an order's data for the order page (orderpage.js, Dec 3): everything the list knows about it, as plain values */
 window.qlxOrderData=ord=>{ const x=ALL().find(r=>r.ord===ord); if(!x) return null; const st=lineStats(x); let k=0;
-  return {ord:x.ord,odate:x.odate,type:x.type,sub:subOf(x),otype:otypeOf(x),cust:title(x.cust||""),proj:x.proj||"",addr:rowAddr(x)||x.addr||"",desc:x.desc||"",
+  return {ord:x.ord,odate:x.odate,type:x.type,sub:subOf(x),otype:otypeOf(x),elem:x.elem||"",cust:title(x.cust||""),proj:x.proj||"",addr:rowAddr(x)||x.addr||"",desc:x.desc||"",
     spec:specOf(x),sc:x.sc||"",payer:payDiff(x)||title(x.cust||""),quote:x.oo?null:{id:x.id,date:x.date},src:x.src||"",qtext:x.oo?oqTxt(x):"",nc:!!x.nc,m3:x.m3||"",
     total:Math.round(rowTotal(x)),paid:rowPaid(x),unshipped:rowShip(x),tot:X.tot,
     rooms:rowRooms(x).map(r=>({name:r.name||"Order",lines:r.lines.map(l=>({qty:l.qty,name:l.name,sku:l.sku,unit:x.nc?0:l.unit,status:st[k++]||"Shipped"}))}))}; };
@@ -8883,7 +8896,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
   <nav class="qcrumbs" aria-label="Breadcrumb"><ol><li><a href="#" data-op="back">${(window.qlxNavName?.()||"Quotes & orders").replace("&","&amp;")}</a></li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Order ${e(d.ord)}</span></li></ol></nav>
   <div class="op-head">
     <div><h1 id="opTitle" tabindex="-1">Order ${e(d.ord)}</h1>
-      <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`${e(d.qtext||"No QOM quote")}`}</p></div>
+      <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""}${d.elem?` · <b>${e(d.elem)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`${e(d.qtext||"No QOM quote")}`}</p></div>
     <div class="op-acts"><button type="button" class="btn ghost" data-op="pdf">${IC.file}Preview PDF</button>${d.quote&&!document.documentElement.classList.contains("v1")?`<button type="button" class="btn ghost" data-op="dup">Duplicate as a quote</button>`:""}</div>
   </div>
   <p class="op-ro">${IC.lock}Orders are managed by your CSS in M3. You can check them here, not change them.</p>
@@ -8907,7 +8920,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
           <p class="op-dl">${v.lines.map(l=>`${l.qty} × ${e(l.sku)}`).join(", ")}</p></div>`).join(""):`<p class="op-empty">Nothing has shipped yet.</p>`}
       </section>
       <section class="op-card" aria-labelledby="opDetT"><h2 id="opDetT">Details</h2>
-        <h3>Order</h3><dl class="op-kv">${fld("Customer",`${m.acct} · ${e(d.cust)}`)}${fld("Order type",`${e(d.type)} · ${e(d.sub)} · ${e(d.otype)}`)}${fld("Requested delivery",fmt(m.rdd))}${fld("Payment terms",e(m.terms))}</dl>
+        <h3>Order</h3><dl class="op-kv">${fld("Customer",`${m.acct} · ${e(d.cust)}`)}${fld("Order type",`${e(d.type)} · ${e(d.sub)} · ${e(d.otype)}`)}${d.elem?fld("Project element",e(d.elem)):""}${fld("Requested delivery",fmt(m.rdd))}${fld("Payment terms",e(m.terms))}</dl>
         <h3>Header</h3><dl class="op-kv">${fld("Sales consultant",e(d.sc))}${fld("Responsible",e(m.resp))}${fld("Payer (bill to)",e(d.payer))}${fld("Description",e(d.desc))}</dl>
         <h3>Shipping</h3><dl class="op-kv">${fld("Delivery address",e(d.addr))}${fld("Service level",e(m.service))}${fld("Customer PO",e(m.po))}${fld("Cost center",e(m.cost))}</dl>
         <h3>Contacts</h3><dl class="op-kv">${fld("Delivery contact",`${e(m.delC)}<small>${e(m.delC.toLowerCase().replace(" ","."))}@example.com</small>`)}${fld("Payer contact",`${e(m.payC)}<small>${e(m.payC.toLowerCase().replace(" ","."))}@example.com</small>`)}${fld("Specifier",d.spec.firm?`${e(d.spec.name||d.spec.firm)}<small>${e(d.spec.firm)}</small>`:"")}</dl>

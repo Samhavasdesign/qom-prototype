@@ -822,3 +822,6 @@ body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
 .qlx #qlxProj .qlxph-stats{display:flex;flex-wrap:wrap;gap:14px 40px;width:fit-content;max-width:100%;box-sizing:border-box;padding:16px 20px;border-radius:var(--r-lg,6px);background:var(--surface,#f3f3f3)}
 .qlx #qlxProj .qlxph-stats dt{margin-bottom:2px}
 .qlx #qlxProj .qlxph-stats dd{font-size:14px}
+
+/* Order type filter: Project element heading after the order types (Dec 8) */
+.qlxpoph.qlxotel{margin:8px 4px 4px;padding-top:8px;border-top:1px solid var(--line)}

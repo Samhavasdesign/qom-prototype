@@ -44,7 +44,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
   <nav class="qcrumbs" aria-label="Breadcrumb"><ol><li><a href="#" data-op="back">${(window.qlxNavName?.()||"Quotes & orders").replace("&","&amp;")}</a></li><li><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg><span aria-current="page">Order ${e(d.ord)}</span></li></ol></nav>
   <div class="op-head">
     <div><h1 id="opTitle" tabindex="-1">Order ${e(d.ord)}</h1>
-      <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`${e(d.qtext||"No QOM quote")}`}</p></div>
+      <p class="op-facts"><b>${e(d.cust)}</b>${d.proj?` · ${e(d.proj)}`:""}${d.spec.firm?` · Specifier ${e(d.spec.firm)}`:""} · ${e(d.type)} · ${e(d.sub)}${d.otype!=="Sales order"?` · <b>${e(d.otype)}</b>`:""}${d.elem?` · <b>${e(d.elem)}</b>`:""} · Ordered ${fmt(pd(d.odate))} · ${lines.length} ${lines.length===1?"line":"lines"}${d.rooms.length>1?` in ${d.rooms.length} rooms`:""} · ${d.quote?`From quote <a href="#" data-op="quote">${e(d.quote.id)}</a>`:`${e(d.qtext||"No QOM quote")}`}</p></div>
     <div class="op-acts"><button type="button" class="btn ghost" data-op="pdf">${IC.file}Preview PDF</button>${d.quote&&!document.documentElement.classList.contains("v1")?`<button type="button" class="btn ghost" data-op="dup">Duplicate as a quote</button>`:""}</div>
   </div>
   <p class="op-ro">${IC.lock}Orders are managed by your CSS in M3. You can check them here, not change them.</p>
@@ -68,7 +68,7 @@ function render(){ const d=D, m=mock(d), lines=d.rooms.flatMap(r=>r.lines), bo=l
           <p class="op-dl">${v.lines.map(l=>`${l.qty} × ${e(l.sku)}`).join(", ")}</p></div>`).join(""):`<p class="op-empty">Nothing has shipped yet.</p>`}
       </section>
       <section class="op-card" aria-labelledby="opDetT"><h2 id="opDetT">Details</h2>
-        <h3>Order</h3><dl class="op-kv">${fld("Customer",`${m.acct} · ${e(d.cust)}`)}${fld("Order type",`${e(d.type)} · ${e(d.sub)} · ${e(d.otype)}`)}${fld("Requested delivery",fmt(m.rdd))}${fld("Payment terms",e(m.terms))}</dl>
+        <h3>Order</h3><dl class="op-kv">${fld("Customer",`${m.acct} · ${e(d.cust)}`)}${fld("Order type",`${e(d.type)} · ${e(d.sub)} · ${e(d.otype)}`)}${d.elem?fld("Project element",e(d.elem)):""}${fld("Requested delivery",fmt(m.rdd))}${fld("Payment terms",e(m.terms))}</dl>
         <h3>Header</h3><dl class="op-kv">${fld("Sales consultant",e(d.sc))}${fld("Responsible",e(m.resp))}${fld("Payer (bill to)",e(d.payer))}${fld("Description",e(d.desc))}</dl>
         <h3>Shipping</h3><dl class="op-kv">${fld("Delivery address",e(d.addr))}${fld("Service level",e(m.service))}${fld("Customer PO",e(m.po))}${fld("Cost center",e(m.cost))}</dl>
         <h3>Contacts</h3><dl class="op-kv">${fld("Delivery contact",`${e(m.delC)}<small>${e(m.delC.toLowerCase().replace(" ","."))}@example.com</small>`)}${fld("Payer contact",`${e(m.payC)}<small>${e(m.payC.toLowerCase().replace(" ","."))}@example.com</small>`)}${fld("Specifier",d.spec.firm?`${e(d.spec.name||d.spec.firm)}<small>${e(d.spec.firm)}</small>`:"")}</dl>
