@@ -637,7 +637,7 @@ body.pt-top.prop-fold .ptfold{margin:0 auto}
 
 /* the smaller header piloted with the horizontal tabs (Sam, Dec 9): title 24/32 (the below-md H1 size), the facts on the title line after the
    Residential tag and before the actions, wrapping under the title where they don't fit; the header's rule moves to the title row */
-html body.proposal.pt-top .ptitle{align-items:center;gap:8px 12px;padding-bottom:12px;margin-bottom:24px;border-bottom:1px solid var(--line)} /* 12px to the rule and 24px under it (Sam, Dec 9: the content needs breathing room; it was 10 and 12) */
+html body.proposal.pt-top .ptitle:has(> #quoteTitle){align-items:center;gap:8px 12px;padding-bottom:20px;margin-bottom:32px;border-bottom:1px solid var(--line)} /* 20px to the rule and 32px under it (Sam, Dec 9, twice: more room under the title row and the rule; it was 10 and 12, then 12 and 24; `:has(> #quoteTitle)` matches the base rule's id weight, which had kept the padding at 2px) */
 html body.proposal.pt-top #quoteTitle{font-size:24px;line-height:32px;margin:0} /* the id beats the 30/36 H1 rule's :is(#quoteTitle) */
 html body.proposal.pt-top .ptitle .ptype:not([hidden]){margin-right:0}
 html body.proposal.pt-top .ptitle .pfacts{flex:1 1 auto;min-width:0;margin:0 0 0 4px;padding:0;border:0;align-self:center}
