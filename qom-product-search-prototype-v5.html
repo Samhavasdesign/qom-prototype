@@ -5217,6 +5217,8 @@ html:not(.warm) #ptForm .pf-seg button[aria-checked="true"]{border-color:var(--i
 #totals .paybd:hover,#ptForm .paybd:hover{color:var(--brand-hover,#5f4b34)}
 #totals hr.bdpay{margin:8px 0 4px}
 #totals .v small.bdsub{display:block;font-size:12px;line-height:16px;color:var(--ink-2)}
+#ptForm .payintro{margin:0;color:var(--ink-2)}
+.sp-bd .bdintro{margin:2px 0 12px;font-size:13px;line-height:18px;color:var(--ink-2)}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
@@ -6429,7 +6431,7 @@ apply();
     const why=d.nc?"":`<p class="paywhy"><b>Why ${Math.round(pct()*100)}%:</b> ${esc(ctype)} client, rank ${rank}, payment fulfillment terms ${pft()} (deposit, then the balance ${pft().startsWith("AVA")?"when the order is available":"by the requested delivery date"}).</p>`;
     const rows=(o)=>Object.entries(o).map(([k,v])=>`<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("");
     const calc=`<details class="paydet"><summary>Show the calculation</summary>
-      <h4>Payment breakdown</h4><dl class="paydl">${rows({"Product deposit":m(d.dep),"Product deposit %":Math.round(pct()*100)+"%","Product subtotal":m(d.sub),...(d.fr?{"Freight":m(d.fr)}:{}),...(d.tx?{"Tax":m(d.tx)+(d.frDone?"":" estimated")}:{}),"Total price":m(d.sub+d.fr+d.tx)})}</dl>
+      <h4>Payment breakdown</h4><dl class="paydl">${rows({"Product deposit %":Math.round(pct()*100)+"%","Product subtotal":m(d.sub),...(d.fr?{"Freight":m(d.fr)}:{}),...(d.tx?{"Tax":m(d.tx)+(d.frDone?"":" estimated")}:{})})}</dl>
       <h4>Client terms</h4><dl class="paydl">${rows({"Client type":ctype,"Client highest rank":rank,"Client payment terms":terms,"Payment fulfillment terms":pft()})}</dl>
       <p class="paynote">Production also shows the payment fulfillment terms matrix as an image here.</p></details>`;
     const per=`<details class="paydet"><summary>Deposit by line <span class="paycnt">${d.L.length}</span></summary><ul class="payls">${d.L.map(l=>`<li><span class="payln"><b>${esc(l.sku)}</b> ${l.qty} × ${m(l.unit)} = ${m(l.tot)}</span><span class="paysub">${d.nc?"No charge":`Deposit ${Math.round(pct()*100)}% ${m(Math.round(l.tot*pct()*100)/100)}`}${l.cdd?` · Balance due ${esc(D(l.cdd))}`:""}</span></li>`).join("")}</ul></details>`;
@@ -6437,11 +6439,12 @@ apply();
     const tl=`<h3 class="payh">Payments and emails</h3>${ev.length?`<ol class="paytl">${ev.map(e=>`<li class="${e.k}"><span class="paydot" aria-hidden="true"></span><div><b>${esc(e.t)}</b><small>${esc(e.when)} · ${esc(e.s)}</small>
         <details class="payev"><summary>Details<span class="sr"> for ${esc(e.t)}</span></summary><dl class="paydl">${rows(e.f)}</dl></details></div></li>`).join("")}</ol>`
       :`<p class="payempty">No payments or emails yet. They show here once you send the quote.</p>`}`;
-    return `<div class="pay"><div class="paysum">${head}</div>${why}${d.nc?"":calc+per}${tl}</div>`; };
+    return `<div class="pay"><p class="payintro">What the client pays and when, and what they've paid.</p><div class="paysum">${head}</div>${why}${d.nc?"":calc+per}${tl}</div>`; };
   /* repaint when the Deposit select or View changes while Payments is open */
   document.addEventListener("change",e=>{ if(S.ptab===7&&e.target.closest("#protoBar")) setTimeout(()=>renderPTab(),0); });
   /* Full breakdown answers what the client pays now and later too (Sam, Dec 9): Deposit at acceptance and Balance at shipping under the total */
   if(typeof renderSend==="function"){ const RS=renderSend; window.renderSend=renderSend=function(){ const r=RS.apply(this,arguments); const t=q("#totals"); if(!t) return r;
+    const h=q("#spBdTitle"); if(h&&!q("#bdIntro")) h.insertAdjacentHTML("afterend",'<p class="bdintro" id="bdIntro">What the quote costs.</p>');
     const d=data(); if(!d.L.length||d.nc) return r;
     t.insertAdjacentHTML("beforeend",`<hr class="bdpay"><span></span><span class="lb">Deposit${d.paid?", paid":" at acceptance"}</span><span class="v">${m(d.dep)}<small class="bdsub">${d.paid?`Paid ${D(d.O.paidDate)}`:`${Math.round(pct()*100)}% of products`}</small></span><span class="lb">Balance at shipping</span><span class="v">${m(d.bal)}<small class="bdsub"><button type="button" class="paybd" data-paygo>How it's worked out</button></small></span>`);
     return r; }; }

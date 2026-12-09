@@ -774,3 +774,5 @@ html:not(.warm) #ptForm .pf-seg button[aria-checked="true"]{border-color:var(--i
 #totals .paybd:hover,#ptForm .paybd:hover{color:var(--brand-hover,#5f4b34)}
 #totals hr.bdpay{margin:8px 0 4px}
 #totals .v small.bdsub{display:block;font-size:12px;line-height:16px;color:var(--ink-2)}
+#ptForm .payintro{margin:0;color:var(--ink-2)}
+.sp-bd .bdintro{margin:2px 0 12px;font-size:13px;line-height:18px;color:var(--ink-2)}
