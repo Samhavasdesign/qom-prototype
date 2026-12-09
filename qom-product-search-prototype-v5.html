@@ -5139,6 +5139,15 @@ html body.proposal.pt-top .pfacts .pref .prefsep{opacity:.6}
 html body.proposal.pt-top .pfacts .pref .prefgo{text-decoration:underline;text-underline-offset:3px}
 html body.proposal.pt-top .pfacts .pref:hover .prefgo{text-decoration-thickness:2px}
 html body.proposal.pt-top .ptitle .ptype.pthide{display:none}
+
+/* Details 1:1 with production (Sam, Dec 9): delete buttons on Sales Consultant 2 and 3, Send email updates on associations, errors */
+#ptForm .pf-l{display:flex;align-items:center;gap:8px}
+#ptForm .pf-l .pf-del{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--ink-2);cursor:pointer}
+#ptForm .pf-l .pf-del:hover{background:var(--surface);color:var(--destructive)}
+#ptForm .pf-l .pf-del:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+#ptForm .pf-l .dmail{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#ptForm .pf-derr{margin-top:4px}
+#ptForm select:disabled{opacity:.6;cursor:not-allowed}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
@@ -5291,6 +5300,48 @@ PT_FORMS[5]=()=>{ const m=fieldMap(), miss=new Set(missingKeys().map(secOf));
   return (nav+SECS.map(([id,t,keys])=>`<div class="pf wide dsech" id="dsec-${id}"><h3>${t}</h3></div>`+keys.map(k=>m[k]||"").join("")
     +(id==="cust"?(P.assoc||["p2","p3","p4"].some(k=>TF&&TF[k])?["p2","p3","p4","p5","p6"].map(k=>m[k]||"").join(""):`<div class="pf wide"><button type="button" class="dmore" data-dassoc>+ Add associated party</button></div>`):"")).join("")+`<div class="pf wide dspacer" aria-hidden="true"></div>`).replace(/Associated Party ([2-4])/g,(m,n)=>TF&&TF.roles&&TF.roles["p"+n]||m).replace('id="pf-po" data-tf="po"','id="pf-po" data-tf="po" maxlength="20"').replace(/(id="pf-exp" value=")[^"]*/,(m,a)=>TF?.fromNew&&TF.expNew?a+TF.expNew:m).replace('<div class="pf pf-addwrap">',(TF?.sc2?pf("sc2","Sales Consultant 2","clook",{ph:"Choose a Sales Consultant"}):"")+(TF?.sc3?pf("sc3","Sales Consultant 3","clook",{ph:"Choose a Sales Consultant"}):"")+'<div class="pf pf-addwrap">'); };
 PT_NAMES[5]="Quote details";
+/* Details matches production's fields 1:1 (Sam, Dec 9, after a check of sp-fe's four tabs: essential-quote, quote-header-information,
+   quote-procesing-information, quote-associations). Added or changed here, on top of the fields built from v2's forms:
+   - Customer, Order Type and Order Subtype are read-only: production locks them once the quote exists (enableSpecifier).
+   - Est. Conv. Date after the Requested Delivery Date shows production's error under it.
+   - Add sales consultant adds a Sales Consultant 2, then 3 (production allows three), each with a delete button; the button goes at three.
+   - Project Element on Commercial quotes, after Project: production's eight values (quote-header-information.ts projectElements),
+     disabled until a Project is picked, and production's error when a Project is picked without one. Production shows it behind the
+     projects flag; whether SCs see it today is for Pauline.
+   - "Send email updates" on each association once it has a contact, unticked by default (sendEmail1..8 default false).
+   Not modelled: Delivery Address disabled for the pickup service levels (production does this on showroom orders only, which the
+   prototype doesn't have); production's archived-quote lock of every field. */
+const DORIG5=PT_FORMS[5], ELEMS=["Sampling","Development","Model Room","Customer Order Activity","Bulk Orders","Part Kit","Service","Service Parts"];
+const dDate=v=>{ const m=String(v||"").match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m?new Date(+m[3],m[1]-1,+m[2]):null; };
+const DEL_IC='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg>';
+PT_FORMS[5]=()=>{ const t=document.createElement("template"); t.innerHTML=DORIG5(); const c=t.content, box=k=>c.querySelector("#pf-"+k)?.closest(".pf");
+  const put=(el,html,where="afterend")=>el&&el.insertAdjacentHTML(where,html);
+  /* locked once the quote exists */
+  [["cust","Customer"],["otype","Order Type"],["osub","Order Subtype"]].forEach(([k,l])=>{ const b=box(k); if(!b) return;
+    put(b,pf(k,l,"ro",{req:1,after:k==="cust"?`<span class="pf-hint">Customer, Order Type and Order Subtype can't be changed once the quote is created.</span>`:""}),"beforebegin"); b.remove(); });
+  /* Est. Conv. Date on or before the Requested Delivery Date */
+  const rd=dDate(TF?.rdd), cd=dDate(TF?.conv); if(rd&&cd&&cd>rd) put(c.querySelector("#pf-conv")?.closest(".pf-box"),`<span class="ncerr pf-derr" role="alert">The date must be earlier than or equal to the "Requested Delivery Date".</span>`);
+  /* Sales Consultant 2 and 3 */
+  const add=c.querySelector(".pf-addwrap"), n=Math.max(P.scN||0,TF?.sc3?2:TF?.sc2?1:0); P.scN=n;
+  if(add){ if(n>=1&&!c.querySelector("#pf-sc2")) put(add,pf("sc2","Sales Consultant 2","clook",{ph:"Choose a Sales Consultant"}),"beforebegin");
+    if(n>=2&&!c.querySelector("#pf-sc3")) put(add,pf("sc3","Sales Consultant 3","clook",{ph:"Choose a Sales Consultant"}),"beforebegin");
+    ["sc2","sc3"].forEach((k,i)=>{ if(i<n) put(box(k)?.querySelector(".pf-l"),`<button type="button" class="pf-del" data-scdel="${k}" aria-label="Remove Sales Consultant ${i+2}" title="Remove">${DEL_IC}</button>`,"beforeend"); });
+    const btn=add.querySelector("[data-tfadd]"); if(btn&&n>=2) btn.hidden=true; }
+  /* Project Element, Commercial only */
+  if(S.view==="commercial"){ const pj=box("proj"); if(pj){ const has=!!(TF?.proj||"").trim();
+    put(pj,pf("elem","Project Element","select",{opts:ELEMS,ph:"Select a Project Element",after:!has?`<span class="pf-hint">You must select project before selecting Project Element.</span>`:!TF.elem?`<span class="ncerr pf-derr" role="alert">The project element is mandatory when you have selected a project.</span>`:""}));
+    if(!has) c.querySelector("#pf-elem")?.setAttribute("disabled",""); } }
+  /* Send email updates, once the association has a contact */
+  ["shipto","billto","aspec","p2","p3","p4","p5","p6"].forEach(k=>{ if(!TF?.[k]) return; const l=box(k)?.querySelector(".pf-l"); if(!l||l.querySelector("[data-dmail]")) return;
+    put(l,`<label class="pf-chk dmail"><input type="checkbox" data-dmail="${k}"${TF["mail_"+k]?" checked":""}>Send email updates</label>`,"beforeend"); });
+  const d=document.createElement("div"); d.append(c); return d.innerHTML; };
+document.addEventListener("click",ev=>{ if(!P.on||S.ptab!==5) return;
+  const a=ev.target.closest('#ptForm [data-tfadd="sc"]'); if(a){ ev.stopPropagation(); P.scN=Math.min(2,(P.scN||0)+1); renderPTab(); q("#pf-sc"+(P.scN+1))?.focus(); return; }
+  const x=ev.target.closest("#ptForm [data-scdel]"); if(x){ ev.stopPropagation(); if(x.dataset.scdel==="sc2"){ TF.sc2=TF.sc3||""; } TF.sc3=""; P.scN=Math.max(0,(P.scN||0)-1); S.dirty=true; renderPTab(); if(typeof renderSend==="function") renderSend(); q("#ptForm [data-tfadd]")?.focus(); } },true);
+document.addEventListener("change",ev=>{ if(!P.on||S.ptab!==5) return; const t=ev.target;
+  if(t.dataset?.dmail){ TF["mail_"+t.dataset.dmail]=t.checked; S.dirty=true; if(typeof renderSend==="function") renderSend(); return; }
+  if(["pf-elem","pf-conv","pf-rdd"].includes(t.id)){ const id=t.id; setTimeout(()=>{ renderPTab(); q("#"+id)?.focus(); },0); } });
+q("#scenario")?.addEventListener("change",()=>{ P.scN=0; });
 /* Adding the homeowner later (SC call, Dec 8: she often learns who the homeowner is after the quote exists, then has to retype their
    address on Header and Shipping): in Details the Associated Party lookups list the client accounts, and Delivery Address lists the
    customer's addresses, then each person's on the quote, as production's picker does (sp-fe buildCustomerWithAllAddresses). */

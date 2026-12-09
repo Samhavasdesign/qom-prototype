@@ -696,3 +696,12 @@ html body.proposal.pt-top .pfacts .pref .prefsep{opacity:.6}
 html body.proposal.pt-top .pfacts .pref .prefgo{text-decoration:underline;text-underline-offset:3px}
 html body.proposal.pt-top .pfacts .pref:hover .prefgo{text-decoration-thickness:2px}
 html body.proposal.pt-top .ptitle .ptype.pthide{display:none}
+
+/* Details 1:1 with production (Sam, Dec 9): delete buttons on Sales Consultant 2 and 3, Send email updates on associations, errors */
+#ptForm .pf-l{display:flex;align-items:center;gap:8px}
+#ptForm .pf-l .pf-del{margin-left:auto;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--ink-2);cursor:pointer}
+#ptForm .pf-l .pf-del:hover{background:var(--surface);color:var(--destructive)}
+#ptForm .pf-l .pf-del:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+#ptForm .pf-l .dmail{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#ptForm .pf-derr{margin-top:4px}
+#ptForm select:disabled{opacity:.6;cursor:not-allowed}
