@@ -6747,6 +6747,15 @@ body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
 
 /* Projects: several specifiers read like Purchasers (Dec 8) */
 .qlx-projs .qlxt .c-spec .p2{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* a paid quote with no order yet is an Orders row (Sam, Dec 9): its state in the Order cell, red once the payment is paused, blue while M3 answers */
+.qlxt .c-ord .p1.qlxpend{display:flex;align-items:center;gap:4px;font-weight:500;white-space:nowrap;color:var(--destructive,#c62828)}
+.qlxt .c-ord .p1.qlxpend.info{color:var(--info,#1d4ed8)}
+.qlxt .c-ord .p1.qlxpend svg{flex:none}
+.qlxt .c-ord .qlxqlink{color:inherit;text-decoration:none}
+.qlxt .c-ord .qlxqlink:hover,.qlxt .c-ord .qlxqlink:focus-visible{text-decoration:underline;text-underline-offset:3px}
+body.qlx-bronze .qlxt .c-ord .qlxqlink{color:var(--bronze)}
+.qlxqv .paidq.held{color:var(--destructive,#c62828)}
 </style>
 <script>
 /* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332; brief "Improved Quote Search") ====
@@ -6856,8 +6865,16 @@ const SPECS=[["Whitfield Design Studio","Dana Whitfield"],["Larkspur Interiors",
   const mineOpen=QL.rows.filter(r=>!r.built&&r.sc===QL.ME&&!r.ord&&r.id), conv=QL.rows.filter(r=>!r.built&&r.ord);
   [mineOpen[2],conv[1],conv[4]].forEach(r=>{ if(!r||!b) return; r.proj=b.proj||b.project; r.specFirm="Whitfield Design Studio"; r.specName="Dana Whitfield"; r.addrLive=true; }); })();
 /* paid, order pending (backend research, Nov 25): the customer pays the deposit on the checkout page, then QOM asks M3 to create the
-   order. Until M3 answers, the quote has no order number, so it still sits on the Quotes tab. "pending": M3 hasn't answered yet (QOM
-   retries every 5 minutes for up to 24 hours); "held": M3 rejected it and the payment waits for someone to release it by hand.
+   order. Until M3 answers, the quote has no order number. "pending": M3 hasn't answered yet (QOM retries every 5 minutes for up to 24
+   hours); "held": M3 rejected it and the payment waits for someone to release it by hand.
+   Since Dec 9 (Sam; two SCs read "paid" as "it's an order now", and one ranked paid-with-no-order as their most urgent item) a paid
+   quote is an Orders row the moment it's paid: "Paid, creating the order" (blue) while M3 answers, "Paid, order not created" (red)
+   once the payment is paused, with the amount paid and "waiting since" (QOM's prepayment timestamp means "in this state since";
+   there's no paid-at column). When M3 answers, the row becomes the real order, same place, number filled in. The quote page is
+   read-only from payment (production isn't: it keys read-only off the order number, and a paused batch is released against the quote
+   as it is then, so an edit in that window silently changes the order). For Pauline: the list needs the prepayment status the
+   retry job already queries (PAID or ORDER_CREATION_PAUSED with no tracking id), a small change; "held in M3" isn't always literal
+   (a pause after the 24-hour window has nothing waiting in M3), so the row says "not created", and the batch status gives the reason.
    Mock: four open quotes (two of them Mine); the open quote 6000024967 reads the demo bar's Order state (orders.js, window.qomOrd) */
 (function seedPaid(){ const open=QL.rows.filter(r=>!r.built&&!r.ord&&["Predictable","Feasible"].includes(r.pipe));
   const mine=open.filter(r=>r.sc===QL.ME), rest=open.filter(r=>r.sc!==QL.ME);
@@ -7053,7 +7070,7 @@ const isSoon=r=>!r.ord&&!r.arch&&!payOf(r)&&!(r.exp&&daysTo(r.exp)<0)&&STALE_OK(
   const md=d=>String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+"/"+d.getFullYear();
   ALL().filter(x=>x.ord).forEach(x=>{ x.paidR=[1,1,1,.5,.5,.3,0][r2(7)]; x.shipR=x.paidR===1?[0,0,0,.25][r2(4)]:[1,1,.6,.3][r2(4)];
     if(x.oo){ x.odate=x.date; return; } const d=pd(x.date); d.setDate(d.getDate()+5+r2(30)); if(d>=TODAY) d.setTime(TODAY-864e5*(1+r2(4))); x.odate=md(d); }); })();
-const rowPaid=x=>Math.round(rowTotal(x)*(x.paidR??0)), rowShip=x=>Math.round(rowTotal(x)*(x.shipR??0));
+const rowPaid=x=>!x.ord&&payOf(x)?Math.round(rowTotal(x)*.5):Math.round(rowTotal(x)*(x.paidR??0)), rowShip=x=>Math.round(rowTotal(x)*(x.shipR??0)); /* a paid quote with no order: the deposit (prepayments.payment_amount; mock 50%) */
 const TABS={quotes:{name:"Quotes",one:"quote",
     icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7.5A1.5 1.5 0 0 0 6 4.5v15A1.5 1.5 0 0 0 7.5 21h9a1.5 1.5 0 0 0 1.5-1.5V7z"/><path d="M14 3v4h4"/><path d="M13.7 11.1c-.3-.5-.9-.8-1.7-.8-.9 0-1.7.5-1.7 1.2 0 1.7 3.4.9 3.4 2.7 0 .7-.7 1.2-1.7 1.2-.8 0-1.5-.3-1.8-.9M12 9.4v.9M12 15.4v1"/></svg>'},
   orders:{name:"Orders",one:"order",
@@ -7061,7 +7078,8 @@ const TABS={quotes:{name:"Quotes",one:"quote",
   /* Projects (Dec 1): the folders that hold quotes and orders, on the same page (Leslie Petty) rather than a page of their own */
   projects:{name:"Projects",one:"project",
     icon:'<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/></svg>'}};
-const tabOk=(x,t)=>t==="quotes"?!x.ord:t==="orders"?!!x.ord:false;
+const tabOk=(x,t)=>t==="quotes"?!x.ord&&!payOf(x):t==="orders"?!!x.ord||!!payOf(x):false; /* a paid quote is an Orders row from payment (Sam, Dec 9) */
+const isPend=x=>!x.ord&&!!payOf(x); /* paid, no order yet */
 /* Delivery address is its own column (Sam, Dec 3): it was a grey line under the project, which read as the project's address and cut
    off the town. It's the quote's (or order's) Delivery Address from Shipping Information, street over town; QOM has no project address */
 /* No Delivery address column, and Specifier and Customer as two columns (Sam, Dec 4, from Annie: the address may be the site, the GC or a
@@ -7221,7 +7239,7 @@ function rowsFor(t,withHidden){ const ws=words();
 function rowsX(){ const ws=words(); let r=rowsFor(X.tab);
   const ymd=s=>s?s.slice(6)+s.slice(0,2)+s.slice(3,5):"";
   /* "Quote" sorts by date, so orders with no quote fall in among the quotes; rows with no pipeline status, expiry or conversion date sort last; so do paid quotes by expiry, since a paid quote never expires */
-  const k=X.sort, key=v=>k==="id"?(X.tab==="orders"&&v.oo?(X.dir>0?"9":"0"):ymd(v.date)+K(v)):k==="odate"?ymd(v.odate)+v.ord:k==="paid"?rowPaid(v):k==="ship"?rowShip(v):k==="exp"?(v.exp&&!payOf(v)?ymd(v.exp):(X.dir>0?"9":"0")):k==="conv"?(rowConv(v)?ymd(rowConv(v)):(X.dir>0?"9":"0")):k==="edited"?edKey(v):k==="mine"?mineKey(v):k==="pipe"?(RANK[v.pipe]??(X.dir>0?99:-1)):k==="tot"?rowTotal(v):String(v[k]||"").toLowerCase();
+  const k=X.sort, key=v=>k==="id"?(X.tab==="orders"&&v.oo?(X.dir>0?"9":"0"):ymd(v.date)+K(v)):k==="odate"?ymd(v.odate||payOf(v)?.date||"")+(v.ord||""):k==="paid"?rowPaid(v):k==="ship"?rowShip(v):k==="exp"?(v.exp&&!payOf(v)?ymd(v.exp):(X.dir>0?"9":"0")):k==="conv"?(rowConv(v)?ymd(rowConv(v)):(X.dir>0?"9":"0")):k==="edited"?edKey(v):k==="mine"?mineKey(v):k==="pipe"?(RANK[v.pipe]??(X.dir>0?99:-1)):k==="tot"?rowTotal(v):String(v[k]||"").toLowerCase();
   /* exact quote or order number first, then the chosen sort */
   const exact=v=>ws.length===1&&(v.id===ws[0]||v.ord===ws[0])?0:1;
   /* names (Dec 1): A to Z as people read it (case, accents and "&" don't matter, numbers in order); a row with no name sorts last either way */
@@ -7272,13 +7290,13 @@ function closeProject(toList){ const p=X.proj; X.proj=""; X.page=1; if(toList) s
    no activity) were in the Action items filter, removed Dec 8 (Sam). k: the Action items option that showed it, unused since */
 function attnTri(x){ const p=payOf(x), dE=x.exp?daysTo(x.exp):NaN, cv=rowConv(x), link=isSent(x);
   /* l: the status; t: the table's short action; a: the flyout's recommended action; w and n: the flyout's supporting context (Sam, Dec 4) */
-  if(p&&p.st==="held") return {r:0,u:0,s:"red",ic:IC.cash,l:"Paid, order held",t:"Do not edit · Contact CSS",w:`Deposit paid ${fmtS(p.date)}. M3 couldn’t create the order (${HELD_WHY}). Saved changes go into the order when it’s released.`,a:"Don’t edit this quote. Ask your CSS to release the order in M3.",n:"The client was told to contact you if they don’t get a confirmation within 24 hours.",k:"paid"};
+  if(p&&p.st==="held") return {r:0,u:0,s:"red",ic:IC.cash,l:"Paid, order not created",t:"Contact CSS",w:`Paid ${usd0(rowPaid(x))}, waiting since ${fmtS(p.date)}. M3 didn’t create the order (${HELD_WHY}).`,a:"Ask your CSS to release the order in M3. The quote is read-only until then.",n:"The client was told to contact you if they don’t get a confirmation within 24 hours.",k:"paid"};
   if(isExpSoon(x)) return {r:1,u:dE,s:"amber",ic:IC.clock,l:dE===0?"Expires today":`Expires in ${dE} ${dE===1?"day":"days"}`,t:"Refresh quote",w:link?"A payment link is out: the client can’t pay after it expires.":"After it expires, changes won’t save until it’s refreshed.",a:`Refresh the quote before it expires on ${fmtS(x.exp)}.`,k:"expsoon"};
   if(isExp(x)&&dE>=-14) return {r:1,u:(link?-1000:0)+dE,s:link?"red":"amber",ic:IC.clock,l:`Expired ${fmtS(x.exp)}`,t:"Refresh quote",w:link?"A payment link is out: the client can’t pay.":"Changes won’t save until it’s refreshed.",a:"Refresh the quote to revive it.",k:"exp"};
   if(isStale(x)&&daysTo(cv)<-14) return {r:2,u:daysTo(cv),s:"amber",ic:IC.cal,l:"Conv. date passed",t:"Update date or status",w:`Expected to convert ${fmtS(cv)}.`,a:"Update the Est. conversion date or the pipeline status.",k:"stale"};
   return null; }
 function attnOf(x){ if(TRI) return attnTri(x); const p=payOf(x), dE=x.exp?daysTo(x.exp):NaN, cv=rowConv(x), dC=cv?daysTo(cv):NaN, dQ=x.edited?-daysTo(x.edited):0;
-  if(p&&p.st==="held") return {r:0,u:0,s:"red",ic:IC.cash,l:"Paid, order held",w:`Deposit paid ${fmtS(p.date)}. M3 couldn’t create the order (${HELD_WHY}).`,a:"Don’t change the quote. Ask your CSS to release it in M3"};
+  if(p&&p.st==="held") return {r:0,u:0,s:"red",ic:IC.cash,l:"Paid, order not created",w:`Paid ${usd0(rowPaid(x))}, waiting since ${fmtS(p.date)}. M3 didn’t create the order (${HELD_WHY}).`,a:"Ask your CSS to release the order in M3"};
   if(isSent(x)&&dE<0) return {r:1,u:dE,s:"red",ic:IC.send,l:"Payment link won’t work",w:`Sent ${fmtS(x.sent.date)}. The quote expired ${fmtS(x.exp)}.`,a:"Refresh the quote and send a new link"};
   if(isBlocked(x)) return {r:2,u:0,s:"red",ic:IC.alertS,l:"Can’t be sent",w:x.blk+".",a:"Open the quote to fix it"};
   if(isFrFail(x)) return {r:3,u:0,s:"red",ic:IC.truck,l:"Freight failed",w:`${fmtS(x.frFail)}. M3 couldn’t find a freight rate for the delivery address.`,a:"Check the address and calculate again"};
@@ -7311,7 +7329,10 @@ const attnRow=({x,a})=>{ const [n,sub]=attnName(x); return `<li><button type="bu
     <span class="hm-rc" aria-hidden="true">${IC.chr}</span></button></li>`; };
 window.qomAttention={list:attnList,html:n=>attnList().slice(0,n).map(attnRow).join("")};
 
-function pipeCell(x,att){ if(x.oo) return `<span class="qlxsrc">Order</span><span class="p2" title="${esc((OQ[x.qk]?.tip||x.src)+(x.oq?`: quote ${x.oq}`:""))}">${esc(x.src)}</span>`; const d=PIPE[RANK[x.pipe]];
+function pipeCell(x,att){ if(x.oo) return `<span class="qlxsrc">Order</span><span class="p2" title="${esc((OQ[x.qk]?.tip||x.src)+(x.oq?`: quote ${x.oq}`:""))}">${esc(x.src)}</span>`;
+  /* a paid quote (only in the Needs attention group now; its row is on Orders): the Order tag in place of the pipeline status, which no longer matters (Sam, Dec 9) */
+  if(isPend(x)) return `<span class="qlxsrc" title="Paid: it's on the Orders tab">Order</span>`+(att?attNote(att):payNote(payOf(x)));
+  const d=PIPE[RANK[x.pipe]];
   /* in the table the likelihood is a tooltip (it made the table too wide at 1440px); the filter shows it in full */
   return `<span class="qlxpipe ${d[2]}"${d[1]?` title="${x.pipe} (${d[1]})"`:x.lost?` title="${esc(x.lost)}"`:""}><i aria-hidden="true"></i>${esc(pipeName(x))}${d[1]?`<span class="sr"> (${d[1]})</span>`:""}</span>`
     /* one note under the status, the one that needs attention first */
@@ -7322,8 +7343,8 @@ function pipeCell(x,att){ if(x.oo) return `<span class="qlxsrc">Order</span><spa
 /* the reason under the status in the top-of-list group: icon and label in its status colour, the detail and next step as a tooltip */
 const attNote=a=>`<span class="p2 qlxattr ${a.s}" title="${esc(a.w+" "+a.a)}">${a.ic}${a.l}<span class="sr">: ${esc(a.w+" "+a.a)}</span></span>`;
 const payNote=p=>p.st==="held"
-  ?`<span class="p2 paid held" title="The deposit was paid ${fmt(p.date)}, but M3 couldn’t create the order (${HELD_WHY}). It’s on hold until your CSS releases it in M3.">${IC.cash}Paid, order held</span>`
-  :`<span class="p2 paid" title="The deposit was paid ${fmt(p.date)} at ${p.time}. M3 is creating the order; the order number shows here when it's ready.">${IC.cash}Paid, order pending</span>`;
+  ?`<span class="p2 paid held" title="Paid, waiting since ${fmt(p.date)}. M3 didn’t create the order (${HELD_WHY}). The quote is read-only until your CSS releases the order in M3.">${IC.cash}Paid, order not created</span>`
+  :`<span class="p2 paid" title="Paid ${fmt(p.date)} at ${p.time}. M3 is creating the order; its number shows here when it's ready. The quote is read-only.">${IC.cash}Paid, creating the order</span>`;
 /* loading and error (Nov 25): the real list asks the server on every search, filter, sort and page change. Demo bar "List data":
    Normal (instant), Slow (about 1.3 s) or Error. The first load shows skeleton rows; later loads keep the last rows, dimmed, under a
    thin progress bar, so the table doesn't jump while you type. An error keeps the search and filters and offers Try again (which works
@@ -7532,13 +7553,16 @@ function render(){ if(!X.on) return; syncBuilt(); if(!X.tot&&X.sort==="tot") [X.
     const tip=(m?`You last edited it ${fmt(m.d)}${m.t?" at "+m.t:""}.`:"You haven't edited it.")+(after?` ${who} edited it ${fmt(e)} at ${x.editedT}.`:"");
     if(!m) return `<span class="p1 qlxnotme" title="${esc(tip)}">${edLbl(e,x.editedT)}</span>`+(note||`<span class="p2" title="${esc(tip)}">by ${esc(who)}</span>`);
     return `<span class="p1" title="${esc(tip)}">${edLbl(m.d,m.t)}</span>`+(note||(after?`<span class="p2 qlxsince" title="${esc(tip)}">Since: ${esc(who)}, ${fmtS(e)}</span>`:"")); };
-  const orderRow=x=>{ const tot=rowTotal(x), paid=rowPaid(x), sh=rowShip(x), bal=Math.round(tot)-paid;
-    return `<tr data-qlxrow="${K(x)}" data-qlxgo="o${x.ord}" class="${x.oo?"oo":""}">
-    <td class="c-ord"><span class="qlxid"><a href="#" data-qlxopen="o${x.ord}">${hl(x.ord,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.ord}" aria-label="Copy order number ${x.ord}" title="Copy">${IC.copy}</button></span><span class="p2" title="Ordered ${fmt(x.odate)} · ${esc(x.type)} · ${otypeOf(x)}">${fmtS(x.odate)}${tyL(x)}${otypeOf(x)!=="Sales order"?` · <span class="qlxotype">${otypeOf(x)}</span>`:""}${x.elem?` · <span class="qlxotype">${x.elem}</span>`:""}</span></td>
+  /* a paid quote with no order yet (Sam, Dec 9): the Order cell says so in the state's colour, with "waiting since" (QOM's prepayment
+     timestamp is "in this state since", not paid-at), and the quote number beneath, since the Orders tab has no Quote column */
+  const pendCell=(x,p)=>{ const held=p.st==="held"; return `<span class="p1 qlxpend ${held?"bad":"info"}" title="${held?`Paid ${fmt(p.date)}. M3 didn’t create the order (${HELD_WHY}). The quote is read-only until your CSS releases the order in M3.`:`Paid ${fmt(p.date)} at ${p.time}. M3 is creating the order; its number shows here when it's ready. The quote is read-only.`}">${IC.cash}${held?"Paid, order not created":"Paid, creating the order"}</span><span class="p2" title="Quote ${x.id} · ${esc(x.type)} · ${subOf(x)}">${held?"Waiting since":"Since"} ${fmtS(p.date)} · <a href="#" class="qlxqlink" data-qlxopen="${x.id}">${hl(x.id,ws)}</a>${tyL(x)}</span>`; };
+  const orderRow=x=>{ const tot=rowTotal(x), paid=rowPaid(x), sh=rowShip(x), bal=Math.round(tot)-paid, pp=isPend(x)?payOf(x):null;
+    return `<tr data-qlxrow="${K(x)}" data-qlxgo="${pp?x.id:"o"+x.ord}" class="${x.oo?"oo":""}${pp?" qlxpendr":""}">
+    <td class="c-ord">${pp?pendCell(x,pp):`<span class="qlxid"><a href="#" data-qlxopen="o${x.ord}">${hl(x.ord,ws)}</a><button type="button" class="qlxcp" data-qlxcopy="${x.ord}" aria-label="Copy order number ${x.ord}" title="Copy">${IC.copy}</button></span><span class="p2" title="Ordered ${fmt(x.odate)} · ${esc(x.type)} · ${otypeOf(x)}">${fmtS(x.odate)}${tyL(x)}${otypeOf(x)!=="Sales order"?` · <span class="qlxotype">${otypeOf(x)}</span>`:""}${x.elem?` · <span class="qlxotype">${x.elem}</span>`:""}</span>`}</td>
     ${projCell(x)}<td class="c-desc">${x.desc?`<span class="p1 qlxid qlxcpw"><span class="qlxcpt" title="${esc(x.desc)}">${hl(x.desc,ws)}</span>${cpB(x.desc,"description")}</span>`:`<span class="p1 none">—</span>`}${incLine(x,ws)||adLine(x)}</td>${''/* Description on Orders too (Sam, Dec 3; production's Orders list has it) */}${custCell(x)}
     ${X.tot?`<td class="c-tot">${tot?usd0(tot):`<span class="none">$0</span>`}</td>`:""}
-    <td class="c-tot c-paid">${!X.tot?(x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:usd0(paid)):x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:`${usd0(paid)}<span class="p2">${bal>0?`${usd0(bal)} due`:`<span class="qlxdone">${DONE}Paid in full</span>`}</span>`}</td>
-    <td class="c-tot c-ship${showSC()?"":" c-qv"}">${sh?usd0(sh)+shipNote(x):`<span class="qlxdone">${DONE}Shipped</span>`}${showSC()?"":qvb(x)}</td>
+    <td class="c-tot c-paid">${pp?`${usd0(paid)}<span class="p2">Deposit</span>`:!X.tot?(x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:usd0(paid)):x.nc?`<span class="none">$0</span><span class="p2">No charge</span>`:`${usd0(paid)}<span class="p2">${bal>0?`${usd0(bal)} due`:`<span class="qlxdone">${DONE}Paid in full</span>`}</span>`}</td>
+    <td class="c-tot c-ship${showSC()?"":" c-qv"}">${pp?`<span class="none" title="No order yet">—</span>`:sh?usd0(sh)+shipNote(x):`<span class="qlxdone">${DONE}Shipped</span>`}${showSC()?"":qvb(x)}</td>
     ${showSC()?`<td class="c-sc c-qv">${x.sc?hl(x.sc,ws):`<span class="none">—</span>`}${qvb(x)}</td>`:""}</tr>`; };
   /* Expires as its own last column (Sam, Dec 4): the expiry date, with "In 5 days" or "Today" (amber, within 14 days) or "Expired"
      (red) beneath; dates as the rest of the table writes them ("Nov 29", "Apr 2028"; full date in the tooltip). It sat beside the quote date from Dec 1 ("Oct 10 · Resi. · Expired"), with a "Quote / Expires" second
@@ -7649,7 +7673,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
   const fact=(l,v)=>`<div><dt>${l}</dt><dd>${v}</dd></div>`;
   q("#qlxQvP").innerHTML=`<div class="qvhead">
       <div class="qvnav"><button type="button" data-qvgo="-1"${i<=0?" disabled":""} aria-label="Previous quote" title="Previous quote (↑)">${IC.prev}</button><button type="button" data-qvgo="1"${i<0||i>=shown.length-1?" disabled":""} aria-label="Next quote" title="Next quote (↓)">${IC.next}</button></div>
-      <span class="qvid">Quote ${x.id} · ${esc(x.type)} · ${subOf(x)}</span>${''/* Copy sits by the number, as in the table, so the foot has room for Archive and Duplicate (Dec 1) */}<button type="button" class="qvcp" data-qlxcopy="${x.id}" aria-label="Copy quote number ${x.id}" title="Copy quote #">${IC.copy}</button>
+      <span class="qvid">${isPend(x)?"Paid quote":"Quote"} ${x.id} · ${esc(x.type)} · ${subOf(x)}</span>${''/* Copy sits by the number, as in the table, so the foot has room for Archive and Duplicate (Dec 1) */}<button type="button" class="qvcp" data-qlxcopy="${x.id}" aria-label="Copy quote number ${x.id}" title="Copy quote #">${IC.copy}</button>
       <button type="button" class="qvx" data-qvclose aria-label="Close quick view">${IC.x}</button></div>
     <div class="qvbody">
       <h2 id="qlxQvT" tabindex="-1">${esc(rowName(x))}</h2>
@@ -7659,8 +7683,8 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
          Annie (Dec 1) needed to find it, so it stays first, beside Order, with a converted order's Paid, Balance due and Unshipped */}
       <dl class="qvfacts">
         ${fact("Subtotal",money(tot)+"<small>Before freight and tax</small>")}
-        ${fact("Order",x.ord?esc(x.ord)+(x.m3?`<small>Project ${esc(x.m3)}</small>`:""):payOf(x)?(p=>p.st==="held"?`Not created<span class="qvos"> · ${HELD_WHY[0].toUpperCase()+HELD_WHY.slice(1)}</span>`:`Being created<small class="paidq">${IC.cash}Deposit paid ${fmtS(p.date)}, ${p.time}. M3 is creating the order.</small>`)(payOf(x)):isSent(x)?`Not converted<small class="sentq">${IC.send}Sent ${fmtS(x.sent.date)} with a payment link. Deposit ${usd0(rowTotal(x)*x.sent.depR)} not paid yet.</small>`:"Not converted")}
-      ${ordFacts(x,fact)}${x.ord?fact("From quote",`<a href="#" class="qvqlink" data-qlxopen="${x.id}">${x.id}</a><small>Quoted ${fmtS(x.date)}</small>`):""}${''/* an order's quote lives here, not on the row (Sam, Dec 3): SCs find orders by project or specifier, not quote number */}
+        ${fact("Order",x.ord?esc(x.ord)+(x.m3?`<small>Project ${esc(x.m3)}</small>`:""):payOf(x)?(p=>p.st==="held"?`Not created<span class="qvos"> · ${HELD_WHY[0].toUpperCase()+HELD_WHY.slice(1)}</span><small class="paidq held">${IC.cash}Waiting since ${fmtS(p.date)}</small>`:`Being created<small class="paidq">${IC.cash}Paid ${fmtS(p.date)}, ${p.time}. M3 is creating the order.</small>`)(payOf(x)):isSent(x)?`Not converted<small class="sentq">${IC.send}Sent ${fmtS(x.sent.date)} with a payment link. Deposit ${usd0(rowTotal(x)*x.sent.depR)} not paid yet.</small>`:"Not converted")}
+      ${isPend(x)?fact("Paid",usd0(rowPaid(x))+"<small>Deposit</small>"):""}${ordFacts(x,fact)}${x.ord?fact("From quote",`<a href="#" class="qvqlink" data-qlxopen="${x.id}">${x.id}</a><small>Quoted ${fmtS(x.date)}</small>`):""}${''/* an order's quote lives here, not on the row (Sam, Dec 3): SCs find orders by project or specifier, not quote number */}
         ${(sp=>fact("Specifier",sp.firm?esc(sp.firm)+(sp.name?`<small>${esc(sp.name)}</small>`:""):"—"))(specOf(x))}
         ${fact("Sold to",esc(title(x.cust)))}${payDiff(x)?fact("Payer",esc(payDiff(x))+"<small>Not the sold-to</small>"):""}
         ${fact("Sales consultant",esc(x.sc))}
@@ -7674,7 +7698,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
     </div>
     ${''/* Dec 1: Archive (or Unarchive) on the left, away from the main actions; Duplicate beside Open quote, the one filled button */}
     <div class="qvfoot">${x.arch?`<button type="button" class="btn ghost" data-qvunarch="${x.id}">${ADI.arch}Unarchive</button>`:canArch(x)?`<button type="button" class="btn ghost" data-qvarch="${x.id}">${ADI.arch}Archive</button>`:""}<span class="qvsp"></span>
-      ${V1?"":`<button type="button" class="btn ghost" data-qvdup="${x.id}">${ADI.dup}Duplicate</button>`}${x.ord?`<button type="button" class="btn ghost" data-qlxopen="${x.id}">Open quote</button><button type="button" class="btn" data-qlxopen="o${x.ord}">Open order</button>`:`<button type="button" class="btn" data-qlxopen="${x.id}">Open quote</button>`}</div>`;
+      ${V1?"":`<button type="button" class="btn ghost" data-qvdup="${x.id}">${ADI.dup}Duplicate</button>`}${x.ord?`<button type="button" class="btn ghost" data-qlxopen="${x.id}">Open quote</button><button type="button" class="btn" data-qlxopen="o${x.ord}">Open order</button>`:`<button type="button" class="btn" data-qlxopen="${x.id}">${isPend(x)?"Open quote (read-only)":"Open quote"}</button>`}</div>`;
   if(T.on) triStrip(x); else { const a_=!x.arch&&attnTri(x); if(a_) q("#qlxQvP").querySelector(".qvhead").insertAdjacentHTML("afterend",qvAlert(a_)); }
   q("#qlxQvP").querySelector("h2").focus({preventScroll:true});
   root.querySelectorAll("tr[data-qlxrow]").forEach(t=>t.classList.toggle("qvcur",t.dataset.qlxrow===X.qv)); }
@@ -8424,7 +8448,7 @@ const T={
   /* Needs your attention (Sam, Dec 4): the list's three triage reasons (quotes-list.js attnTri) as events, so the SC hears about them
      without opening the list. QOM sends none of these today. lv: the icon's colour, by the Design Audit (red blocks, amber is a risk);
      sr: what screen readers hear in place of "Done" or "Failed". m can be a function of the notification (n: days, why, link) */
-  att_held:        {m:x=>`The deposit was paid, but M3 couldn’t create the order (${x.why||"credit hold"}). Don’t change the quote. Ask your CSS to release it in M3.`, lv:"bad", sr:"Needs attention: ", go:"quote"},
+  att_held:        {m:x=>`The client paid, but M3 didn’t create the order (${x.why||"credit hold"}). The quote is read-only until your CSS releases the order in M3.`, lv:"bad", sr:"Needs attention: ", go:"quote"},
   att_exp_soon:    {m:x=>x.link?`This quote expires in ${dys(x.n)}, and the client’s payment link stops working then. Refresh it before it expires.`:`This quote expires in ${dys(x.n)}. Refresh it before it expires.`, lv:"warn", sr:"Needs attention: ", go:"quote"},
   att_expired:     {m:x=>x.link?"This quote expired today, so the client’s payment link no longer works. Refresh the quote and send a new link.":"This quote expired today. Changes won’t save until it’s refreshed.", lv:x=>x.link?"bad":"warn", sr:"Needs attention: ", go:"quote"},
   att_conv:        {m:x=>`The Est. conversion date passed ${dys(x.n)} ago. Update it or the pipeline status.`, lv:"warn", sr:"Needs attention: ", go:"quote"},
@@ -8455,7 +8479,7 @@ const tmx=(t,s)=>{ const m=/(\d+):(\d+)\s*(AM|PM)/.exec(s||""); if(!m) return ad
 function attnSeed(){ let L=[]; try{ L=window.qomAttention?.list()||[]; }catch(e){ L=[]; }
   const out=[]; let ne=0, nc=0, id=100;
   L.forEach(({x,a})=>{ if(!a) return; const l=a.l||"", p=x.proj||x.desc||"", link=!!x.sent;
-    if(/^Paid, order held/.test(l)){ const pay=x.pay||(x.built&&window.qomOrd?{date:window.qomOrd.paidDate,time:window.qomOrd.paidTime}:null), d0=pdx(pay?.date);
+    if(/^Paid, order (held|not created)/.test(l)){ const pay=x.pay||(x.built&&window.qomOrd?{date:window.qomOrd.paidDate,time:window.qomOrd.paidTime}:null), d0=pdx(pay?.date);
       out.push({id:id++,t:"att_held",q:x.id,p,why:"credit hold",at:d0?tmx(d0,pay.time):addD(NOWD,-1,16,18),read:false}); return; }
     const e=pdx(x.exp);
     if(e&&/Expir|Payment link/.test(l)&&ne<2){ const fires=[addD(e,-14,7),addD(e,-3,7),addD(e,0,7)].filter(f=>f<=NOWD), f=fires[fires.length-1]; if(!f) return;
@@ -8936,6 +8960,11 @@ body.proposal .ptitle .pnc:not([hidden]){display:inline-flex;align-items:center;
 /* demo bar */
 .orddemo{display:contents}
 .pfacts .pexp[hidden]{display:none !important}
+
+/* read-only from payment (Sam, Dec 9): the work area is inert and its controls fade; the lines stay readable */
+body.qom-paidlock #work :is(button,input,select,textarea,[role="button"],.btn,.stepper,.drag){opacity:.5}
+body.qom-paidlock #work{cursor:default}
+body.qom-paidlock #pbar :is(#saveBtn,#discardBtn,#pbFreightBtn){opacity:.5}
 </style>
 <script>
 /* ==== v5 (Nov 25): how a quote becomes an order, from the backend research the same day ====
@@ -8972,7 +9001,7 @@ if(ext){ const wrap=document.createElement("span"); wrap.className="orddemo";
   wrap.innerHTML=`<label title="v5 only: the quote's pricing mode. At no charge turns Send to client into Convert to order; QOM allows that only for Samples and Warranty Replacement.">Pricing
     <select id="ordMode" autocomplete="off">${Object.entries(MODES).map(([k,[l]])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
   <label title="v5 only: what happens after the client pays the deposit. M3 creates the order a few minutes later, or rejects it and the payment waits for someone to release it.">Deposit
-    <select id="ordPay" autocomplete="off"><option value="none">Not paid</option><option value="pending">Paid, order pending</option><option value="held">Paid, M3 rejected (on hold)</option><option value="created">Paid, M3 created the order</option></select></label>`;
+    <select id="ordPay" autocomplete="off"><option value="none">Not paid</option><option value="pending">Paid, creating the order</option><option value="held">Paid, order not created (paused)</option><option value="created">Paid, M3 created the order</option></select></label>`;
   ext.after(wrap); }
 q("#ordMode")?.addEventListener("change",e=>{ O.mode=e.target.value; O.ord=""; O.nc=false;
   const ps=q("#ordPay"); if(isNc()){ O.pay="none"; ps.value="none"; } ps.disabled=isNc(); renderQuote(); });
@@ -8985,15 +9014,17 @@ const bn=document.createElement("div"); bn.className="extbn ordbn"; bn.id="ordBa
 q("#extBanner")?.after(bn);
 function bannerHtml(){
   if(O.ord) return ["ok",`${IC.check}<span><b>${O.nc?`Converted to order ${O.ord}`:`Order ${O.ord} created`}.</b> ${O.nc?`At no charge, today at ${O.convAt}.`:`The client paid the deposit ${fmtD(O.paidDate)} at ${O.paidTime}, and M3 created the order.`}</span><button type="button" class="tolink" data-ord="open">Open order</button>`];
-  if(O.pay==="pending") return ["info",`${IC.info}<span><b>Deposit paid ${fmtD(O.paidDate)} at ${O.paidTime}. M3 is creating the order.</b> Its number shows here when it's ready, usually within a few minutes. If M3 is slow, QOM keeps trying for up to 24 hours. Until then, don’t change this quote: saved changes go into the order.</span>`];
-  if(O.pay==="held") return ["bad",`${IC.alert}<span><b>Deposit paid ${fmtD(O.paidDate)}, but M3 couldn’t create the order (${O.why}).</b> Don’t change this quote: saved changes go into the client’s order. Ask your CSS to release it in M3, and give them the quote number. The client was told to contact you if they don’t get a confirmation within 24 hours.</span>`];
+  /* read-only from payment (Sam, Dec 9): M3 builds the order from the quote as it is when the order is created or released, so the
+     quote is locked rather than warned about. Production keys read-only off the order number, so it leaves this window editable */
+  if(O.pay==="pending") return ["info",`${IC.info}<span><b>Paid ${fmtD(O.paidDate)} at ${O.paidTime}. M3 is creating the order.</b> Its number shows here when it's ready, usually within a few minutes; if M3 is slow, QOM keeps trying for up to 24 hours. This quote is read-only now: the order is built from it as it is.</span>`];
+  if(O.pay==="held") return ["bad",`${IC.alert}<span><b>Paid, but the order wasn’t created (${O.why}).</b> Waiting since ${fmtD(O.paidDate)}. This quote is read-only until your CSS releases the order in M3: ask them, and give them the quote number. The client was told to contact you if they don’t get a confirmation within 24 hours.</span>`];
   return null; }
 
 /* ---------- Before you send: what the order paths add ---------- */
 const oSendItems=sendItems;
 sendItems=function(){ const items=oSendItems.apply(this,arguments), add=[];
-  if(!O.ord&&O.pay==="pending") add.push({id:"paid",st:"prog",t:"Deposit paid, order being created",d:`The client paid ${fmtD(O.paidDate)} at ${O.paidTime}. M3 is creating the order, so there's nothing left to send.`});
-  if(!O.ord&&O.pay==="held") add.push({id:"paid",st:"block",t:"Deposit paid, order on hold",d:`M3 couldn’t create the order (${O.why}), so the payment waits until your CSS releases it in M3. Don’t change the quote meanwhile: saved changes go into the order.`});
+  if(!O.ord&&O.pay==="pending") add.push({id:"paid",st:"prog",t:"Paid, creating the order",d:`The client paid ${fmtD(O.paidDate)} at ${O.paidTime}. M3 is creating the order, so there's nothing left to send. The quote is read-only.`});
+  if(!O.ord&&O.pay==="held") add.push({id:"paid",st:"block",t:"Paid, order not created",d:`M3 didn’t create the order (${O.why}), so the payment waits until your CSS releases it in M3. The quote is read-only until then.`});
   if(isNc()&&!O.ord) add.push(O.mode==="sales"
     ?{id:"nctype",st:"block",t:"Sales orders can't convert at no charge",d:"Only Samples and Warranty Replacement quotes convert at no charge. Change the order type, or turn off At No Charge to send it with a payment link."}
     :{id:"nctype",st:"done",t:`${MODES[O.mode][1]} at no charge`,d:"This order type can convert at no charge"});
@@ -9004,6 +9035,11 @@ sendItems=function(){ const items=oSendItems.apply(this,arguments), add=[];
 /* ---------- the footer's main action, the facts row and the banner, after every render ---------- */
 function paint(){
   if(!sb) return;
+  /* the lock (Sam, Dec 9): from payment until the order exists, the work area and the footer's Save, Discard and Calculate freight are inert */
+  const lock=!O.ord&&(O.pay==="pending"||O.pay==="held"); document.body.classList.toggle("qom-paidlock",lock);
+  const w=q("#work"); if(w&&w.inert!==lock&&!document.body.classList.contains("qld")) w.inert=lock; /* not while quoteload.js holds it inert */
+  ["#saveBtn","#discardBtn","#pbFreightBtn"].forEach(s=>{ const b=q(s); if(!b) return; if(lock){ if(!b._lk){ b._lk=true; b._dis=b.disabled; b.disabled=true; } } else if(b._lk){ b._lk=false; b.disabled=b._dis; } });
+  const ts=q("#tipSave"); if(ts){ if(lock){ if(!ts._lk){ ts._lk=ts.textContent; } ts.textContent="This quote is read-only: the client has paid."; } else if(ts._lk!=null){ ts.textContent=ts._lk; ts._lk=null; } }
   const nc=isNc(), lab=nc?"Convert to order":O.mode==="trade"?"Send trade quote":"Send to client", bg=q("#pbSendBadge");
   if(sb._lab!==lab){ sb.innerHTML=(nc?IC.box:IC_SEND)+lab; if(bg) sb.append(bg); sb._lab=lab; }
   const tip=q("#tipSend"), done=!!O.ord, wait=!done&&O.pay==="pending";
@@ -9015,7 +9051,7 @@ function paint(){
   const ti=q("#spTitle"); if(ti){ const t=nc?"Before you convert":"Before you send"; if(ti.textContent!==t) ti.textContent=t; }
   const sp=q("#spStatus"); if(sp){
     if(done){ sp.textContent=`Converted to order ${O.ord}`; sp.className="tone-done"; }
-    else if(wait){ sp.textContent="Deposit paid, order being created"; sp.className="tone-prog"; }
+    else if(wait){ sp.textContent="Paid, creating the order"; sp.className="tone-prog"; }
     else if(nc&&sp.textContent==="Ready to send") sp.textContent="Ready to convert"; }
   const b=bannerHtml(); bn.hidden=!b; if(b){ bn.className="extbn ordbn "+b[0]; if(bn._h!==b[1]){ bn.innerHTML=b[1]; bn._h=b[1]; } }
   paintFacts(); }
@@ -9023,13 +9059,13 @@ function paint(){
 const ptype=q(".ptitle .ptype"), nct=document.createElement("span"); nct.className="pnc"; nct.hidden=true;
 if(ptype) ptype.before(nct);
 function factHtml(){ if(O.ord) return `<span class="pord ok">${IC.box}Order ${O.ord}</span>`;
-  if(O.pay==="pending") return `<span class="pord info">${IC.cash}Paid, order pending</span>`;
-  if(O.pay==="held") return `<span class="pord bad">${IC.cash}Paid, order held</span>`; return ""; }
+  if(O.pay==="pending") return `<span class="pord info">${IC.cash}Paid, creating the order</span>`;
+  if(O.pay==="held") return `<span class="pord bad">${IC.cash}Paid, order not created</span>`; return ""; }
 function paintFacts(){ const f=q(".pfacts"); if(!f) return; const h=factHtml(), cur=f.querySelector(".pord");
   if(!h){ cur?.remove(); } else if(!cur||cur.outerHTML!==h){ cur?.remove(); f.insertAdjacentHTML("beforeend",h); }
-  const ex=f.querySelector(".pexp"); if(ex) ex.hidden=!!O.ord; /* a converted quote's expiry no longer matters */
+  const ex=f.querySelector(".pexp"); if(ex) ex.hidden=!!O.ord||O.pay==="pending"||O.pay==="held"; /* a converted or paid quote's expiry no longer matters */
   const t=isNc()?MODES[O.mode][0]:""; nct.hidden=!t; if(nct.textContent!==t) nct.textContent=t; }
-const pf=q(".pfacts"); if(pf) new MutationObserver(()=>{ if((!pf.querySelector(".pord")&&factHtml())||(O.ord&&pf.querySelector(".pexp:not([hidden])"))) paintFacts(); }).observe(pf,{childList:true}); /* the proposal layer rewrites the row */
+const pf=q(".pfacts"); if(pf) new MutationObserver(()=>{ if((!pf.querySelector(".pord")&&factHtml())||((O.ord||O.pay==="pending"||O.pay==="held")&&pf.querySelector(".pexp:not([hidden])"))) paintFacts(); }).observe(pf,{childList:true}); /* the proposal layer rewrites the row */
 const oRenderSend=renderSend; renderSend=function(){ const r=oRenderSend.apply(this,arguments); paint(); return r; };
 const oRenderQuote=renderQuote; renderQuote=function(){ const r=oRenderQuote.apply(this,arguments); paint(); return r; };
 
@@ -9038,6 +9074,7 @@ const oSendClient=sendClient;
 sendClient=function(){
   if(O.ord){ barToast(`This quote is order ${O.ord} now`,O.nc?"It was converted at no charge.":"M3 created the order after the client paid."); return; }
   if(O.pay==="pending"){ barToast("The client has already paid","M3 is creating the order. Its number shows on the quote when it's ready."); return; }
+  if(O.pay==="held"){ barToast("Paid, but the order wasn’t created","Ask your CSS to release the order in M3. The quote is read-only until then.",true); return; }
   const F=footState();
   if(isNc()){ if(F.canSend){ confirmConvert(); return; } if(F.others.length){ openSend(false,"issues","#pbSend"); return; } barToast(conv(F.help)||"Not ready to convert yet.","",true); return; }
   if(O.mode==="trade"&&F.canSend){ barToast("Trade quote sent to [Client name]","The trade quote and payment link are on their way (prototype)."); return; }
@@ -9063,23 +9100,7 @@ function confirmConvert(){
           <div class="dlgbtns"><button type="button" class="btn ghost" data-oc="close">Close</button><button type="button" class="btn" data-oc="open">Open order</button></div></div>`;
         d.querySelector("#ocT").focus(); $("#sendLive").textContent=`Converted to order ${O.ord}.`; },1600); } });
 }
-/* Saving a paid quote (Dec 4, from the repo check): production lets the SC edit a quote whose deposit is paid but has no order
-   yet, and M3 builds the order from the quote as it is when the order is created or released, so saved changes land in the
-   client's order. Ask before saving. Whether the build should lock the quote instead is for Pauline. */
-const oSave=saveQuote;
-saveQuote=function(){ if(O.ord||(O.pay!=="pending"&&O.pay!=="held")) return oSave.apply(this,arguments);
-  const F=footState(); if(!F.dirty||F.bad||F.ess||SEND.saving||F.run) return oSave.apply(this,arguments);
-  /* only the footer's Save asks; Save and leave (global search) already asks in its own dialog */
-  if(!window.event?.target?.closest?.("#saveBtn")) return oSave.apply(this,arguments);
-  const back=document.activeElement, d=document.createElement("div"); d.className="dlgwrap ordcv";
-  d.innerHTML=`<div class="dlg ocdlg" role="alertdialog" aria-modal="true" aria-labelledby="osT" aria-describedby="osD"><h2 id="osT" tabindex="-1">Save changes to a paid quote?</h2>
-    <p id="osD" class="dlgwhat">The client has paid the deposit. ${O.pay==="held"?"When your CSS releases the order in M3":"When M3 creates the order"}, it uses the quote as it is then, so these changes will go into the client’s order.</p>
-    <div class="dlgbtns"><button type="button" class="btn ghost" data-os="cancel">Don’t save</button><button type="button" class="btn" data-os="go">Save anyway</button></div></div>`;
-  document.body.append(d); d.querySelector('[data-os="cancel"]').focus();
-  const close=()=>{ d.remove(); back?.focus?.(); };
-  d.addEventListener("keydown",ev=>{ if(ev.key==="Escape"){ ev.stopPropagation(); close(); } });
-  d.addEventListener("click",ev=>{ const b=ev.target.closest("[data-os]"); if(!b){ if(ev.target===d) close(); return; }
-    close(); if(b.dataset.os==="go") oSave(); }); };
+/* The "Save changes to a paid quote?" dialog (Dec 4) went on Dec 9 (Sam): the quote is read-only from payment instead (paint). */
 /* Open order goes to the order page (Dec 3), by way of Quotes & orders, so its back link returns to the list */
 function openOrd(){ setPage("quotes"); if(window.qomOpenOrder) window.qomOpenOrder(O.ord); }
 bn.addEventListener("click",ev=>{ if(ev.target.closest('[data-ord="open"]')) openOrd(); });

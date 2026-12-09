@@ -29,7 +29,7 @@ const T={
   /* Needs your attention (Sam, Dec 4): the list's three triage reasons (quotes-list.js attnTri) as events, so the SC hears about them
      without opening the list. QOM sends none of these today. lv: the icon's colour, by the Design Audit (red blocks, amber is a risk);
      sr: what screen readers hear in place of "Done" or "Failed". m can be a function of the notification (n: days, why, link) */
-  att_held:        {m:x=>`The deposit was paid, but M3 couldn’t create the order (${x.why||"credit hold"}). Don’t change the quote. Ask your CSS to release it in M3.`, lv:"bad", sr:"Needs attention: ", go:"quote"},
+  att_held:        {m:x=>`The client paid, but M3 didn’t create the order (${x.why||"credit hold"}). The quote is read-only until your CSS releases the order in M3.`, lv:"bad", sr:"Needs attention: ", go:"quote"},
   att_exp_soon:    {m:x=>x.link?`This quote expires in ${dys(x.n)}, and the client’s payment link stops working then. Refresh it before it expires.`:`This quote expires in ${dys(x.n)}. Refresh it before it expires.`, lv:"warn", sr:"Needs attention: ", go:"quote"},
   att_expired:     {m:x=>x.link?"This quote expired today, so the client’s payment link no longer works. Refresh the quote and send a new link.":"This quote expired today. Changes won’t save until it’s refreshed.", lv:x=>x.link?"bad":"warn", sr:"Needs attention: ", go:"quote"},
   att_conv:        {m:x=>`The Est. conversion date passed ${dys(x.n)} ago. Update it or the pipeline status.`, lv:"warn", sr:"Needs attention: ", go:"quote"},
@@ -60,7 +60,7 @@ const tmx=(t,s)=>{ const m=/(\d+):(\d+)\s*(AM|PM)/.exec(s||""); if(!m) return ad
 function attnSeed(){ let L=[]; try{ L=window.qomAttention?.list()||[]; }catch(e){ L=[]; }
   const out=[]; let ne=0, nc=0, id=100;
   L.forEach(({x,a})=>{ if(!a) return; const l=a.l||"", p=x.proj||x.desc||"", link=!!x.sent;
-    if(/^Paid, order held/.test(l)){ const pay=x.pay||(x.built&&window.qomOrd?{date:window.qomOrd.paidDate,time:window.qomOrd.paidTime}:null), d0=pdx(pay?.date);
+    if(/^Paid, order (held|not created)/.test(l)){ const pay=x.pay||(x.built&&window.qomOrd?{date:window.qomOrd.paidDate,time:window.qomOrd.paidTime}:null), d0=pdx(pay?.date);
       out.push({id:id++,t:"att_held",q:x.id,p,why:"credit hold",at:d0?tmx(d0,pay.time):addD(NOWD,-1,16,18),read:false}); return; }
     const e=pdx(x.exp);
     if(e&&/Expir|Payment link/.test(l)&&ne<2){ const fires=[addD(e,-14,7),addD(e,-3,7),addD(e,0,7)].filter(f=>f<=NOWD), f=fires[fires.length-1]; if(!f) return;

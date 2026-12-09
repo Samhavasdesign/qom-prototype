@@ -35,3 +35,8 @@ body.proposal .ptitle .pnc:not([hidden]){display:inline-flex;align-items:center;
 /* demo bar */
 .orddemo{display:contents}
 .pfacts .pexp[hidden]{display:none !important}
+
+/* read-only from payment (Sam, Dec 9): the work area is inert and its controls fade; the lines stay readable */
+body.qom-paidlock #work :is(button,input,select,textarea,[role="button"],.btn,.stepper,.drag){opacity:.5}
+body.qom-paidlock #work{cursor:default}
+body.qom-paidlock #pbar :is(#saveBtn,#discardBtn,#pbFreightBtn){opacity:.5}

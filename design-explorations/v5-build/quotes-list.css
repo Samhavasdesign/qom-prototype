@@ -828,3 +828,12 @@ body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
 
 /* Projects: several specifiers read like Purchasers (Dec 8) */
 .qlx-projs .qlxt .c-spec .p2{max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+
+/* a paid quote with no order yet is an Orders row (Sam, Dec 9): its state in the Order cell, red once the payment is paused, blue while M3 answers */
+.qlxt .c-ord .p1.qlxpend{display:flex;align-items:center;gap:4px;font-weight:500;white-space:nowrap;color:var(--destructive,#c62828)}
+.qlxt .c-ord .p1.qlxpend.info{color:var(--info,#1d4ed8)}
+.qlxt .c-ord .p1.qlxpend svg{flex:none}
+.qlxt .c-ord .qlxqlink{color:inherit;text-decoration:none}
+.qlxt .c-ord .qlxqlink:hover,.qlxt .c-ord .qlxqlink:focus-visible{text-decoration:underline;text-underline-offset:3px}
+body.qlx-bronze .qlxt .c-ord .qlxqlink{color:var(--bronze)}
+.qlxqv .paidq.held{color:var(--destructive,#c62828)}

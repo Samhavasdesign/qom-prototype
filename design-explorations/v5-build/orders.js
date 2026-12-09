@@ -33,7 +33,7 @@ if(ext){ const wrap=document.createElement("span"); wrap.className="orddemo";
   wrap.innerHTML=`<label title="v5 only: the quote's pricing mode. At no charge turns Send to client into Convert to order; QOM allows that only for Samples and Warranty Replacement.">Pricing
     <select id="ordMode" autocomplete="off">${Object.entries(MODES).map(([k,[l]])=>`<option value="${k}">${l}</option>`).join("")}</select></label>
   <label title="v5 only: what happens after the client pays the deposit. M3 creates the order a few minutes later, or rejects it and the payment waits for someone to release it.">Deposit
-    <select id="ordPay" autocomplete="off"><option value="none">Not paid</option><option value="pending">Paid, order pending</option><option value="held">Paid, M3 rejected (on hold)</option><option value="created">Paid, M3 created the order</option></select></label>`;
+    <select id="ordPay" autocomplete="off"><option value="none">Not paid</option><option value="pending">Paid, creating the order</option><option value="held">Paid, order not created (paused)</option><option value="created">Paid, M3 created the order</option></select></label>`;
   ext.after(wrap); }
 q("#ordMode")?.addEventListener("change",e=>{ O.mode=e.target.value; O.ord=""; O.nc=false;
   const ps=q("#ordPay"); if(isNc()){ O.pay="none"; ps.value="none"; } ps.disabled=isNc(); renderQuote(); });
@@ -46,15 +46,17 @@ const bn=document.createElement("div"); bn.className="extbn ordbn"; bn.id="ordBa
 q("#extBanner")?.after(bn);
 function bannerHtml(){
   if(O.ord) return ["ok",`${IC.check}<span><b>${O.nc?`Converted to order ${O.ord}`:`Order ${O.ord} created`}.</b> ${O.nc?`At no charge, today at ${O.convAt}.`:`The client paid the deposit ${fmtD(O.paidDate)} at ${O.paidTime}, and M3 created the order.`}</span><button type="button" class="tolink" data-ord="open">Open order</button>`];
-  if(O.pay==="pending") return ["info",`${IC.info}<span><b>Deposit paid ${fmtD(O.paidDate)} at ${O.paidTime}. M3 is creating the order.</b> Its number shows here when it's ready, usually within a few minutes. If M3 is slow, QOM keeps trying for up to 24 hours. Until then, don’t change this quote: saved changes go into the order.</span>`];
-  if(O.pay==="held") return ["bad",`${IC.alert}<span><b>Deposit paid ${fmtD(O.paidDate)}, but M3 couldn’t create the order (${O.why}).</b> Don’t change this quote: saved changes go into the client’s order. Ask your CSS to release it in M3, and give them the quote number. The client was told to contact you if they don’t get a confirmation within 24 hours.</span>`];
+  /* read-only from payment (Sam, Dec 9): M3 builds the order from the quote as it is when the order is created or released, so the
+     quote is locked rather than warned about. Production keys read-only off the order number, so it leaves this window editable */
+  if(O.pay==="pending") return ["info",`${IC.info}<span><b>Paid ${fmtD(O.paidDate)} at ${O.paidTime}. M3 is creating the order.</b> Its number shows here when it's ready, usually within a few minutes; if M3 is slow, QOM keeps trying for up to 24 hours. This quote is read-only now: the order is built from it as it is.</span>`];
+  if(O.pay==="held") return ["bad",`${IC.alert}<span><b>Paid, but the order wasn’t created (${O.why}).</b> Waiting since ${fmtD(O.paidDate)}. This quote is read-only until your CSS releases the order in M3: ask them, and give them the quote number. The client was told to contact you if they don’t get a confirmation within 24 hours.</span>`];
   return null; }
 
 /* ---------- Before you send: what the order paths add ---------- */
 const oSendItems=sendItems;
 sendItems=function(){ const items=oSendItems.apply(this,arguments), add=[];
-  if(!O.ord&&O.pay==="pending") add.push({id:"paid",st:"prog",t:"Deposit paid, order being created",d:`The client paid ${fmtD(O.paidDate)} at ${O.paidTime}. M3 is creating the order, so there's nothing left to send.`});
-  if(!O.ord&&O.pay==="held") add.push({id:"paid",st:"block",t:"Deposit paid, order on hold",d:`M3 couldn’t create the order (${O.why}), so the payment waits until your CSS releases it in M3. Don’t change the quote meanwhile: saved changes go into the order.`});
+  if(!O.ord&&O.pay==="pending") add.push({id:"paid",st:"prog",t:"Paid, creating the order",d:`The client paid ${fmtD(O.paidDate)} at ${O.paidTime}. M3 is creating the order, so there's nothing left to send. The quote is read-only.`});
+  if(!O.ord&&O.pay==="held") add.push({id:"paid",st:"block",t:"Paid, order not created",d:`M3 didn’t create the order (${O.why}), so the payment waits until your CSS releases it in M3. The quote is read-only until then.`});
   if(isNc()&&!O.ord) add.push(O.mode==="sales"
     ?{id:"nctype",st:"block",t:"Sales orders can't convert at no charge",d:"Only Samples and Warranty Replacement quotes convert at no charge. Change the order type, or turn off At No Charge to send it with a payment link."}
     :{id:"nctype",st:"done",t:`${MODES[O.mode][1]} at no charge`,d:"This order type can convert at no charge"});
@@ -65,6 +67,11 @@ sendItems=function(){ const items=oSendItems.apply(this,arguments), add=[];
 /* ---------- the footer's main action, the facts row and the banner, after every render ---------- */
 function paint(){
   if(!sb) return;
+  /* the lock (Sam, Dec 9): from payment until the order exists, the work area and the footer's Save, Discard and Calculate freight are inert */
+  const lock=!O.ord&&(O.pay==="pending"||O.pay==="held"); document.body.classList.toggle("qom-paidlock",lock);
+  const w=q("#work"); if(w&&w.inert!==lock&&!document.body.classList.contains("qld")) w.inert=lock; /* not while quoteload.js holds it inert */
+  ["#saveBtn","#discardBtn","#pbFreightBtn"].forEach(s=>{ const b=q(s); if(!b) return; if(lock){ if(!b._lk){ b._lk=true; b._dis=b.disabled; b.disabled=true; } } else if(b._lk){ b._lk=false; b.disabled=b._dis; } });
+  const ts=q("#tipSave"); if(ts){ if(lock){ if(!ts._lk){ ts._lk=ts.textContent; } ts.textContent="This quote is read-only: the client has paid."; } else if(ts._lk!=null){ ts.textContent=ts._lk; ts._lk=null; } }
   const nc=isNc(), lab=nc?"Convert to order":O.mode==="trade"?"Send trade quote":"Send to client", bg=q("#pbSendBadge");
   if(sb._lab!==lab){ sb.innerHTML=(nc?IC.box:IC_SEND)+lab; if(bg) sb.append(bg); sb._lab=lab; }
   const tip=q("#tipSend"), done=!!O.ord, wait=!done&&O.pay==="pending";
@@ -76,7 +83,7 @@ function paint(){
   const ti=q("#spTitle"); if(ti){ const t=nc?"Before you convert":"Before you send"; if(ti.textContent!==t) ti.textContent=t; }
   const sp=q("#spStatus"); if(sp){
     if(done){ sp.textContent=`Converted to order ${O.ord}`; sp.className="tone-done"; }
-    else if(wait){ sp.textContent="Deposit paid, order being created"; sp.className="tone-prog"; }
+    else if(wait){ sp.textContent="Paid, creating the order"; sp.className="tone-prog"; }
     else if(nc&&sp.textContent==="Ready to send") sp.textContent="Ready to convert"; }
   const b=bannerHtml(); bn.hidden=!b; if(b){ bn.className="extbn ordbn "+b[0]; if(bn._h!==b[1]){ bn.innerHTML=b[1]; bn._h=b[1]; } }
   paintFacts(); }
@@ -84,13 +91,13 @@ function paint(){
 const ptype=q(".ptitle .ptype"), nct=document.createElement("span"); nct.className="pnc"; nct.hidden=true;
 if(ptype) ptype.before(nct);
 function factHtml(){ if(O.ord) return `<span class="pord ok">${IC.box}Order ${O.ord}</span>`;
-  if(O.pay==="pending") return `<span class="pord info">${IC.cash}Paid, order pending</span>`;
-  if(O.pay==="held") return `<span class="pord bad">${IC.cash}Paid, order held</span>`; return ""; }
+  if(O.pay==="pending") return `<span class="pord info">${IC.cash}Paid, creating the order</span>`;
+  if(O.pay==="held") return `<span class="pord bad">${IC.cash}Paid, order not created</span>`; return ""; }
 function paintFacts(){ const f=q(".pfacts"); if(!f) return; const h=factHtml(), cur=f.querySelector(".pord");
   if(!h){ cur?.remove(); } else if(!cur||cur.outerHTML!==h){ cur?.remove(); f.insertAdjacentHTML("beforeend",h); }
-  const ex=f.querySelector(".pexp"); if(ex) ex.hidden=!!O.ord; /* a converted quote's expiry no longer matters */
+  const ex=f.querySelector(".pexp"); if(ex) ex.hidden=!!O.ord||O.pay==="pending"||O.pay==="held"; /* a converted or paid quote's expiry no longer matters */
   const t=isNc()?MODES[O.mode][0]:""; nct.hidden=!t; if(nct.textContent!==t) nct.textContent=t; }
-const pf=q(".pfacts"); if(pf) new MutationObserver(()=>{ if((!pf.querySelector(".pord")&&factHtml())||(O.ord&&pf.querySelector(".pexp:not([hidden])"))) paintFacts(); }).observe(pf,{childList:true}); /* the proposal layer rewrites the row */
+const pf=q(".pfacts"); if(pf) new MutationObserver(()=>{ if((!pf.querySelector(".pord")&&factHtml())||((O.ord||O.pay==="pending"||O.pay==="held")&&pf.querySelector(".pexp:not([hidden])"))) paintFacts(); }).observe(pf,{childList:true}); /* the proposal layer rewrites the row */
 const oRenderSend=renderSend; renderSend=function(){ const r=oRenderSend.apply(this,arguments); paint(); return r; };
 const oRenderQuote=renderQuote; renderQuote=function(){ const r=oRenderQuote.apply(this,arguments); paint(); return r; };
 
@@ -99,6 +106,7 @@ const oSendClient=sendClient;
 sendClient=function(){
   if(O.ord){ barToast(`This quote is order ${O.ord} now`,O.nc?"It was converted at no charge.":"M3 created the order after the client paid."); return; }
   if(O.pay==="pending"){ barToast("The client has already paid","M3 is creating the order. Its number shows on the quote when it's ready."); return; }
+  if(O.pay==="held"){ barToast("Paid, but the order wasn’t created","Ask your CSS to release the order in M3. The quote is read-only until then.",true); return; }
   const F=footState();
   if(isNc()){ if(F.canSend){ confirmConvert(); return; } if(F.others.length){ openSend(false,"issues","#pbSend"); return; } barToast(conv(F.help)||"Not ready to convert yet.","",true); return; }
   if(O.mode==="trade"&&F.canSend){ barToast("Trade quote sent to [Client name]","The trade quote and payment link are on their way (prototype)."); return; }
@@ -124,23 +132,7 @@ function confirmConvert(){
           <div class="dlgbtns"><button type="button" class="btn ghost" data-oc="close">Close</button><button type="button" class="btn" data-oc="open">Open order</button></div></div>`;
         d.querySelector("#ocT").focus(); $("#sendLive").textContent=`Converted to order ${O.ord}.`; },1600); } });
 }
-/* Saving a paid quote (Dec 4, from the repo check): production lets the SC edit a quote whose deposit is paid but has no order
-   yet, and M3 builds the order from the quote as it is when the order is created or released, so saved changes land in the
-   client's order. Ask before saving. Whether the build should lock the quote instead is for Pauline. */
-const oSave=saveQuote;
-saveQuote=function(){ if(O.ord||(O.pay!=="pending"&&O.pay!=="held")) return oSave.apply(this,arguments);
-  const F=footState(); if(!F.dirty||F.bad||F.ess||SEND.saving||F.run) return oSave.apply(this,arguments);
-  /* only the footer's Save asks; Save and leave (global search) already asks in its own dialog */
-  if(!window.event?.target?.closest?.("#saveBtn")) return oSave.apply(this,arguments);
-  const back=document.activeElement, d=document.createElement("div"); d.className="dlgwrap ordcv";
-  d.innerHTML=`<div class="dlg ocdlg" role="alertdialog" aria-modal="true" aria-labelledby="osT" aria-describedby="osD"><h2 id="osT" tabindex="-1">Save changes to a paid quote?</h2>
-    <p id="osD" class="dlgwhat">The client has paid the deposit. ${O.pay==="held"?"When your CSS releases the order in M3":"When M3 creates the order"}, it uses the quote as it is then, so these changes will go into the client’s order.</p>
-    <div class="dlgbtns"><button type="button" class="btn ghost" data-os="cancel">Don’t save</button><button type="button" class="btn" data-os="go">Save anyway</button></div></div>`;
-  document.body.append(d); d.querySelector('[data-os="cancel"]').focus();
-  const close=()=>{ d.remove(); back?.focus?.(); };
-  d.addEventListener("keydown",ev=>{ if(ev.key==="Escape"){ ev.stopPropagation(); close(); } });
-  d.addEventListener("click",ev=>{ const b=ev.target.closest("[data-os]"); if(!b){ if(ev.target===d) close(); return; }
-    close(); if(b.dataset.os==="go") oSave(); }); };
+/* The "Save changes to a paid quote?" dialog (Dec 4) went on Dec 9 (Sam): the quote is read-only from payment instead (paint). */
 /* Open order goes to the order page (Dec 3), by way of Quotes & orders, so its back link returns to the list */
 function openOrd(){ setPage("quotes"); if(window.qomOpenOrder) window.qomOpenOrder(O.ord); }
 bn.addEventListener("click",ev=>{ if(ev.target.closest('[data-ord="open"]')) openOrd(); });
