@@ -239,6 +239,10 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .pdfpty{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-top:6px;font-size:inherit}
 .pdfpty span{display:block;font-weight:700;font-size:.85em;text-transform:uppercase}
 .ncdef1{padding:8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ncdef .nclink{height:auto;margin:0;font-size:13px;line-height:inherit;vertical-align:baseline}
+.ncscrm{margin-left:2px;padding:0 4px;border:0;background:none;font:inherit;font-size:14px;line-height:1;color:var(--ink-2);cursor:pointer;border-radius:var(--radius)}
+.ncscrm:hover{color:var(--ink);background:rgba(0,0,0,.06)}
+.ncscsel{height:24px;padding:0 6px;border:1px solid var(--control-line,#8a8a8a);border-radius:var(--r-sm,2.4px);background:var(--bg,#fff);font:inherit;font-size:13px;color:var(--ink)}
 .ncl2{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:20px}
 .ncl2 .nclink{height:auto;margin:0}
 .ncone{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}

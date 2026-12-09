@@ -66,7 +66,7 @@ function missingKeys(){ return [...(SEND.addr?[]:["addr"]),...reqMissing().map(x
 PT_FORMS[5]=()=>{ const m=fieldMap(), miss=new Set(missingKeys().map(secOf));
   const nav=`<div class="pf wide dnav" role="navigation" aria-label="Details sections"><span class="dseg">${SECS.map(([id,t],i)=>`<button type="button" data-dsec="${id}"${i?"":' aria-current="true"'}>${t}${miss.has(id)?'<span class="sdot" aria-label="needs a field before sending"></span>':""}</button>`).join("")}</span></div>`;
   return (nav+SECS.map(([id,t,keys])=>`<div class="pf wide dsech" id="dsec-${id}"><h3>${t}</h3></div>`+keys.map(k=>m[k]||"").join("")
-    +(id==="cust"?(P.assoc||["p2","p3","p4"].some(k=>TF&&TF[k])?["p2","p3","p4","p5","p6"].map(k=>m[k]||"").join(""):`<div class="pf wide"><button type="button" class="dmore" data-dassoc>+ Add associated party</button></div>`):"")).join("")+`<div class="pf wide dspacer" aria-hidden="true"></div>`).replace(/Associated Party ([2-4])/g,(m,n)=>TF&&TF.roles&&TF.roles["p"+n]||m).replace('id="pf-po" data-tf="po"','id="pf-po" data-tf="po" maxlength="20"').replace(/(id="pf-exp" value=")[^"]*/,(m,a)=>TF?.fromNew&&TF.expNew?a+TF.expNew:m); };
+    +(id==="cust"?(P.assoc||["p2","p3","p4"].some(k=>TF&&TF[k])?["p2","p3","p4","p5","p6"].map(k=>m[k]||"").join(""):`<div class="pf wide"><button type="button" class="dmore" data-dassoc>+ Add associated party</button></div>`):"")).join("")+`<div class="pf wide dspacer" aria-hidden="true"></div>`).replace(/Associated Party ([2-4])/g,(m,n)=>TF&&TF.roles&&TF.roles["p"+n]||m).replace('id="pf-po" data-tf="po"','id="pf-po" data-tf="po" maxlength="20"').replace(/(id="pf-exp" value=")[^"]*/,(m,a)=>TF?.fromNew&&TF.expNew?a+TF.expNew:m).replace('<div class="pf pf-addwrap">',(TF?.sc2?pf("sc2","Sales Consultant 2","clook",{ph:"Choose a Sales Consultant"}):"")+(TF?.sc3?pf("sc3","Sales Consultant 3","clook",{ph:"Choose a Sales Consultant"}):"")+'<div class="pf pf-addwrap">'); };
 PT_NAMES[5]="Quote details";
 /* Adding the homeowner later (SC call, Dec 8: she often learns who the homeowner is after the quote exists, then has to retype their
    address on Header and Shipping): in Details the Associated Party lookups list the client accounts, and Delivery Address lists the
@@ -442,7 +442,17 @@ function ncStatHtml(){ return `<div class="pf ncstat"><div class="pf-l"><label i
   <div class="ncwrap"><div class="pf-box ncstatbox">${ppButton("nc-stat",{opts:NC_STAT.map(ncStatName),cur:ncStatName(NC.stat),pick:v=>{ NC.stat=NC_STAT.find(s=>ncStatName(s)===v); },label:"nc-stat-l",attrs:' aria-required="true"'})}<span class="pf-caret" aria-hidden="true"></span></div>${ppList("nc-stat","nc-stat-l")}</div>
 </div>`; }
 /* step 2's one-line version (Sam, Dec 8, so both steps fit at 1440x900); the note about Payer, Cost Center and the expiry is its tooltip */
-function ncDefLine(){ const c=NC.cust; return `<div title="Cost Center comes from your showroom once the quote is created. You can change these later in Details, and the expiry can be extended."><b>Filled in for you:</b> Responsible <b>Samantha Havas (you)</b> · Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days"}</b> · Cost Center from your showroom</div>`; }
+function ncDefLine(){ const c=NC.cust; return `<div title="Cost Center comes from your showroom once the quote is created. You can change these later in Details, and the expiry can be extended."><b>Filled in for you:</b> Responsible <b>Samantha Havas (you)</b> · Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days"}</b> · Cost Center from your showroom</div>${ncScLine()}`; }
+/* sales consultants under Filled in for you (Sam, Dec 9): you, plus up to two more, as Header Information allows three; saved as Sales
+   Consultant 2 and 3 in Details. The only field production's tabs have that the form didn't, besides accessorial terms, parties 5 and 6
+   and project element, which stay in Details */
+const NC_SCS=["Jordan Lee","Casey Morgan","Riley Chen","Taylor Brooks","Morgan Patel","Jamie Ortiz","Sam Okafor"]; /* the Quotes list's other consultants (QL's SCS, which is closed over) */
+function ncScLine(){ const free=NC_SCS.filter(n=>!NC.scs.includes(n));
+  const more=NC.scs.map(n=>` · <b>${e_(n)}</b><button type="button" class="ncscrm" data-ncscrm="${e_(n)}" aria-label="Remove ${e_(n)}">×</button>`).join("");
+  const add=NC.scs.length>=2?"":NC.scPick
+    ?` · <select id="nc-scadd" class="ncscsel" aria-label="Add a sales consultant"><option value="" selected disabled>Choose a consultant</option>${free.map(n=>`<option>${e_(n)}</option>`).join("")}</select>`
+    :` · <button type="button" class="nclink" data-ncscadd>+ Add a consultant</button>`;
+  return `<div>Sales consultant${NC.scs.length?"s":""} <b>Samantha Havas (you)</b>${more}${add}</div>`; }
 function ncDefHtml(){ const c=NC.cust;
   return `<div><b>Filled in for you:</b> Responsible <b>Samantha Havas (you)</b> · Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days, or 18 months if Commercial"}</b></div>
     <div class="ncnote">Payer comes from the customer in M3, and Cost Center from your showroom, once the quote is created. You can change these later in Details, and the expiry can be extended.</div>`; }
@@ -650,11 +660,15 @@ nc.addEventListener("keydown",ev=>{ const k=ev.target.dataset?.ncp; if(!k) retur
 nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-ncpo]"); if(!o) return; ev.preventDefault(); const [k,i]=o.dataset.ncpo.split("|"); ncPPick(k,+i); });
 nc.addEventListener("focusout",ev=>{ const k=ev.target.dataset?.ncp; if(k) setTimeout(()=>{ const ul=q("#nc-p-"+k+"-list"); if(ul&&document.activeElement?.id!=="nc-p-"+k){ ul.hidden=true; q("#nc-p-"+k)?.setAttribute("aria-expanded","false"); } },0); });
 nc.addEventListener("focusin",ev=>{ const k=ev.target.dataset?.ncp; if(k&&!NC.pt[k].v&&NC.pt[k].q) ncPList(k); });
+nc.addEventListener("click",ev=>{ if(ev.target.closest("[data-ncscadd]")){ NC.scPick=true; ncRefresh("#nc-scadd"); return; }
+  const rm=ev.target.closest("[data-ncscrm]"); if(rm){ NC.scs=NC.scs.filter(n=>n!==rm.dataset.ncscrm); ncRefresh("[data-ncscadd]"); return; } });
+nc.addEventListener("change",ev=>{ const t=ev.target; if(t.id==="nc-scadd"&&t.value){ NC.scs.push(t.value); NC.scPick=false; ncRefresh(NC.scs.length>=2?`[data-ncscrm="${t.value}"]`:"[data-ncscadd]"); } });
+nc.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&ev.target.id==="nc-scadd"){ ev.stopPropagation(); NC.scPick=false; ncRefresh("[data-ncscadd]"); } },true);
 nc.addEventListener("click",ev=>{ const ch=ev.target.closest("[data-ncpchg]"); if(ch){ const k=ch.dataset.ncpchg; NC.pt[k].v=null; NC.pt[k].q=""; ncRefresh("#nc-p-"+k); return; }
   const cr=ev.target.closest("[data-nccreate]"); if(cr) ncCCOpen(cr.dataset.nccreate,NC.pt[cr.dataset.nccreate].q.trim()); });
 nc.addEventListener("change",ev=>{ const t=ev.target; if(t.name==="ncaddr"){ NC.addr=t.value; ncRefresh(`input[name="ncaddr"][value="${NC.addr}"]`); }
   else if(t.dataset?.ncf){ NC[t.dataset.ncf]=t.value; if(t.dataset.ncf==="addr"||t.dataset.ncf==="payer") ncPrefill(); ncRefresh("#"+t.id); } });
-function openCreate(){ NC={cust:null,query:"",act:0,res:[],sub:"",rdd:"",conv:"",spec:null,squery:"",sact:0,sres:[],desc:"",stat:NC_STAT[0],tried:false,
+function openCreate(){ NC={cust:null,query:"",act:0,res:[],sub:"",rdd:"",conv:"",spec:null,squery:"",sact:0,sres:[],desc:"",stat:NC_STAT[0],tried:false,scs:[],scPick:false,
   pt:{own:{v:null,q:"",act:0,res:[]},arch:{v:null,q:"",act:0,res:[]},gc:{v:null,q:"",act:0,res:[]}},made:[],addr:"",shipto:"",billto:"",payer:"cust",svc:"",proj:"",po:"",poSet:false,cc:null,step:1}; renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
 function leaveCreate(){ document.body.classList.remove("page-create"); }
 nc.addEventListener("click",ev=>{ if(ev.target.closest("#ncDiscard")){ leaveCreate(); setPage("quotes"); return; }
@@ -667,7 +681,7 @@ nc.addEventListener("submit",ev=>{ ev.preventDefault(); if(q("#ncCreate").getAtt
   if(NC.step!==2){ NC.step=2; renderNc(false); scrollTo(0,0); q("#ncT")?.focus(); return; }
   const c=NC.cust, type=ncType(c), sp=NC.spec, desc=NC.desc.trim(), stat=NC.stat, pts=NC_SLOTS.map(([k])=>NC.pt[k].v);
   const py=ncPayer(), xd=ncExpiry(c), expNew=String(xd.getMonth()+1).padStart(2,"0")+"/"+String(xd.getDate()).padStart(2,"0")+"/"+xd.getFullYear();
-  const s2={expNew,addr:ncAddrText(NC.addr),payer:py.id+" - "+py.name,shipto:NC.shipto,billto:NC.billto,svc:NC.svc,proj:NC.proj,po:(NC.poSet?NC.po:desc).slice(0,20).trim(),
+  const s2={expNew,sc2:NC.scs[0]||"",sc3:NC.scs[1]||"",addr:ncAddrText(NC.addr),payer:py.id+" - "+py.name,shipto:NC.shipto,billto:NC.billto,svc:NC.svc,proj:NC.proj,po:(NC.poSet?NC.po:desc).slice(0,20).trim(),
     p2:pts[0]?ncPLabel(pts[0]):"",p3:pts[1]?ncPLabel(pts[1]):"",p4:pts[2]?ncPLabel(pts[2]):"",roles:{p2:"Homeowner",p3:"Architect or designer",p4:"Contractor"},fromNew:type};
   renderNc(true);
   setTimeout(()=>{ leaveCreate(); const vw=q("#view"), want=type.toLowerCase(); if(vw&&vw.value!==want){ vw.value=want; vw.dispatchEvent(new Event("change",{bubbles:true})); }
@@ -687,7 +701,7 @@ if(typeof renderSend==="function"){ const oRS=renderSend; renderSend=function(){
     ul.insertAdjacentHTML("beforeend",`<li class="spi warn"><span class="spi-ic">${INFO_ICON}</span><div class="spi-tx"><b>No homeowner on this quote<span class="sr"> · To check</span></b><span>Add the homeowner's client account so the order can be found later. Doesn't block sending.</span></div><button type="button" class="splink" data-nchome>Add homeowner</button></li>`);
     sec.hidden=false; }
   return r; }; }
-q("#scenario")?.addEventListener("change",()=>{ if(TF&&TF.fromNew){ delete TF.fromNew; delete TF.expNew; if(TF_BASE){ delete TF_BASE.fromNew; delete TF_BASE.expNew; } renderSend(); } });
+q("#scenario")?.addEventListener("change",()=>{ if(TF&&TF.fromNew){ ["fromNew","expNew","sc2","sc3"].forEach(k=>{ delete TF[k]; if(TF_BASE) delete TF_BASE[k]; }); renderSend(); } });
 /* a quote made in New quote expires when step 2 said (30 days, or 18 months if Commercial, from today), not on the mock quote's date,
    which read "Expired Nov 29, 2026" on a quote created in December (Sam, Dec 9). The mock quote 6000024967 keeps its date. */
 { const g=Object.getOwnPropertyDescriptor(QI,"expires")?.get; if(g) Object.defineProperty(QI,"expires",{configurable:true,get(){ return TF?.fromNew&&TF.expNew?TF.expNew:g.call(QI); }}); } /* another scenario is another quote */
