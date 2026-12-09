@@ -16,8 +16,16 @@ let lastOrd="", last="", restoring=false, ready=false, opened=null, prev="";
 const cur=()=>B.classList.contains("page-order")?{p:"order",ord:lastOrd}
   :B.classList.contains("page-create")?{p:"create"}
   :B.classList.contains("page-home")?{p:"home"}
-  :B.classList.contains("page-quotes")?{p:"quotes"}:{p:"quote"};
-const key=s=>s.p+(s.ord?":"+s.ord:"");
+  :B.classList.contains("page-quotes")?Object.assign({p:"quotes"},window.qlxWhere?.()||{}):{p:"quote"};
+const key=s=>s.p+(s.ord?":"+s.ord:"")+(s.proj?":"+s.proj:""); /* a page, an order or a project is a stop; a tab or view change on the list isn't */
+/* The address says where you are (Sam, Dec 9), so a refresh lands on the same page with the same thing open: ?page=quote, ?page=home,
+   ?page=new (the form, empty, on step 1), ?page=quotes&tab=quotes|orders|projects|archived, ?page=project&project=<name>&tab=…[&from=projects|orders],
+   ?page=order&order=<number>. The start-up at the end of quotes-list.js reads it. Every other parameter (scenario, view, nav, v1) and the hash stay */
+const addr=s=>{ try{ const u=new URL(location.href), P=u.searchParams; ["page","tab","project","from","order"].forEach(k=>P.delete(k));
+  P.set("page",s.p==="create"?"new":s.p==="quotes"&&s.proj?"project":s.p);
+  if(s.p==="order"&&s.ord) P.set("order",s.ord);
+  if(s.p==="quotes"){ if(s.proj){ P.set("project",s.proj); if(s.from) P.set("from",s.from); } if(s.tab) P.set("tab",s.tab); }
+  return u.href; }catch(e){ return location.href; } };
 const qid=()=>((q("#quoteTitle")?.textContent||"").match(/\d{8,}/)||["6000024967"])[0];
 if(window.qomOpenOrder){ const o=window.qomOpenOrder; window.qomOpenOrder=function(ord){ lastOrd=String(ord); return o.apply(this,arguments); }; }
 
@@ -26,13 +34,14 @@ const rs=history.replaceState.bind(history);
 history.replaceState=function(s,t,u){ const n=history.state&&history.state.qomNav; return rs(n&&!(s&&s.qomNav)?Object.assign({},s||{},{qomNav:n}):s,t,u); };
 
 /* ---------- 1. Back and Forward ---------- */
-function changed(){ if(!ready) return; const s=cur(), k=key(s); if(k===last) return;
-  const from=last; last=k;
+let lastFull="";
+function changed(){ if(!ready) return; const s=cur(), k=key(s), full=JSON.stringify(s); if(k===last&&full===lastFull) return;
+  const from=last, same=k===last; last=k; lastFull=full;
   if(s.p==="quote") opened={kind:"quote",id:qid()}; else if(s.p==="order") opened={kind:"order",ord:s.ord};
   if(s.p==="quotes"&&/^(quote|order)/.test(from)) setTimeout(()=>mark(true),60);
   if(restoring) return;
-  if(s.p==="create"||from.startsWith("create")){ try{ rs({qomNav:s},"",location.href); }catch(e){} return; } /* the form replaces, so Back skips it */
-  try{ history.pushState({qomNav:s},"",location.href); }catch(e){} }
+  if(same||s.p==="create"||from.startsWith("create")){ try{ rs({qomNav:s},"",addr(s)); }catch(e){} return; } /* a tab or view change on the list only updates the address; the form replaces, so Back skips it */
+  try{ history.pushState({qomNav:s},"",addr(s)); }catch(e){} }
 let tm=0; new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(changed,0); }).observe(B,{attributes:true,attributeFilter:["class"]});
 
 addEventListener("popstate",ev=>{ const s=ev.state&&ev.state.qomNav; if(!s) return;
@@ -41,12 +50,13 @@ addEventListener("popstate",ev=>{ const s=ev.state&&ev.state.qomNav; if(!s) retu
   if(s.p==="quote"){ if(window.qlxOpenQuote) window.qlxOpenQuote(qid()); else setPage("quote"); }
   else if(s.p==="home"&&window.qomOpenHome) window.qomOpenHome();
   else if(s.p==="order"&&s.ord&&window.qomOpenOrder){ setPage("quotes"); window.qomOpenOrder(s.ord); }
-  else setPage("quotes");
+  else if(s.p==="create"&&window.qomOpenCreate){ setPage("quotes"); window.qomOpenCreate(); }
+  else { setPage("quotes"); window.qlxGoto?.(s); } /* the tab, the Lost and archived view or the project the entry had */
   setTimeout(()=>{ changed(); restoring=false; },20); });
 
-/* start once every layer's start-up has settled (the list opens itself after a tick, Home after 200ms) */
-addEventListener("load",()=>setTimeout(()=>{ const s=cur(); last=key(s); if(s.p==="quote") opened={kind:"quote",id:qid()};
-  try{ rs(Object.assign({},history.state||{},{qomNav:s}),"",location.href); }catch(e){} ready=true; },400));
+/* start once every layer's start-up has settled (the list opens itself after a tick, Home after 200ms); the address then says where you are */
+addEventListener("load",()=>setTimeout(()=>{ const s=cur(); last=key(s); lastFull=JSON.stringify(s); if(s.p==="quote") opened={kind:"quote",id:qid()};
+  try{ rs(Object.assign({},history.state||{},{qomNav:s}),"",addr(s)); }catch(e){} ready=true; },400));
 
 /* ---------- 2. the quote or order you came from ---------- */
 function rowOf(){ if(!opened) return null;
@@ -60,7 +70,8 @@ function mark(arrive){ document.querySelectorAll("#quotesPage tr.qlxlast").forEa
   if(r.top<top||r.bottom>innerHeight-24) tr.scrollIntoView({block:"center"});
   tr.querySelector("a[data-qlxopen]")?.focus({preventScroll:true}); }
 /* the list draws itself again on every search, filter, sort and page: put the mark back */
-let mt=0; const qp=q("#quotesPage"); if(qp) new MutationObserver(()=>{ clearTimeout(mt); mt=setTimeout(()=>{ if(B.classList.contains("page-quotes")&&opened){ const tr=rowOf(); if(!tr||!tr.classList.contains("qlxlast")) mark(false); } },30); }).observe(qp,{childList:true,subtree:true});
+let mt=0; const qp=q("#quotesPage"); if(qp) new MutationObserver(()=>{ clearTimeout(mt); mt=setTimeout(()=>{ if(B.classList.contains("page-quotes")&&opened){ const tr=rowOf(); if(!tr||!tr.classList.contains("qlxlast")) mark(false); }
+  if(B.classList.contains("page-quotes")) changed(); /* a tab, the Lost and archived view or a project changed without a page change: the address follows */ },30); }).observe(qp,{childList:true,subtree:true});
 
 /* ---------- 3. Enter in Quick view opens it ---------- */
 document.addEventListener("keydown",ev=>{ if(ev.key!=="Enter"||ev.defaultPrevented||ev.metaKey||ev.ctrlKey||ev.altKey) return;

@@ -1312,6 +1312,17 @@ document.addEventListener("click",ev=>{ if(!X.on||!(X.pages||X.split)) return; c
   if(t==="quotes") return; /* v2's own data-nav handler opens the page */
   ev.preventDefault(); ev.stopImmediatePropagation(); setPage("quotes"); scrollTo(0,0); },true);
 window.qlxShowTab=t=>{ if(TABS[t]) setTab(t); };
+/* Where you are in the list, for the address (Sam, Dec 9: a refresh must stay on the page with the same thing open). wayback.js writes it
+   (?page=quotes&tab=quotes|orders|projects|archived, or ?page=project&project=<name>&tab=…&from=projects|orders) and the start-up below
+   and Back / Forward read it with qlxGoto. Only the tab, the Lost and archived view and an open project: not the search, filters or Quick view */
+window.qlxWhere=()=>X.on?{tab:X.archV?"archived":X.tab,proj:X.proj||"",from:X.proj&&X.projFrom&&X.projFrom!=="quotes"?X.projFrom:""}:null;
+window.qlxGoto=s=>{ if(!X.on||!s) return; closePops(); const tabOf=t=>TABS[t]&&!(t==="projects"&&V1)?t:"";
+  if(s.proj&&projList().some(P=>P.name===s.proj)){ X.proj=""; X.archV=false; openProject(s.proj); X.projFrom=tabOf(s.from)||"quotes";
+    const t=tabOf(s.tab); if(t&&t!=="projects"&&t!==X.tab) setTab(t); else { render(); navLabels(); } return; }
+  X.proj=""; const want=s.tab==="archived"?"quotes":s.tab, t=tabOf(want)||X.tab, av=s.tab==="archived"&&t==="quotes", sw=t!==X.tab;
+  if(sw) setTab(t); /* setTab renders, with the archived view off */
+  if(!sw||av){ X.archV=av; if(av){ X.arch=false; X.page=1; X.found=""; } render(); }
+  navLabels(); };
 function setText(el,t){ if(!el) return; const rl=el.querySelector(".rl"); if(rl){ rl.textContent=t; return; }
   const n=[...el.childNodes].reverse().find(c=>c.nodeType===3&&c.textContent.trim()); if(n) n.textContent=t; else el.append(t); }
 function navLabels(){ const t=X.on?pageName():"Quotes", nm=X.on?(X.pages?"Quotes":NAME):"Quotes";
@@ -1364,9 +1375,17 @@ addEventListener("load",()=>{ if(X.on) render(); }); /* again once Home (a later
 setTimeout(()=>{ /* the address as opened: v2 writes ?scenario=fresh into the address bar while it loads */
   let href=location.href; try{ href=performance.getEntriesByType("navigation")[0]?.name||href; }catch(e){}
   const u=new URL(href).searchParams, pg=(u.get("page")||"").toLowerCase();
-  if(pg==="quote"||u.has("scenario")||u.has("view")) return;
-  if(pg==="home"){ setTimeout(()=>{ window.qomOpenHome?.(); try{ history.replaceState(history.state,"",href); }catch(e){} },200); return; } /* after the quote page's own start-up, which leaves Home */
+  const back=()=>{ try{ history.replaceState(history.state,"",href); }catch(e){} }; /* drop the ?scenario=fresh v2 added, so a refresh stays here */
+  /* ?page= says where you were (Sam, Dec 9; wayback.js writes it on every move), so a refresh lands there: quote, home, new (the form, empty),
+     order&order=<number>, quotes&tab=…, project&project=<name>. A scenario or view with no page still opens the quote page */
+  if(pg==="quote"||(!pg&&(u.has("scenario")||u.has("view")))) return;
+  if(pg==="home"){ setTimeout(()=>{ window.qomOpenHome?.(); back(); },200); return; } /* after the quote page's own start-up, which leaves Home */
   if(X.on) setPage("quotes");
-  try{ history.replaceState(history.state,"",href); }catch(e){} /* drop the ?scenario=fresh v2 added, so a refresh stays here */ },0);
+  /* the order page and the form are later layers, and the page is big enough that the parser yields between scripts, so they may not have run yet */
+  const rest=()=>{ if(pg==="order"&&u.get("order")&&window.qomOpenOrder) window.qomOpenOrder(u.get("order"));
+    else if(pg==="new"&&window.qomOpenCreate) window.qomOpenCreate();
+    else if(pg==="quotes"||pg==="project") window.qlxGoto?.({tab:u.get("tab")||"",proj:pg==="project"?u.get("project")||"":"",from:u.get("from")||""});
+    back(); };
+  if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",rest,{once:true}); else rest(); },0);
 })();
 </script>

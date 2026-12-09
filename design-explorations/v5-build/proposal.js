@@ -709,6 +709,8 @@ q("#scenario")?.addEventListener("change",()=>{ if(TF&&TF.fromNew){ ["fromNew","
 document.addEventListener("click",ev=>{ if(!ev.target.closest("[data-nchome]")) return; P.assoc=true; setPTab(5); renderPTab(); const f=q("#pf-p2"); f?.scrollIntoView({block:"center"}); f?.focus(); });
 document.addEventListener("click",ev=>{ if(ev.target.closest("#propNew")){ ev.preventDefault(); if(!P.on){ P.on=true; const w=q("#propOn"); if(w) w.checked=true; try{ localStorage.setItem("qom-v5-proposal","on"); }catch(e){} apply(); } openCreate(); return; } if(P.on&&ev.target.closest("#qlNew")){ ev.preventDefault(); ev.stopPropagation(); openCreate(); } },true);
 const oSetPage=setPage; setPage=function(p){ leaveCreate(); return oSetPage.apply(this,arguments); };
+/* for ?page=new (the start-up at the end of quotes-list.js) and Back / Forward (wayback.js): the form, empty, on step 1 (Sam, Dec 9) */
+window.qomOpenCreate=()=>{ if(!P.on){ P.on=true; const w=q("#propOn"); if(w) w.checked=true; try{ localStorage.setItem("qom-v5-proposal","on"); }catch(e){} apply(); } openCreate(); };
 
 /* ---------- the switch in the demo bar ---------- */
 function apply(){
