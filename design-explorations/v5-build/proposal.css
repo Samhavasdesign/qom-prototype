@@ -784,13 +784,12 @@ html:not(.warm) #ptForm .pf-seg button[aria-checked="true"]{border-color:var(--i
    the filled Save button already says there's something to save. Save failed keeps its red icon. */
 html body .pb-dot{background:var(--ink-2,#68696f)}
 html body .pb-st .unsaved{color:var(--ink)} /* "3 lines changed" in ink, not red, for the same reason */
-/* (2) Under the tab row the search controls sit on the page, not in a tinted card: the tab underline, a gold card and the results
-   were three bands of chrome above the first result. A hairline under the controls separates them from the results that scroll under. */
-html.warm body.proposal.pt-top #searchPane .shead,html body.proposal.pt-top #searchPane .shead{background:var(--bg,#fff);box-shadow:none;border-radius:0;padding:12px 0;border-bottom:1px solid var(--line,#e5e5e5);--bronze:var(--brand,#8c704e)}
+/* (2) The light gold search card stays under the tab row (Sam, Dec 9: tried without it, put back; it matches the Quotes list's
+   header, the band of controls over the list they drive). With its 12px padding, Adding to starts on the same line as the other tabs. */
 /* (3) The rooms count is a menu button that looks like one: a 32px outline control (the table toolbar size) with ink text,
    hovering in the navy wash like the filter pills; it read as a grey count with a stray chevron. */
 .qtcount .rjump{min-height:32px;margin:-6px 0 -6px 4px;padding:0 6px 0 10px;gap:4px;border:1px solid var(--control-line,#8a8a8a);background:var(--bg,#fff);color:var(--ink);font-weight:500;border-radius:var(--r-sm,2.4px)}
 .qtcount .rjump:hover,.qtcount .rjump[aria-expanded="true"]{text-decoration:none;color:var(--ink);background:var(--navy-wash,#eef1f6)}
 /* (4) The three tabs start their content on one line, 12px into the pane, where Details' section track already sat:
-   Products' Adding to was 12px higher once its card went, and Payments 8px lower (the pane's 20px top padding). */
+   Payments was 8px lower (the pane's 20px top padding). */
 html body.proposal.pt-top #ptView:has(#ptForm > .pay){padding-top:12px !important} /* the base .ptview rule is !important */
