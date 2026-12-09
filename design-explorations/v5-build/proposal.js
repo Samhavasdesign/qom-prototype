@@ -60,7 +60,8 @@ const tools=document.createElement("nav"); tools.className="ptools"; tools.setAt
     if(tn){ if(tn._o==null) tn._o=tn.nodeValue; tn.nodeValue=on?tn._o.replace(/^\s*Edit Quote:\s*/,"Quote "):tn._o; }
     const f=q(".pfacts"), t=q(".ptitle"); if(!f||!t) return;
     if(on&&f.parentElement!==t){ f._next=f.nextSibling; t.insertBefore(f,t.querySelector(".pacts")); } else if(!on&&f.parentElement===t){ t.after(f); } };
-  const sync=()=>{ Object.entries(TT).forEach(([v,c])=>document.body.classList.toggle(c,sel.value===v)); fit(); };
+  let prevTT=null;
+  const sync=()=>{ Object.entries(TT).forEach(([v,c])=>document.body.classList.toggle(c,sel.value===v)); fit(); const now=TT[sel.value]||""; if(prevTT!==null&&now!==prevTT&&typeof renderQuote==="function"){ if(now!=="pt-top"&&S.ptab===6) setPTab(4); renderQuote(); } prevTT=now; };
   /* picked from Quotes & orders, Home, an order or New quote, the scenario opens the quote page, since that's where the tools are (Sam, Dec 9: "I don't see it") */
   sel.addEventListener("change",()=>{ sync(); if(TT[sel.value]&&["page-quotes","page-home","page-create"].some(c=>document.body.classList.contains(c))&&typeof setPage==="function") setPage("quote"); });
   q("#view")?.addEventListener("change",()=>setTimeout(sync,0)); /* setView resets the scenario without a change event */
@@ -912,5 +913,37 @@ apply();
     }); }
   const oRQ=renderQuote; renderQuote=function(){ const r=oRQ.apply(this,arguments); quietPricing(); return r; };
   quietPricing();
+})();
+/* Rooms folded into the quote pane, piloted with the horizontal tabs (Sam, Dec 9: the Rooms flow was confusing; rooms were in three places,
+   the Adding-to picker, the Rooms tool and the room bars, and a click in any did the same thing to the others). In the scenario: no Rooms
+   tab, so the left pane is Products and Details; a folded room bar shows the room's subtotal (before freight and tax) at its right, before
+   the attention pill and the "…", so Collapse all is the rooms overview the tool used to be; and the toolbar's "2 rooms" is a menu of the
+   rooms (name, line count and subtotal, the attention count, "Adding here" on the room you're adding to): a pick scrolls to the room and makes
+   it the one you're adding to, as the Rooms tool's rows did. Arrow keys move, Esc closes and returns focus. Drag to reorder is still on the
+   bars. Undone when the scenario changes (the bars and toolbar re-render without these). `.rsub`, `.rjump`, `.rjmenu` in proposal.css */
+(function(){
+  const q=s=>document.querySelector(s), on=()=>document.body.classList.contains("pt-top");
+  const sub=r=>r.lines.reduce((a,l)=>a+l.qty*l.unit,0);
+  const CHEV='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+  let open=false;
+  const menu=rs=>`<div class="lmenu rjmenu" role="menu" aria-label="Rooms on this quote">${rs.map(r=>{ const a=roomAttention(r), cur=S.room===r.name, k=r.lines.length;
+    return `<button type="button" role="menuitem" data-rjgo="${esc(r.name)}"${cur?' aria-current="true"':""}><span class="rjname">${esc(r.name)}${cur?'<span class="rjcur">Adding here</span>':""}</span><span class="rjmeta">${k} line${k===1?"":"s"}${k?` · ${money(sub(r))}`:""}</span>${a.n?`<span class="rjwarn ${a.sev}" title="${a.n} line${a.n===1?"":"s"} need${a.n===1?"s":""} attention">${a.n}</span>`:""}</button>`; }).join("")}</div>`;
+  function paint(){ if(!on()) return;
+    if(S.ptab===6) setPTab(4); /* the tab is hidden in this scenario */
+    document.querySelectorAll("#rooms .rmblock").forEach(b=>{ const h=b.querySelector(".roomhdr"), ch=h&&h.querySelector(".rchev"), end=h&&h.querySelector(".hdrend"); if(!h||!end||h.querySelector(".rsub")) return;
+      if(ch&&ch.getAttribute("aria-expanded")==="false"){ const r=S.quote.rooms.find(x=>x.name===b.dataset.rm); if(r&&r.lines.length) end.insertAdjacentHTML("afterbegin",`<span class="rsub" title="Room subtotal, before freight and tax">${money(sub(r))}</span>`); } });
+    const c=q("#qtCount"); if(!c||c.hidden||c.querySelector(".rjump")) return; const rs=S.quote.rooms; if(!rs.length) return;
+    const rc=`${rs.length} room${rs.length===1?"":"s"}`; if(!c.innerHTML.includes(rc)) return;
+    c.innerHTML=c.innerHTML.replace(rc,`<span class="rjwrap"><button type="button" class="rjump" aria-haspopup="menu" aria-expanded="${open}" title="Jump to a room">${rc}${CHEV}</button>${open?menu(rs):""}</span>`); }
+  const oRQ=renderQuote; renderQuote=function(){ const r=oRQ.apply(this,arguments); paint(); return r; };
+  function go(name){ pickRoom(name); const blk=document.querySelector(`#rooms .rmblock[data-rm="${CSS.escape(name)}"]`); if(blk&&typeof revealBelowHeader==="function") revealBelowHeader(blk); }
+  document.addEventListener("click",ev=>{ if(!on()) return;
+    const b=ev.target.closest(".rjump"); if(b){ open=!open; renderQuote(); if(open) q(".rjmenu button[aria-current='true']")?.focus()||q(".rjmenu button")?.focus(); else q(".rjump")?.focus(); return; }
+    const g=ev.target.closest("[data-rjgo]"); if(g){ open=false; go(g.dataset.rjgo); return; }
+    if(open&&!ev.target.closest(".rjwrap")){ open=false; renderQuote(); } });
+  document.addEventListener("keydown",ev=>{ if(!open||!on()) return;
+    if(ev.key==="Escape"){ ev.preventDefault(); open=false; renderQuote(); q(".rjump")?.focus(); return; }
+    if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ const it=[...document.querySelectorAll(".rjmenu button")]; if(!it.length) return; ev.preventDefault(); const i=it.indexOf(document.activeElement); it[(i+(ev.key==="ArrowDown"?1:-1)+it.length)%it.length].focus(); } });
+  if(on()) paint();
 })();
 </script>

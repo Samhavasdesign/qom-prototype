@@ -650,3 +650,20 @@ html body.proposal.pt-top .qtools{margin-top:0}
 
 /* Details' section links (plain 13px links in place of the segmented track) were tried under the horizontal tabs for an hour on Dec 9 and
    reverted: Sam preferred the track. See CLAUDE.md */
+
+/* Rooms folded into the quote pane (the horizontal-tabs scenario, Sam, Dec 9): no Rooms tab; a folded bar's subtotal; the toolbar's rooms menu */
+body.pt-top .ptool[data-ptab="6"]{display:none}
+.roomhdr .rsub{font-size:12px;font-weight:500;font-variant-numeric:tabular-nums;opacity:.85}
+.rjwrap{position:relative;display:inline-block}
+.qtcount .rjump{display:inline-flex;align-items:center;gap:2px;min-height:44px;margin:-14px 0;padding:0 2px;border:0;background:none;font:inherit;color:var(--ink-2);cursor:pointer;border-radius:var(--r-sm)}
+.qtcount .rjump:hover,.qtcount .rjump[aria-expanded="true"]{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.qtcount .rjump svg{flex:none}
+.qtcount .rjump:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
+.rjmenu{left:0;right:auto;top:calc(100% + 6px);min-width:280px;max-height:60vh;overflow:auto;white-space:normal}
+.rjmenu button{gap:10px;padding:8px 14px}
+.rjmenu .rjname{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px}
+.rjmenu button[aria-current="true"] .rjname{font-weight:500}
+.rjmenu .rjcur{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--navy-wash,#eef1f6);color:var(--navy,#001E52);font-size:12px;font-weight:500}
+.rjmenu .rjmeta{font-size:12px;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rjmenu .rjwarn{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--block-bg);color:var(--block);font-size:12px;font-weight:500}
+.rjmenu .rjwarn.risk{background:var(--amber-bg);color:var(--amber)}
