@@ -1229,4 +1229,15 @@ apply();
     return r; }; }
   document.addEventListener("click",e=>{ if(!e.target.closest("[data-paygo]")) return; if(typeof setPTab==="function"){ if(window.P) P.fold=false; setPTab(7); } });
 })();
+/* The left pane fits the window under the tool tabs (Sam, Dec 9: "I scroll the left panel down to a certain place, then have to
+   scroll the page"). v2 sizes each pane from the work area's top, but with the tabs on top the tab row sits above the left pane
+   inside the work area, so that pane ran the row's height (52px) under the footer bar and the page scrolled too. This measures how
+   far the visible left pane starts below the work area and the CSS takes it off; it runs whenever v2 refits the panes. */
+(function(){
+  const set=()=>{ const w=document.getElementById("work"), p=["ptView","searchPane"].map(i=>document.getElementById(i)).find(e=>e&&e.offsetParent);
+    const off=w&&p&&document.body.classList.contains("pt-top")?Math.max(0,Math.round(p.getBoundingClientRect().top-w.getBoundingClientRect().top)):0;
+    document.documentElement.style.setProperty("--pt-left-off",off+"px"); };
+  const f0=window.fitPanes; if(typeof f0==="function") window.fitPanes=function(){ const r=f0.apply(this,arguments); set(); return r; };
+  new ResizeObserver(set).observe(document.body); addEventListener("resize",set); set();
+})();
 </script>

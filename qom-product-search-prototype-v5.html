@@ -5236,6 +5236,14 @@ html body .pb-st .unsaved{color:var(--ink)} /* "3 lines changed" in ink, not red
 /* (4) The three tabs start their content on one line, 12px into the pane, where Details' section track already sat:
    Payments was 8px lower (the pane's 20px top padding). */
 html body.proposal.pt-top #ptView:has(#ptForm > .pay){padding-top:12px !important} /* the base .ptview rule is !important */
+/* Pane heights (Sam, Dec 9). The left pane under the tool tabs loses the tab row's height (--pt-left-off, set in proposal.js), so it ends
+   at the footer bar like the quote pane. And the floor is 240px, not v2's 480: on a laptop window (about 630px tall) 480 was more than
+   the room left under the header, so both panes ran under the footer and the page scrolled as well as the pane. */
+@media (width >= 768px){
+  html body.proposal .work[data-layout="split"] .pane{height:max(240px,calc(100vh - var(--work-top,0px) - var(--bar-h,0px)))}
+  html.warm body.proposal.pt-top #ptView{margin-bottom:0} /* the card's 6px shadow margin (color.css) pushed the page 6px past the window */
+  html body.proposal.pt-top .work[data-layout="split"] :is(#searchPane,#ptView){height:max(240px,calc(100vh - var(--work-top,0px) - var(--bar-h,0px) - var(--pt-left-off,0px)))}
+}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
@@ -6467,6 +6475,17 @@ apply();
     t.insertAdjacentHTML("beforeend",`<hr class="bdpay"><span></span><span class="lb">Deposit${d.paid?", paid":" at acceptance"}</span><span class="v">${m(d.dep)}<small class="bdsub">${d.paid?`Paid ${D(d.O.paidDate)}`:`${Math.round(pct()*100)}% of products`}</small></span><span class="lb">Balance at shipping</span><span class="v">${m(d.bal)}<small class="bdsub"><button type="button" class="paybd" data-paygo>How it's worked out</button></small></span>`);
     return r; }; }
   document.addEventListener("click",e=>{ if(!e.target.closest("[data-paygo]")) return; if(typeof setPTab==="function"){ if(window.P) P.fold=false; setPTab(7); } });
+})();
+/* The left pane fits the window under the tool tabs (Sam, Dec 9: "I scroll the left panel down to a certain place, then have to
+   scroll the page"). v2 sizes each pane from the work area's top, but with the tabs on top the tab row sits above the left pane
+   inside the work area, so that pane ran the row's height (52px) under the footer bar and the page scrolled too. This measures how
+   far the visible left pane starts below the work area and the CSS takes it off; it runs whenever v2 refits the panes. */
+(function(){
+  const set=()=>{ const w=document.getElementById("work"), p=["ptView","searchPane"].map(i=>document.getElementById(i)).find(e=>e&&e.offsetParent);
+    const off=w&&p&&document.body.classList.contains("pt-top")?Math.max(0,Math.round(p.getBoundingClientRect().top-w.getBoundingClientRect().top)):0;
+    document.documentElement.style.setProperty("--pt-left-off",off+"px"); };
+  const f0=window.fitPanes; if(typeof f0==="function") window.fitPanes=function(){ const r=f0.apply(this,arguments); set(); return r; };
+  new ResizeObserver(set).observe(document.body); addEventListener("resize",set); set();
 })();
 </script>
 <style>/* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332). On while body has .qlx-on (demo bar switch) ==== */

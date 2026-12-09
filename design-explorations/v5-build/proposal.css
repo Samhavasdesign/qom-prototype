@@ -793,3 +793,11 @@ html body .pb-st .unsaved{color:var(--ink)} /* "3 lines changed" in ink, not red
 /* (4) The three tabs start their content on one line, 12px into the pane, where Details' section track already sat:
    Payments was 8px lower (the pane's 20px top padding). */
 html body.proposal.pt-top #ptView:has(#ptForm > .pay){padding-top:12px !important} /* the base .ptview rule is !important */
+/* Pane heights (Sam, Dec 9). The left pane under the tool tabs loses the tab row's height (--pt-left-off, set in proposal.js), so it ends
+   at the footer bar like the quote pane. And the floor is 240px, not v2's 480: on a laptop window (about 630px tall) 480 was more than
+   the room left under the header, so both panes ran under the footer and the page scrolled as well as the pane. */
+@media (width >= 768px){
+  html body.proposal .work[data-layout="split"] .pane{height:max(240px,calc(100vh - var(--work-top,0px) - var(--bar-h,0px)))}
+  html.warm body.proposal.pt-top #ptView{margin-bottom:0} /* the card's 6px shadow margin (color.css) pushed the page 6px past the window */
+  html body.proposal.pt-top .work[data-layout="split"] :is(#searchPane,#ptView){height:max(240px,calc(100vh - var(--work-top,0px) - var(--bar-h,0px) - var(--pt-left-off,0px)))}
+}
