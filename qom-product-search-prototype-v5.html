@@ -5082,7 +5082,7 @@ body.pt-top.prop-fold .ptfold{margin:0 auto}
    Residential tag and before the actions, wrapping under the title where they don't fit; the header's rule moves to the title row */
 html body.proposal.pt-top .ptitle:has(> #quoteTitle){align-items:center;gap:8px 12px;padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--line)} /* 20px to the rule and 20px under it (Sam, Dec 9: more room under the title row; it was 10 and 12, then 12 and 24, then 20 and 32, which left too much over Products and Details; `:has(> #quoteTitle)` matches the base rule's id weight, which had kept the padding at 2px) */
 html body.proposal.pt-top #quoteTitle{font-size:24px;line-height:32px;margin:0} /* the id beats the 30/36 H1 rule's :is(#quoteTitle) */
-html body.proposal.pt-top .ptitle .ptype:not([hidden]){margin-right:0}
+html body.proposal.pt-top .ptitle .ptype:not([hidden]){margin-right:0;margin-top:0} /* centred on the title line: the 6px lined it up with the infor badge, which this layout doesn't show (Dec 9) */
 html body.proposal.pt-top .ptitle .pfacts{flex:1 1 auto;min-width:0;margin:0 0 0 4px;padding:0;border:0;align-self:center}
 html body.proposal.pt-top .ptitle .pacts{align-self:center;margin:0 0 0 auto}
 html body.proposal.pt-top #ordBanner,html body.proposal.pt-top .main > .ordbn{margin-top:0}
