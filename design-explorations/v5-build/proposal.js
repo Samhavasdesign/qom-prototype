@@ -1220,5 +1220,11 @@ apply();
     return `<div class="pay"><div class="paysum">${head}</div>${why}${d.nc?"":calc+per}${tl}</div>`; };
   /* repaint when the Deposit select or View changes while Payments is open */
   document.addEventListener("change",e=>{ if(S.ptab===7&&e.target.closest("#protoBar")) setTimeout(()=>renderPTab(),0); });
+  /* Full breakdown answers what the client pays now and later too (Sam, Dec 9): Deposit at acceptance and Balance at shipping under the total */
+  if(typeof renderSend==="function"){ const RS=renderSend; window.renderSend=renderSend=function(){ const r=RS.apply(this,arguments); const t=q("#totals"); if(!t) return r;
+    const d=data(); if(!d.L.length||d.nc) return r;
+    t.insertAdjacentHTML("beforeend",`<hr class="bdpay"><span></span><span class="lb">Deposit${d.paid?", paid":" at acceptance"}</span><span class="v">${m(d.dep)}<small class="bdsub">${d.paid?`Paid ${D(d.O.paidDate)}`:`${Math.round(pct()*100)}% of products`}</small></span><span class="lb">Balance at shipping</span><span class="v">${m(d.bal)}<small class="bdsub"><button type="button" class="paybd" data-paygo>How it's worked out</button></small></span>`);
+    return r; }; }
+  document.addEventListener("click",e=>{ if(!e.target.closest("[data-paygo]")) return; if(typeof setPTab==="function"){ if(window.P) P.fold=false; setPTab(7); } });
 })();
 </script>

@@ -770,3 +770,7 @@ html:not(.warm) #ptForm .pf-seg button[aria-checked="true"]{border-color:var(--i
 #ptForm .payev>summary{cursor:pointer;font-size:12px;line-height:16px;color:var(--brand-on-fill,#7a6143);text-decoration:underline}
 #ptForm .payev .paydl{font-size:12px;line-height:16px}
 #ptForm .payempty{margin:0;color:var(--ink-2)}
+#ptForm .paybd,#totals .paybd{padding:0;border:0;background:none;font:inherit;color:var(--brand-on-fill,#7a6143);text-decoration:underline;cursor:pointer}
+#totals .paybd:hover,#ptForm .paybd:hover{color:var(--brand-hover,#5f4b34)}
+#totals hr.bdpay{margin:8px 0 4px}
+#totals .v small.bdsub{display:block;font-size:12px;line-height:16px;color:var(--ink-2)}

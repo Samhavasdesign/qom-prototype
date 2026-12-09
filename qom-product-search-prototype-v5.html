@@ -5213,6 +5213,10 @@ html:not(.warm) #ptForm .pf-seg button[aria-checked="true"]{border-color:var(--i
 #ptForm .payev>summary{cursor:pointer;font-size:12px;line-height:16px;color:var(--brand-on-fill,#7a6143);text-decoration:underline}
 #ptForm .payev .paydl{font-size:12px;line-height:16px}
 #ptForm .payempty{margin:0;color:var(--ink-2)}
+#ptForm .paybd,#totals .paybd{padding:0;border:0;background:none;font:inherit;color:var(--brand-on-fill,#7a6143);text-decoration:underline;cursor:pointer}
+#totals .paybd:hover,#ptForm .paybd:hover{color:var(--brand-hover,#5f4b34)}
+#totals hr.bdpay{margin:8px 0 4px}
+#totals .v small.bdsub{display:block;font-size:12px;line-height:16px;color:var(--ink-2)}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
@@ -6436,6 +6440,12 @@ apply();
     return `<div class="pay"><div class="paysum">${head}</div>${why}${d.nc?"":calc+per}${tl}</div>`; };
   /* repaint when the Deposit select or View changes while Payments is open */
   document.addEventListener("change",e=>{ if(S.ptab===7&&e.target.closest("#protoBar")) setTimeout(()=>renderPTab(),0); });
+  /* Full breakdown answers what the client pays now and later too (Sam, Dec 9): Deposit at acceptance and Balance at shipping under the total */
+  if(typeof renderSend==="function"){ const RS=renderSend; window.renderSend=renderSend=function(){ const r=RS.apply(this,arguments); const t=q("#totals"); if(!t) return r;
+    const d=data(); if(!d.L.length||d.nc) return r;
+    t.insertAdjacentHTML("beforeend",`<hr class="bdpay"><span></span><span class="lb">Deposit${d.paid?", paid":" at acceptance"}</span><span class="v">${m(d.dep)}<small class="bdsub">${d.paid?`Paid ${D(d.O.paidDate)}`:`${Math.round(pct()*100)}% of products`}</small></span><span class="lb">Balance at shipping</span><span class="v">${m(d.bal)}<small class="bdsub"><button type="button" class="paybd" data-paygo>How it's worked out</button></small></span>`);
+    return r; }; }
+  document.addEventListener("click",e=>{ if(!e.target.closest("[data-paygo]")) return; if(typeof setPTab==="function"){ if(window.P) P.fold=false; setPTab(7); } });
 })();
 </script>
 <style>/* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332). On while body has .qlx-on (demo bar switch) ==== */
