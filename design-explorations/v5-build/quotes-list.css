@@ -837,3 +837,10 @@ body.qlx-pages #quotesPage:not(.qlx-inproj) .qlx .qlxtabs{display:none}
 .qlxt .c-ord .qlxqlink:hover,.qlxt .c-ord .qlxqlink:focus-visible{text-decoration:underline;text-underline-offset:3px}
 body.qlx-bronze .qlxt .c-ord .qlxqlink{color:var(--bronze)}
 .qlxqv .paidq.held{color:var(--destructive,#c62828)}
+
+/* a commercial row a residential SC can see but not open (Kelli, Dec 9): the number in plain ink with a lock, Quick view without lines */
+#quotesPage .qlxlock{display:inline-flex;align-items:center;gap:4px;color:var(--ink);font-weight:500;cursor:default}
+#quotesPage .qlxlock svg{color:var(--ink-2,#68696f);flex:none}
+.qvlock{display:flex;gap:8px;align-items:flex-start;margin:16px 0 0;padding:10px 12px;border-radius:var(--r-md,3.2px);background:var(--surface,#f3f3f3);font-size:13px;line-height:18px;color:var(--ink)}
+.qvlock svg{flex:none;margin-top:3px;color:var(--ink-2,#68696f)}
+.qvlock b{font-weight:500}
