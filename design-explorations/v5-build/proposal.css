@@ -208,7 +208,11 @@ html.warm .ncseg input:checked+span{background:var(--navy-wash);border-color:var
 .ncsech{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
 .ncsech h2{margin:0;font-family:var(--sans,inherit);font-size:16px;line-height:24px;font-weight:500;color:var(--ink)}
 .ncct{font-size:13px;color:var(--ink-2);white-space:nowrap}
-.ncsec{display:grid;gap:20px;padding-top:20px;border-top:1px solid var(--line,#e5e5e5)}
+.ncsec{display:grid;gap:20px}
+/* two steps (Sam, Dec 8): step 2 opens with what step 1 set, so the SC keeps their bearings; Back sits apart on the left */
+.ncsech h2:focus{outline:none}
+.ncrecap{margin-top:-8px}
+.ncacts .ncgap{flex:1}
 .nccard .ncsub2{margin-top:-14px}
 .ncgrp{display:grid;gap:2px;margin-bottom:-8px}
 .ncgrp h3{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--ink)}
