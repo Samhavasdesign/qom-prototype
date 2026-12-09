@@ -4676,6 +4676,12 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .ncccres{align-self:end;min-height:36px;display:flex;align-items:center}
 .ncccg .ncnote.wide{margin:0}
 .ncsum .ncct{margin-left:auto}
+.ncctsep{display:flex;flex-direction:column;gap:2px}
+#dpMenu{max-height:280px;overflow:auto;min-width:100%}
+#dpMenu button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left}
+#dpMenu .dpm{font-size:12px;line-height:16px;color:var(--muted-foreground,#666)}
+.pdfpty{display:grid;grid-template-columns:1fr 1fr;gap:4px 24px;margin-top:6px;font-size:inherit}
+.pdfpty span{display:block;font-weight:700;font-size:.85em;text-transform:uppercase}
 .ncdef1{padding:8px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ncl2{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:20px}
 .ncl2 .nclink{height:auto;margin:0}
@@ -5067,8 +5073,34 @@ function missingKeys(){ return [...(SEND.addr?[]:["addr"]),...reqMissing().map(x
 PT_FORMS[5]=()=>{ const m=fieldMap(), miss=new Set(missingKeys().map(secOf));
   const nav=`<div class="pf wide dnav" role="navigation" aria-label="Details sections"><span class="dseg">${SECS.map(([id,t],i)=>`<button type="button" data-dsec="${id}"${i?"":' aria-current="true"'}>${t}${miss.has(id)?'<span class="sdot" aria-label="needs a field before sending"></span>':""}</button>`).join("")}</span></div>`;
   return (nav+SECS.map(([id,t,keys])=>`<div class="pf wide dsech" id="dsec-${id}"><h3>${t}</h3></div>`+keys.map(k=>m[k]||"").join("")
-    +(id==="cust"?(P.assoc||["p2","p3","p4"].some(k=>TF&&TF[k])?["p2","p3","p4","p5","p6"].map(k=>m[k]||"").join(""):`<div class="pf wide"><button type="button" class="dmore" data-dassoc>+ Add associated party</button></div>`):"")).join("")+`<div class="pf wide dspacer" aria-hidden="true"></div>`).replace(/Associated Party ([2-4])/g,(m,n)=>TF&&TF.roles&&TF.roles["p"+n]||m); };
+    +(id==="cust"?(P.assoc||["p2","p3","p4"].some(k=>TF&&TF[k])?["p2","p3","p4","p5","p6"].map(k=>m[k]||"").join(""):`<div class="pf wide"><button type="button" class="dmore" data-dassoc>+ Add associated party</button></div>`):"")).join("")+`<div class="pf wide dspacer" aria-hidden="true"></div>`).replace(/Associated Party ([2-4])/g,(m,n)=>TF&&TF.roles&&TF.roles["p"+n]||m).replace('id="pf-po" data-tf="po"','id="pf-po" data-tf="po" maxlength="20"'); };
 PT_NAMES[5]="Quote details";
+/* Adding the homeowner later (SC call, Dec 8: she often learns who the homeowner is after the quote exists, then has to retype their
+   address on Header and Shipping): in Details the Associated Party lookups list the client accounts, and Delivery Address lists the
+   customer's addresses, then each person's on the quote, as production's picker does (sp-fe buildCustomerWithAllAddresses). */
+const PT_ADDR0=[...PT_ADDRS];
+const dAll=()=>[...NC_MADE,...NC_PARTY];
+const dIdOf=v=>(String(v||"").match(/#(\d+)/)||[])[1];
+function dCust(){ const id=String(TF?.cust||"").split(" ")[0], c=NC_CUST.find(x=>x.id===id); return c?ncCustAt(c):null; }
+function dAddrGroups(){ const g=[], c=dCust();
+  g.push([`Customer · ${c?c.name:"QUALITY FINISHES"}`, c?c.addrs.map(ncAddr):PT_ADDR0]);
+  ["p2","p3","p4","p5","p6"].forEach(k=>{ const p=dAll().find(x=>x.id===dIdOf(TF?.[k])); if(p) g.push([`${TF.roles?.[k]||"Associated party"} · ${p.name} · #${p.id}`,[ncAddr(p)]]); });
+  return g; }
+document.addEventListener("click",ev=>{ const b=ev.target.closest("#ptForm [data-tfgo]"); if(!b||!P.on) return; const k=b.dataset.tfgo;
+  if(k==="addr"){ ev.stopPropagation(); const m=q("#addrMenu"); if(!m) return; if(!m.hidden){ addrMenu(false); return; }
+    const g=dAddrGroups(); PT_ADDRS.length=0; let h=""; g.forEach(([t,as])=>{ h+=`<div class="grp">${e_(t)}</div>`; as.forEach(a=>{ h+=`<button type="button" data-addr="${PT_ADDRS.length}">${e_(a)}</button>`; PT_ADDRS.push(a); }); });
+    m.innerHTML=h; m.hidden=false; q("#pf-addr").setAttribute("aria-expanded","true"); m.querySelector("button")?.focus(); return; }
+  if(/^p[2-6]$/.test(k)){ ev.stopPropagation(); dPartyMenu(b,k); } },true);
+function dPartyMenu(b,k){ q("#dpMenu")?.remove(); const box=b.closest(".pf-box"), role=TF.roles?.[k]||"", kinds=NC_SLOTS.find(x=>x[1]===role)?.[2]||[];
+  const all=dAll(), list=[...all.filter(p=>kinds.includes(p.kind)),...all.filter(p=>!kinds.includes(p.kind))];
+  box.insertAdjacentHTML("beforeend",`<div class="menu pf-menu" id="dpMenu" role="menu"><div class="grp">Client accounts</div>${list.map(p=>`<button type="button" role="menuitem" data-dpk="${k}" data-dpid="${p.id}">${e_(ncPLabel(p))}<span class="dpm">${e_(p.kind)} · ${e_(ncAddr(p))}</span></button>`).join("")}</div>`);
+  q("#dpMenu button")?.focus(); }
+document.addEventListener("click",ev=>{ const o=ev.target.closest("[data-dpid]"); const m=q("#dpMenu");
+  if(o){ const k=o.dataset.dpk, p=dAll().find(x=>x.id===o.dataset.dpid); m?.remove(); if(!p) return; TF[k]=ncPLabel(p); S.dirty=true;
+    if(typeof renderPTab==="function") renderPTab(); if(typeof renderSend==="function") renderSend(); q("#pf-"+k)?.focus();
+    if(!TF.addr) barToast("Added to the quote",`${p.who}'s address is now in Delivery Address's list, under Ship to.`); return; }
+  if(m&&!ev.target.closest("#dpMenu,[data-tfgo]")) m.remove(); });
+document.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&q("#dpMenu")){ const k=q("#dpMenu button")?.dataset.dpk; q("#dpMenu").remove(); q("#pf-"+k)?.focus(); } });
 
 function refreshTools(){
   const n=missingKeys().length, d=q("#pDot"); d.hidden=!n; q("#pDotLbl").textContent=n?`${n} field${n>1?"s":""} needed before you send`:"";
@@ -5135,7 +5167,14 @@ function goField(k){ setPTab(5); const el=q("#pf-"+k); if(el){ el.scrollIntoView
 const pdf=document.createElement("div"); pdf.className="pdfdlg"; pdf.hidden=true;
 pdf.innerHTML=`<div class="pdfcard" role="dialog" aria-modal="true" aria-labelledby="pdfT"><div class="pdfhd"><h2 id="pdfT">Sales quote PDF · preview</h2><button type="button" class="xbtn" id="pdfX" aria-label="Close preview">${IC.x}</button></div><div class="pdfbody" id="pdfBody"></div></div>`;
 document.body.append(pdf);
-function openPdf(){ q("#pdfBody").innerHTML=pdfHtml(); pdf.hidden=false; q("#pdfX").focus(); }
+/* the cover sheet lists everyone on the job with their account number (SC call, Dec 8: in JDE the account number showed there, so a
+   homeowner with no phone or email yet still reads as someone; v2's block was empty) */
+function pdfParties(){ if(!TF) return ""; const rows=[["Primary specifier contact",TF.aspec],['Delivery contact ("Ship To")',TF.shipto],['Payer contact ("Bill To")',TF.billto],
+    ...["p2","p3","p4","p5","p6"].map((k,i)=>[TF.roles?.[k]||"Associated party "+(i+2),TF[k]])].filter(r=>r[1]);
+  const acct=v=>{ if(/#\d+/.test(v)) return v; const nm=String(v).split(" · ").pop(), a=[...dAll(),...NC_CUST].find(x=>x.name===nm); return a?`${v} · #${a.id}`:v; };
+  rows.forEach(r=>r[1]=acct(r[1]));
+  return rows.length?`<div class="pdfpty">${rows.map(([l,v])=>`<div><span>${e_(l)}</span>${e_(v)}</div>`).join("")}</div>`:`<div class="pdfpty"><div>None yet</div></div>`; }
+function openPdf(){ q("#pdfBody").innerHTML=pdfHtml(); q("#pdfBody .pdfsec.tall")?.insertAdjacentHTML("beforeend",pdfParties()); pdf.hidden=false; q("#pdfX").focus(); }
 function closePdf(){ pdf.hidden=true; q("#pPdfBtn").focus(); }
 pdf.addEventListener("click",ev=>{ if(ev.target===pdf||ev.target.closest("#pdfX")) closePdf(); });
 
@@ -5261,9 +5300,9 @@ const NC_STAT=["Predictable (>95%)","Feasible (75% - 95%)","Possible (<75%)","Le
    line 2 holds the apartment or unit, as production's New Client wizard does ("Optional, e.g. Apt 23E"). */
 const NC_PARTY=[
   {id:"30011842",name:"ELLERY MARSH",kind:"Homeowner",a1:"40 Example Park West",a2:"Apt 10B",city:"New York, NY 10023",who:"Ellery Marsh",ct:[{n:"Ellery Marsh",r:"Homeowner",e:"ellery.marsh@example.com"}]},
-  {id:"30011907",name:"PRIYA CALLOWAY",kind:"Homeowner",a1:"484 Harbor Lane",a2:"",city:"Marblehead, MA 01945",who:"Priya Calloway",ct:[]},
+  {id:"30011907",name:"PRIYA CALLOWAY",kind:"Homeowner",a1:"484 Harbor Lane",a2:"",city:"Marblehead, MA 01945",who:"Priya Calloway",ct:[{n:"Priya Calloway",r:"Homeowner",e:""}]},
   {id:"30012033",name:"JONAH WHITCOMBE",kind:"Homeowner",a1:"12 Linden Court",a2:"Unit 3",city:"Greenwich, CT 06830",who:"Jonah Whitcombe",ct:[{n:"Jonah Whitcombe",r:"Homeowner",e:"jonah.w@example.com"}]},
-  {id:"30012118",name:"ROSALIND ABERNATHY",kind:"Homeowner",a1:"220 Example Avenue",a2:"Apt 4C",city:"Chicago, IL 60611",who:"Rosalind Abernathy",ct:[]},
+  {id:"30012118",name:"ROSALIND ABERNATHY",kind:"Homeowner",a1:"220 Example Avenue",a2:"Apt 4C",city:"Chicago, IL 60611",who:"Rosalind Abernathy",ct:[{n:"Rosalind Abernathy",r:"Homeowner",e:""}]},
   {id:"10002210",name:"HIGHGATE BUILDERS",kind:"Contractor",a1:"75 Mill Road",a2:"",city:"Yonkers, NY 10701",who:"Sam Ortega",ct:[{n:"Sam Ortega",r:"Project manager",e:"sam.ortega@example.com"},{n:"Lena Brook",r:"Accounts payable",e:"ap@example.com"}]},
   {id:"10002246",name:"BROOKLINE RENOVATION CO",kind:"Contractor",a1:"9 Station Street",a2:"Suite 200",city:"Brookline, MA 02445",who:"Dee Halvorsen",ct:[{n:"Dee Halvorsen",r:"Owner",e:"dee@example.com"}]},
   {id:"10002291",name:"FENWICK & STRAND",kind:"Contractor",a1:"310 Example Boulevard",a2:"",city:"Stamford, CT 06901",who:"Gil Fenwick",ct:[{n:"Gil Fenwick",r:"Owner",e:"gil@example.com"},{n:"Nora Strand",r:"Accounts payable",e:"nora.strand@example.com"}]},
@@ -5274,9 +5313,10 @@ const NC_PARTY=[
 /* the customer's own addresses and contacts (made up, from its id): production's delivery-address picker lists the customer's addresses
    first, then each associated party's, then the payer's saved delivery addresses (sp-fe buildCustomerWithAllAddresses), and the Delivery
    and Payer contacts are people on the customer's and the payer's accounts (ContactSelectionComponent) */
+const NC_MADE=[]; /* clients created in this visit, for Details after the form closes */
 const NC_FN=["Avery Cole","Jordan Pike","Morgan Shaw","Riley Hart","Casey Lund","Quinn Avery","Drew Patel","Taylor Ross"];
 function ncCustAt(c){ const n=+c.id, st=["Example Street","Market Street","Commerce Way","Harbor Road"][n%4], uk=c.wh.startsWith("UK");
-  const a=[{n:"Main address",a1:`${n%900+12} ${st}`,a2:"",city:uk?`${c.city} EC1A 1AA`:`${c.city} ${String(10000+n%89000).slice(0,5)}`}];
+  const a=[{n:"Main address",a1:`${n%900+12} ${st}`,a2:"",city:uk?`${c.city} EC1A 1AA`:`${c.city} ${({NY:"100",MA:"021",TX:"752",CT:"068",IL:"606",GA:"303",CO:"802",UT:"840",AZ:"852"}[c.city.slice(-2)]||"100")+String(n%100).padStart(2,"0")}`}];
   if(c.wh.endsWith("C")) a.push({n:"Receiving dock",a1:`${n%700+200} Example Industrial Park`,a2:"Dock 4",city:a[0].city});
   const ct=[0,1].map(i=>{ const nm=NC_FN[(n+i*3)%NC_FN.length]; return {n:nm,r:i?"Accounts payable":"Purchasing",e:nm.toLowerCase().replace(" ",".")+"@example.com"}; });
   return {...c,addrs:a,ct,who:c.name}; }
@@ -5316,7 +5356,7 @@ const ncErr=(k,e)=>NC.tried&&e[k]?`<span class="ncerr" id="nc-${k}-err"><svg wid
 const ncDesc=(k,e,hint)=>[hint?`nc-${k}-hint`:"",NC.tried&&e[k]?`nc-${k}-err`:""].filter(Boolean).join(" ");
 /* the sold-to is fixed once the quote exists (Annie, Dec 1: you often don't know who's buying when you quote), so say so before Create,
    in amber with an icon (a risk, never colour alone; Sam, Dec 3), in both states, since Change still works until then */
-const NC_CWARN=`<span class="ncwarn" id="nc-cust-warn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Can't be changed once the quote is created.</span>`;
+const NC_CWARN=`<span class="ncwarn" id="nc-cust-warn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>Pick who's buying: the customer can't be changed once the quote is created.</span>`;
 function ncCustHtml(e){ const c=NC.cust, bad=NC.tried&&e.cust;
   if(c) return `<div class="pf-l"><label for="nc-cust">Customer${NC_REQ}</label></div>
     <div class="pf-box ncpicked"><input id="nc-cust" value="${e_(c.id+" – "+c.name)}" readonly aria-readonly="true" aria-describedby="nc-sum nc-cust-warn"><button type="button" class="ncchg" id="ncChg">Change</button></div>
@@ -5417,7 +5457,7 @@ function ncAddrText(v){ if(!v) return ""; if(v[0]==="c"&&NC.cust){ const a=ncCus
    contact, as production's pickers start there. An account with no contact person (often a homeowner: the SC rarely has a phone or
    email) shows that, and can't be picked. */
 function ncCtGroups(first){ const a=ncAccts(), f=a.findIndex(x=>x[2].id===first?.id); if(f>0) a.unshift(a.splice(f,1)[0]);
-  return a.map(([k,l,p])=>[`${l} · ${p.name}`,p.ct?.length?p.ct.map(c=>[`${c.n} · ${p.name}`,`${c.n} · ${c.r}`]):[["","No contact person on this account",1]]]); }
+  return a.map(([k,l,p])=>[`${l} · ${p.name} · #${p.id}`,p.ct?.length?p.ct.map(c=>[`${c.n} · ${p.name}`,`${c.n} · ${c.r}${c.e?"":" · no email yet"}`]):[["","No contact person on this account",1]]]); }
 /* a party, the delivery address, the payer or a contact can't point at someone who's no longer picked */
 function ncTidy(){ const ok=new Set(ncCtGroups().flatMap(g=>g[1].map(o=>o[0])));
   ["shipto","billto"].forEach(k=>{ if(NC[k]&&!ok.has(NC[k])) NC[k]=""; });
@@ -5429,7 +5469,7 @@ const ncLabRow=(id,l,extra)=>`<div class="pf-l ncl2"><label for="${id}" id="${id
 function ncPartyHtml([k,l,,,hint]){ const s=NC.pt[k];
   if(s.v){ const p=s.v; return `<div class="pf nccust">${ncLabRow("nc-p-"+k,l)}
     <div class="pf-box ncpicked"><input id="nc-p-${k}" value="${e_(ncPLabel(p))}" readonly aria-readonly="true" aria-describedby="nc-p-${k}-sum"><button type="button" class="ncchg" data-ncpchg="${k}">Change</button></div>
-    <span class="pf-hint ncone" id="nc-p-${k}-sum">${p.isNew?"New client · ":""}${p.ct?.length?"":"No contact person · "}${e_(ncAddr(p))}</span></div>`; }
+    <span class="pf-hint ncone" id="nc-p-${k}-sum">${p.isNew?"New client · ":""}${e_(ncAddr(p))}</span></div>`; }
   return `<div class="pf nccust">${ncLabRow("nc-p-"+k,l,`<button type="button" class="nclink" data-nccreate="${k}" aria-label="Create client as the ${l.toLowerCase()}">+ Create client</button>`)}
     <div class="ncwrap"><div class="pf-box nccombo">${IC.search}<input id="nc-p-${k}" data-ncp="${k}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nc-p-${k}-list" autocomplete="off" placeholder="Search clients" value="${e_(s.q)}" aria-describedby="nc-p-${k}-hint"></div><ul class="nclist" id="nc-p-${k}-list" role="listbox" aria-labelledby="nc-p-${k}-l" hidden></ul></div>
     <span class="sr" id="nc-p-${k}-hint">${hint}</span></div>`; }
@@ -5456,7 +5496,7 @@ function ncSec2Html(){ const c=NC.cust, com=c&&ncType(c)==="Commercial", [a,b]=n
   <div class="ncgrp"><h3>Delivery and billing</h3></div>
   <div class="ncrow">${ncAddrHtml()}${ncSelG("nc-shipto","Delivery contact","shipto",ncCtGroups(c),"","Choose")}</div>
   <div class="ncrow">${ncPayerHtml()}${ncSelG("nc-billto","Payer contact","billto",ncCtGroups(ncPayer()),"","Choose")}</div>
-  <div class="ncrow">${ncSelHtml("nc-svc","Service level","svc",NC_SVC.map(x=>[x,x]),"","Choose")}<div class="pf">${ncLabRow("nc-po","Customer PO number")}<div class="pf-box"><input id="nc-po" maxlength="30" autocomplete="off" value="${e_(NC.poSet?NC.po:NC.desc)}" title="Starts as the quote description"></div></div></div>
+  <div class="ncrow">${ncSelHtml("nc-svc","Service level","svc",NC_SVC.map(x=>[x,x]),"","Choose")}<div class="pf">${ncLabRow("nc-po","Customer PO number")}<div class="pf-box"><input id="nc-po" maxlength="20" autocomplete="off" value="${e_((NC.poSet?NC.po:NC.desc).slice(0,20))}" title="Starts as the quote description. Up to 20 characters."></div></div></div>
   <div class="ncrow">${ncSelHtml("nc-proj","Project","proj",NC_PROJ.map(x=>[x,x]),com?"Needed before you send on Commercial quotes.":"",com?"Choose":"None")}</div>
   </section>`; }
 /* party combobox: the customer's pattern, with "Create client" as the list's last option */
@@ -5477,15 +5517,15 @@ function ncPPick(k,i){ const s=NC.pt[k]; if(i>=s.res.length){ ncCCOpen(k,s.q.tri
    Client rank and price category come from the client type (Homeowner and Other only take No rank: Confluence "Client CRUD"). */
 const ncCC=document.createElement("div"); ncCC.className="dlgwrap ncccw"; ncCC.hidden=true; document.body.append(ncCC);
 const NC_KINDS=["Homeowner","Contractor","Architect","Designer","Other"];
-function ncCCOpen(k,name){ NC.cc={k,name:name||"",kind:ncSlot(k)[2][0],a1:"",a2:"",city:"",st:"",zip:"",phone:"",res:k==="own",hasCt:true,fn:"",ln:"",ce:"",cp:"",tried:false};
-  if(k==="own"&&NC.cc.name){ const w=NC.cc.name.trim().split(/\s+/); NC.cc.fn=w[0]||""; NC.cc.ln=w.slice(1).join(" "); }
+function ncCCOpen(k,name){ NC.cc={k,name:name||"",kind:ncSlot(k)[2][0],a1:"",a2:"",city:"",st:"",zip:"",phone:"",res:k==="own",fn:"",ln:"",ce:"",cp:"",tried:false};
+  if(NC.cc.kind==="Homeowner"&&NC.cc.name){ const w=NC.cc.name.trim().split(/\s+/); NC.cc.fn=w[0]||""; NC.cc.ln=w.slice(1).join(" "); }
   const ul=q("#nc-p-"+k+"-list"); if(ul) ul.hidden=true; ncCCRender(false); ncCC.hidden=false; q(NC.cc.name?"#ncc-a1":"#ncc-name")?.focus(); }
 function ncCCClose(){ const k=NC.cc?.k; ncCC.hidden=true; ncCC.innerHTML=""; NC.cc=null; if(k) (q("#nc-p-"+k)||q(`[data-nccreate="${k}"]`))?.focus(); }
 function ncCCErr(){ const c=NC.cc, e={}; if(!c.name.trim()) e.name="Enter the client's name"; if(!c.a1.trim()) e.a1="Enter the street address";
   if(!c.city.trim()) e.city="Enter the city"; if(!/^[A-Za-z]{2}$/.test(c.st.trim())) e.st="Enter the 2-letter state"; if(!/^\d{5}(-\d{4})?$/.test(c.zip.trim())) e.zip="Enter a 5-digit ZIP code";
   if(c.phone.replace(/\D/g,"").length<10) e.phone="Enter a 10-digit phone number";
-  if(c.hasCt){ if(!c.fn.trim()) e.fn="Enter the contact's first name"; if(!c.ln.trim()) e.ln="Enter the contact's last name";
-    if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.ce.trim())) e.ce="Enter the contact's email"; if(c.cp.trim()&&c.cp.replace(/\D/g,"").length<10) e.cp="Enter a 10-digit phone number, or leave it blank"; }
+  if(!c.fn.trim()) e.fn="Enter the contact's first name"; if(!c.ln.trim()) e.ln="Enter the contact's last name";
+  if(c.ce.trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.ce.trim())) e.ce="Enter a valid email, or leave it blank"; if(c.cp.trim()&&c.cp.replace(/\D/g,"").length<10) e.cp="Enter a 10-digit phone number, or leave it blank";
   return e; }
 function ncCCRender(busy){ const c=NC.cc, e=c.tried?ncCCErr():{}, n=Object.keys(e).length, l=ncSlot(c.k)[1].toLowerCase();
   const fld=(id,lab,req,o={})=>`<div class="pf${o.cls?" "+o.cls:""}"><div class="pf-l"><label for="ncc-${id}">${lab}${req?NC_REQ:""}</label></div><div class="pf-box${e[id]?" bad":""}"><input id="ncc-${id}" data-cc="${id}" value="${e_(c[id])}" autocomplete="off"${o.max?` maxlength="${o.max}"`:""}${o.ph?` placeholder="${o.ph}"`:""}${o.type?` type="${o.type}"`:""}${req?' aria-required="true"':""} aria-invalid="${!!e[id]}"${e[id]?` aria-describedby="ncc-${id}-err"`:""}></div>${e[id]?`<span class="ncerr" id="ncc-${id}-err">${e_(e[id])}</span>`:""}</div>`;
@@ -5501,14 +5541,13 @@ function ncCCRender(busy){ const c=NC.cc, e=c.tried?ncCCErr():{}, n=Object.keys(
   ${fld("phone","Phone",1,{type:"tel"})}
   <label class="pf-chk ncccres"><input type="checkbox" data-cc="res"${c.res?" checked":""}>Residential address</label>
   <p class="ncnote wide">Client rank ${["Homeowner","Other"].includes(c.kind)?"No rank":"and price category"} ${["Homeowner","Other"].includes(c.kind)?"and the price category come":"come"} from the client type. Financial and delivery details start from your showroom's defaults.</p>
-  <div class="wide ncctsep"><label class="pf-chk"><input type="checkbox" data-cc="hasCt"${c.hasCt?" checked":""}><b>Add a contact person</b></label></div>
-  ${c.hasCt?`${fld("fn","First name",1,{max:30})}${fld("ln","Last name",1,{max:30})}${fld("ce","Email",1,{type:"email"})}${fld("cp","Contact phone",0,{type:"tel",ph:"Blank uses the client's phone"})}`
-    :`<p class="ncwarn wide" role="note"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg><span>Without a contact person this client can't be saved as the ${l} or picked as the Delivery or Payer contact: the quote saves people, not accounts. Add one later in Clients.</span></p>`}
+  <div class="wide ncctsep"><b>Contact person</b><span class="pf-hint">Saved on the quote as this person. ${c.kind==="Homeowner"?"Usually the homeowner. ":""}Email and phone can wait.</span></div>
+  ${fld("fn","First name",1,{max:30})}${fld("ln","Last name",1,{max:30})}${fld("ce","Email",0,{type:"email"})}${fld("cp","Contact phone",0,{type:"tel",ph:"Blank uses the client's phone"})}
   </div>
   <div class="ncacts"><span class="nclive" role="status" aria-live="polite">${n?n===1?"1 field needs attention":n+" fields need attention":""}</span><button type="button" class="btn ghost" data-ccx${busy?" disabled":""}>Cancel</button><button type="submit" class="btn" id="nccGo"${busy?' aria-disabled="true"':""}>${busy?'<span class="ncspin" aria-hidden="true"></span>Creating the client in M3…':"Create client"}</button></div></form></div>`;
   if(busy) ncCC.querySelectorAll("input,select").forEach(x=>x.disabled=true); }
 ncCC.addEventListener("input",ev=>{ const k=ev.target.dataset.cc; if(k&&NC.cc) NC.cc[k]=ev.target.type==="checkbox"?ev.target.checked:ev.target.value; });
-ncCC.addEventListener("change",ev=>{ const k=ev.target.dataset.cc; if(!k||!NC.cc) return; NC.cc[k]=ev.target.type==="checkbox"?ev.target.checked:ev.target.value; if(k==="kind") NC.cc.res=NC.cc.kind==="Homeowner"; if(k==="kind"||k==="hasCt"){ ncCCRender(false); q(`#nccF [data-cc="${k}"]`)?.focus(); } });
+ncCC.addEventListener("change",ev=>{ const k=ev.target.dataset.cc; if(!k||!NC.cc) return; NC.cc[k]=ev.target.type==="checkbox"?ev.target.checked:ev.target.value; if(k==="kind") NC.cc.res=NC.cc.kind==="Homeowner"; if(k==="kind"){ ncCCRender(false); q(`#nccF [data-cc="${k}"]`)?.focus(); } });
 ncCC.addEventListener("click",ev=>{ if(ev.target.closest("[data-ccx]")) ncCCClose(); });
 ncCC.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&q("#nccGo")?.getAttribute("aria-disabled")!=="true"){ ev.preventDefault(); ev.stopPropagation(); ncCCClose(); return; }
   if(ev.key==="Tab"){ const f=[...ncCC.querySelectorAll("input:not(:disabled),select:not(:disabled),button:not(:disabled)")], a=f[0], z=f[f.length-1]; /* keep focus in the dialog */
@@ -5517,9 +5556,10 @@ ncCC.addEventListener("submit",ev=>{ ev.preventDefault(); const c=NC.cc; if(!c||
   const e=ncCCErr(); if(Object.keys(e).length){ c.tried=true; ncCCRender(false); q("#ncc-"+Object.keys(e)[0])?.focus(); return; }
   ncCCRender(true);
   setTimeout(()=>{ if(!NC.cc) return; const who=c.name.trim().replace(/\s+/g," "), id=String(30012400+NC.made.length*13);
-    const cn=c.hasCt?`${c.fn.trim()} ${c.ln.trim()}`:"";
+    const cn=`${c.fn.trim()} ${c.ln.trim()}`;
     const p={id,name:who.toUpperCase(),kind:c.kind,a1:c.a1.trim(),a2:c.a2.trim(),city:`${c.city.trim()}, ${c.st.trim().toUpperCase()} ${c.zip.trim()}`,who:cn||who,isNew:true,
-      ct:cn?[{n:cn,r:c.kind==="Homeowner"?"Homeowner":"Contact",e:c.ce.trim()}]:[]};
+      ct:[{n:cn,r:c.kind==="Homeowner"?"Homeowner":"Contact",e:c.ce.trim()}]};
+    NC_MADE.unshift(p);
     NC.made.unshift(p); const k=c.k; ncCC.hidden=true; ncCC.innerHTML=""; NC.cc=null; ncPSet(k,p);
     barToast("Client created",`${who} · M3 client ID ${id}. Added as the ${ncSlot(k)[1].toLowerCase()}.`); },1500); }); // the build would wait on M3's answer, which the SC says can take a few minutes
 /* the two steps as a small indicator beside the title (Sam, Dec 8: one line in place of the intro and each step's own heading row) */
@@ -5599,7 +5639,7 @@ nc.addEventListener("submit",ev=>{ ev.preventDefault(); if(q("#ncCreate").getAtt
   if(NC.step!==2){ NC.step=2; renderNc(false); scrollTo(0,0); q("#ncT")?.focus(); return; }
   const c=NC.cust, type=ncType(c), sp=NC.spec, desc=NC.desc.trim(), stat=NC.stat, pts=NC_SLOTS.map(([k])=>NC.pt[k].v);
   const py=ncPayer();
-  const s2={addr:ncAddrText(NC.addr),payer:py.id+" - "+py.name,shipto:NC.shipto,billto:NC.billto,svc:NC.svc,proj:NC.proj,po:(NC.poSet?NC.po:desc).trim(),
+  const s2={addr:ncAddrText(NC.addr),payer:py.id+" - "+py.name,shipto:NC.shipto,billto:NC.billto,svc:NC.svc,proj:NC.proj,po:(NC.poSet?NC.po:desc).slice(0,20).trim(),
     p2:pts[0]?ncPLabel(pts[0]):"",p3:pts[1]?ncPLabel(pts[1]):"",p4:pts[2]?ncPLabel(pts[2]):"",roles:{p2:"Homeowner",p3:"Architect or designer",p4:"Contractor"},fromNew:type};
   renderNc(true);
   setTimeout(()=>{ leaveCreate(); const vw=q("#view"), want=type.toLowerCase(); if(vw&&vw.value!==want){ vw.value=want; vw.dispatchEvent(new Event("change",{bubbles:true})); }
