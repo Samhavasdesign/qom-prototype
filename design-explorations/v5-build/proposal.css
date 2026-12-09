@@ -211,7 +211,6 @@ html.warm .ncseg input:checked+span{background:var(--navy-wash);border-color:var
 .ncsec{display:grid;gap:20px}
 /* two steps (Sam, Dec 8): step 2 opens with what step 1 set, so the SC keeps their bearings; Back sits apart on the left */
 .ncsech h2:focus{outline:none}
-.ncrecap{margin-top:-4px}
 /* fold pass (Sam, Dec 8): title and step indicator share a row, tighter field rhythm, buttons stick to the window's bottom */
 .nchead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .nccard .ncsub{margin-top:-14px}
@@ -264,6 +263,8 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .nccard .ncsub2{margin-top:-14px}
 .ncgrp{display:grid;gap:2px;margin-bottom:-8px}
 .ncgrp h3{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--ink)}
+.ncgrp.nchrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.ncneed{font-size:12px;line-height:16px;color:var(--muted-foreground,#666)}
 /* party slots: a quiet link under each, as production's picker offers "create client" */
 .nclink{justify-self:start;height:28px;margin-top:-2px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--bronze,var(--brand));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .nclink:hover{color:var(--brand-hover)}

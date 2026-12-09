@@ -4654,7 +4654,6 @@ html.warm .ncseg input:checked+span{background:var(--navy-wash);border-color:var
 .ncsec{display:grid;gap:20px}
 /* two steps (Sam, Dec 8): step 2 opens with what step 1 set, so the SC keeps their bearings; Back sits apart on the left */
 .ncsech h2:focus{outline:none}
-.ncrecap{margin-top:-4px}
 /* fold pass (Sam, Dec 8): title and step indicator share a row, tighter field rhythm, buttons stick to the window's bottom */
 .nchead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .nccard .ncsub{margin-top:-14px}
@@ -4707,6 +4706,8 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .nccard .ncsub2{margin-top:-14px}
 .ncgrp{display:grid;gap:2px;margin-bottom:-8px}
 .ncgrp h3{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--ink)}
+.ncgrp.nchrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.ncneed{font-size:12px;line-height:16px;color:var(--muted-foreground,#666)}
 /* party slots: a quiet link under each, as production's picker offers "create client" */
 .nclink{justify-self:start;height:28px;margin-top:-2px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--bronze,var(--brand));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 .nclink:hover{color:var(--brand-hover)}
@@ -5516,11 +5517,16 @@ function ncPartyHtml([k,l,,,hint]){ const s=NC.pt[k];
   return `<div class="pf nccust">${ncLabRow("nc-p-"+k,l,`<button type="button" class="nclink" data-nccreate="${k}" aria-label="Create client as the ${l.toLowerCase()}">+ Create client</button>`)}
     <div class="ncwrap"><div class="pf-box nccombo">${IC.search}<input id="nc-p-${k}" data-ncp="${k}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nc-p-${k}-list" autocomplete="off" placeholder="Search clients" value="${e_(s.q)}" aria-describedby="nc-p-${k}-hint"></div><ul class="nclist" id="nc-p-${k}-list" role="listbox" aria-labelledby="nc-p-${k}-l" hidden></ul></div>
     <span class="sr" id="nc-p-${k}-hint">${hint}</span></div>`; }
-function ncSelHtml(id,l,key,opts,hint,ph){ return `<div class="pf">${ncLabRow(id,l)}<div class="pf-box ncsel"><select id="${id}" data-ncf="${key}"${hint?` aria-describedby="${id}-hint"`:""}${NC[key]?"":' class="ph"'}><option value="">${ph}</option>${opts.map(([v,t])=>`<option value="${e_(v)}"${NC[key]===v?" selected":""}>${e_(t)}</option>`).join("")}</select><span class="pf-caret" aria-hidden="true"></span></div>${hint?`<span class="pf-hint ncone" id="${id}-hint" title="${e_(hint)}">${e_(hint)}</span>`:""}</div>`; }
-function ncSelG(id,l,key,groups,hint,ph){ return `<div class="pf">${ncLabRow(id,l)}<div class="pf-box ncsel"><select id="${id}" data-ncf="${key}"${hint?` aria-describedby="${id}-hint"`:""}${NC[key]?"":' class="ph"'}><option value="">${ph}</option>${groups.map(([g,os])=>`<optgroup label="${e_(g)}">${os.map(([v,t,dis])=>`<option value="${e_(v)}"${dis?" disabled":""}${!dis&&NC[key]===v?" selected":""}>${e_(t)}</option>`).join("")}</optgroup>`).join("")}</select><span class="pf-caret" aria-hidden="true"></span></div>${hint?`<span class="pf-hint ncone" id="${id}-hint" title="${e_(hint)}">${e_(hint)}</span>`:""}</div>`; }
+function ncSelHtml(id,l,key,opts,hint,ph,extra){ return `<div class="pf">${ncLabRow(id,l,extra)}<div class="pf-box ncsel"><select id="${id}" data-ncf="${key}"${hint?` aria-describedby="${id}-hint"`:""}${NC[key]?"":' class="ph"'}><option value="">${ph}</option>${opts.map(([v,t])=>`<option value="${e_(v)}"${NC[key]===v?" selected":""}>${e_(t)}</option>`).join("")}</select><span class="pf-caret" aria-hidden="true"></span></div>${hint?`<span class="pf-hint ncone" id="${id}-hint" title="${e_(hint)}">${e_(hint)}</span>`:""}</div>`; }
+function ncSelG(id,l,key,groups,hint,ph,extra){ return `<div class="pf">${ncLabRow(id,l,extra)}<div class="pf-box ncsel"><select id="${id}" data-ncf="${key}"${hint?` aria-describedby="${id}-hint"`:""}${NC[key]?"":' class="ph"'}><option value="">${ph}</option>${groups.map(([g,os])=>`<optgroup label="${e_(g)}">${os.map(([v,t,dis])=>`<option value="${e_(v)}"${dis?" disabled":""}${!dis&&NC[key]===v?" selected":""}>${e_(t)}</option>`).join("")}</optgroup>`).join("")}</select><span class="pf-caret" aria-hidden="true"></span></div>${hint?`<span class="pf-hint ncone" id="${id}-hint" title="${e_(hint)}">${e_(hint)}</span>`:""}</div>`; }
 /* the delivery address is a select of the picked parties' addresses (it was a radio card each, too tall for one screen); the hint
    under it spells out the chosen address, apartment included */
-function ncAddrHtml(){ return ncSelG("nc-addr","Delivery address","addr",ncAddrGroups(),NC.addr?ncAddrHint(NC.addr):"The customer's addresses, then the people's below.","Not known yet"); }
+function ncAddrHtml(){ return ncSelG("nc-addr","Delivery address","addr",ncAddrGroups(),NC.addr?ncAddrHint(NC.addr):"The customer's addresses, then the people's below.","Not known yet",NC_NEED); }
+/* the four fields Send to client refuses without (five with Project on Commercial) say so on their label row, and the heading's
+   countdown counts them, so the number is traceable (Sam, Dec 9; it was "Optional · 0 of 4 filled in" in a grey recap band of
+   step 1's facts, which argued against the step and counted fields nothing marked) */
+const NC_NEED=`<span class="ncneed">Needed to send</span>`;
+function ncLeft(){ const [a,b]=ncSendCount(), n=b-a; return n?`${n} still needed before you send`:"Nothing left before you send"; }
 /* Payer (Header Information's "Payer (Sold To)", with "Same as specifier" there): the customer unless another account on the job pays,
    e.g. the contractor (SC call, Dec 8: today a contractor buying means duplicating the quote) */
 function ncPayerHtml(){ const a=ncAccts(); return `<div class="pf">${ncLabRow("nc-payer","Payer")}<div class="pf-box ncsel"><select id="nc-payer" data-ncf="payer">${a.map(([k,l,p])=>`<option value="${k}"${NC.payer===k?" selected":""}>${k==="cust"?"Same as customer":e_(l)} · ${e_(p.name)}</option>`).join("")}</select><span class="pf-caret" aria-hidden="true"></span></div></div>`; }
@@ -5530,17 +5536,16 @@ function ncSpecRO(){ const s=NC.spec;
   return `<div class="pf nccust">${ncLabRow("nc-sro","Specifier")}
     <div class="pf-box ncpicked"><input id="nc-sro" value="${s?e_(s.name+" · "+s.firm):""}" placeholder="None yet" readonly aria-readonly="true"${s?' aria-describedby="nc-sro-sum"':""}><button type="button" class="ncchg" data-ncspec>${s?"Change":"Add"}</button></div>
     ${s?`<span class="pf-hint ncone" id="nc-sro-sum">${e_(s.city)} · from step 1</span>`:""}</div>`; }
-function ncSec2Html(){ const c=NC.cust, com=c&&ncType(c)==="Commercial", [a,b]=ncSendCount();
+function ncSec2Html(){ const c=NC.cust, com=c&&ncType(c)==="Commercial";
   return `<section class="ncsec" aria-label="Needed before you send">
-  <div class="ncsum ncrecap"><span><b>${e_(c?c.name:"")}</b></span><span>${e_(NC.sub)}</span><span>${e_(NC.desc.trim())}</span><span class="ncct" role="status" aria-live="polite" title="Optional now. Anything left shows in Before you send on the quote.">Optional · ${a} of ${b} filled in</span></div>
-  <div class="ncgrp"><h3>Who's on this job</h3></div>
+  <div class="ncgrp nchrow"><h3>Who's on this job</h3><span class="ncct" role="status" aria-live="polite">${ncLeft()}</span></div>
   <div class="ncrow">${ncSpecRO()}${ncPartyHtml(NC_SLOTS[0])}</div>
   <div class="ncrow">${ncPartyHtml(NC_SLOTS[1])}${ncPartyHtml(NC_SLOTS[2])}</div>
   <div class="ncgrp"><h3>Delivery and billing</h3></div>
-  <div class="ncrow">${ncAddrHtml()}${ncSelG("nc-shipto","Delivery contact","shipto",ncCtGroups(c),"","Choose")}</div>
-  <div class="ncrow">${ncPayerHtml()}${ncSelG("nc-billto","Payer contact","billto",ncCtGroups(ncPayer()),"","Choose")}</div>
-  <div class="ncrow">${ncSelHtml("nc-svc","Service level","svc",NC_SVC.map(x=>[x,x]),"","Choose")}<div class="pf">${ncLabRow("nc-po","Customer PO number")}<div class="pf-box"><input id="nc-po" maxlength="20" autocomplete="off" value="${e_((NC.poSet?NC.po:NC.desc).slice(0,20))}" title="Starts as the quote description. Up to 20 characters."${!NC.poSet&&NC.desc.trim().length>20?' aria-describedby="nc-po-warn"':""}></div>${!NC.poSet&&NC.desc.trim().length>20?`<span class="ncwarn" id="nc-po-warn">${NC_WSVG}Cut to 20 characters, M3's limit.</span>`:""}</div></div>
-  <div class="ncrow">${ncSelHtml("nc-proj","Project","proj",NC_PROJ.map(x=>[x,x]),com?"Needed before you send on Commercial quotes.":"",com?"Choose":"None")}</div>
+  <div class="ncrow">${ncAddrHtml()}${ncSelG("nc-shipto","Delivery contact","shipto",ncCtGroups(c),"","Choose",NC_NEED)}</div>
+  <div class="ncrow">${ncPayerHtml()}${ncSelG("nc-billto","Payer contact","billto",ncCtGroups(ncPayer()),"","Choose",NC_NEED)}</div>
+  <div class="ncrow">${ncSelHtml("nc-svc","Service level","svc",NC_SVC.map(x=>[x,x]),"","Choose",NC_NEED)}<div class="pf">${ncLabRow("nc-po","Customer PO number")}<div class="pf-box"><input id="nc-po" maxlength="20" autocomplete="off" value="${e_((NC.poSet?NC.po:NC.desc).slice(0,20))}" title="Starts as the quote description. Up to 20 characters."${!NC.poSet&&NC.desc.trim().length>20?' aria-describedby="nc-po-warn"':""}></div>${!NC.poSet&&NC.desc.trim().length>20?`<span class="ncwarn" id="nc-po-warn">${NC_WSVG}Cut to 20 characters, M3's limit.</span>`:""}</div></div>
+  <div class="ncrow">${ncSelHtml("nc-proj","Project","proj",NC_PROJ.map(x=>[x,x]),"",com?"Choose":"None",com?NC_NEED:"")}</div>
   </section>`; }
 /* party combobox: the customer's pattern, with "Create client" as the list's last option */
 function ncPList(k){ const inp=q("#nc-p-"+k), ul=q("#nc-p-"+k+"-list"); if(!ul) return; const s=NC.pt[k], t=s.q.trim(), m=ncPMatches(k,t); s.res=m;
@@ -5610,7 +5615,7 @@ const ncSteps=()=>`<ol class="ncsteps" aria-label="Steps">${["Needed to create",
 function renderNc(busy){ ncTidy(); const e=ncErrors(), n=Object.keys(e).length;
   nc.innerHTML=`<form class="nccard" id="ncForm" aria-labelledby="ncT" novalidate><div class="nchead"><h1 id="ncT" tabindex="-1">New quote</h1>${ncSteps()}</div>${NC.step===2?`${ncSec2Html()}
   <div class="ncdef ncdef1">${ncDefLine()}</div>
-  <div class="ncacts"><button type="button" class="btn ghost" id="ncBack"${busy?" disabled":""}>Back</button><span class="ncgap"></span><button type="button" class="btn ghost" id="ncDiscard"${busy?" disabled":""}>Cancel</button><button type="submit" class="btn" id="ncCreate"${busy?' aria-disabled="true"':""}>${busy?'<span class="ncspin" aria-hidden="true"></span>Creating the quote in M3…':"Create quote"}</button></div></form>`:`<p class="ncsub">Fields marked * are needed to create the quote in M3.</p>
+  <div class="ncacts"><button type="button" class="btn ghost" id="ncBack"${busy?" disabled":""}>Back</button><span class="ncgap"></span><button type="button" class="btn ghost" id="ncDiscard"${busy?" disabled":""}>Cancel</button><button type="submit" class="btn" id="ncCreate" title="Creates the quote now. Anything still needed shows in Before you send."${busy?' aria-disabled="true"':""}>${busy?'<span class="ncspin" aria-hidden="true"></span>Creating the quote in M3…':"Create quote"}</button></div></form>`:`<p class="ncsub">Fields marked * are needed to create the quote in M3.</p>
   <div class="pf nccust" id="ncCust">${ncCustHtml(e)}</div>
   <div class="ncrow"><div id="ncSubW">${ncSubHtml(e)}</div>${ncStatHtml()}</div>
   <div class="pf nccust" id="ncSpec">${ncSpecHtml(e)}</div>
