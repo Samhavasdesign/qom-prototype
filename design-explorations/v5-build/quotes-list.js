@@ -939,7 +939,7 @@ function qvRender(){ const x=ALL().find(r=>K(r)===X.qv); if(!x) return; if(x.oo)
     </div>
     ${''/* Dec 1: Archive (or Unarchive) on the left, away from the main actions; Duplicate beside Open quote, the one filled button */}
     <div class="qvfoot">${x.arch?`<button type="button" class="btn ghost" data-qvunarch="${x.id}">${ADI.arch}Unarchive</button>`:canArch(x)?`<button type="button" class="btn ghost" data-qvarch="${x.id}">${ADI.arch}Archive</button>`:""}<span class="qvsp"></span>
-      ${V1?"":`<button type="button" class="btn ghost" data-qvdup="${x.id}">${ADI.dup}Duplicate</button>`}${x.ord?`<button type="button" class="btn ghost" data-qlxopen="${x.id}">Open quote</button><button type="button" class="btn" data-qlxopen="o${x.ord}">Open order</button>`:`<button type="button" class="btn" data-qlxopen="${x.id}">${isPend(x)?"Open quote (read-only)":"Open quote"}</button>`}</div>`;
+      ${V1?"":`<button type="button" class="btn ghost" data-qvdup="${x.id}">${ADI.dup}Duplicate</button>`}${x.ord?`<button type="button" class="btn ghost" data-qlxopen="${x.id}">Open quote (read-only)</button><button type="button" class="btn" data-qlxopen="o${x.ord}">Open order</button>`:`<button type="button" class="btn" data-qlxopen="${x.id}">${isPend(x)?"Open quote (read-only)":"Open quote"}</button>`}</div>`;
   if(T.on) triStrip(x); else { const a_=!x.arch&&attnTri(x); if(a_) q("#qlxQvP").querySelector(".qvhead").insertAdjacentHTML("afterend",qvAlert(a_)); }
   q("#qlxQvP").querySelector("h2").focus({preventScroll:true});
   root.querySelectorAll("tr[data-qlxrow]").forEach(t=>t.classList.toggle("qvcur",t.dataset.qlxrow===X.qv)); }

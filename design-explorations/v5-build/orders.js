@@ -68,10 +68,10 @@ sendItems=function(){ const items=oSendItems.apply(this,arguments), add=[];
 function paint(){
   if(!sb) return;
   /* the lock (Sam, Dec 9): from payment until the order exists, the work area and the footer's Save, Discard and Calculate freight are inert */
-  const lock=!O.ord&&(O.pay==="pending"||O.pay==="held"); document.body.classList.toggle("qom-paidlock",lock);
+  const lock=!!O.ord||O.pay==="pending"||O.pay==="held"; document.body.classList.toggle("qom-paidlock",lock); /* a converted quote is read-only too, as production's isReadOnlyQuote (archived, paid or ORDER) */
   const w=q("#work"); if(w&&w.inert!==lock&&!document.body.classList.contains("qld")) w.inert=lock; /* not while quoteload.js holds it inert */
   ["#saveBtn","#discardBtn","#pbFreightBtn"].forEach(s=>{ const b=q(s); if(!b) return; if(lock){ if(!b._lk){ b._lk=true; b._dis=b.disabled; b.disabled=true; } } else if(b._lk){ b._lk=false; b.disabled=b._dis; } });
-  const ts=q("#tipSave"); if(ts){ if(lock){ if(!ts._lk){ ts._lk=ts.textContent; } ts.textContent="This quote is read-only: the client has paid."; } else if(ts._lk!=null){ ts.textContent=ts._lk; ts._lk=null; } }
+  const ts=q("#tipSave"); if(ts){ if(lock){ if(!ts._lk){ ts._lk=ts.textContent; } ts.textContent=O.ord?`This quote is order ${O.ord} now: it's read-only.`:"This quote is read-only: the client has paid."; } else if(ts._lk!=null){ ts.textContent=ts._lk; ts._lk=null; } }
   const nc=isNc(), lab=nc?"Convert to order":O.mode==="trade"?"Send trade quote":"Send to client", bg=q("#pbSendBadge");
   if(sb._lab!==lab){ sb.innerHTML=(nc?IC.box:IC_SEND)+lab; if(bg) sb.append(bg); sb._lab=lab; }
   const tip=q("#tipSend"), done=!!O.ord, wait=!done&&O.pay==="pending";
