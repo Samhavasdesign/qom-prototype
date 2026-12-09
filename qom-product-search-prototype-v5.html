@@ -4703,13 +4703,16 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .nccard .ncinfo:hover .dtip,.nccard .ncinfo .dinfo:focus-visible+.dtip{display:flex}
 .ncsec .ncrow{gap:12px 20px}
 .ncsec{gap:12px}
-.ncgrp{margin:0 0 -8px}
+.ncgrp{margin:8px 0 -4px} /* a section heading a size up from the 14px labels, 16/24 medium like the old step headings, with 20px above it and 8px to its first label row (Sam, Dec 9: at 14px it didn't stand out) */
 .ncpicked input::placeholder{color:var(--ink-2);font-weight:400}
 .nccard>.ncacts{position:sticky;bottom:0;z-index:5;margin:0 -24px -24px;padding:12px 24px;background:var(--bg,#fff);border-top:1px solid var(--line,#e5e5e5);border-radius:0 0 12px 12px}
 .ncacts .ncgap{flex:1}
 .nccard .ncsub2{margin-top:-14px}
-.ncgrp{display:grid;gap:2px;margin-bottom:-8px}
-.ncgrp h3{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--ink)}
+.ncgrp{display:grid;gap:2px}
+.ncsec>.ncgrp:first-child{margin-top:0}
+.ncgrp h3{margin:0;font-size:16px;line-height:24px;font-weight:500;color:var(--ink)}
+.ncct.done{color:var(--success,#047857);display:inline-flex;align-items:center;gap:4px}
+.ncct.done svg{width:14px;height:14px}
 .ncgrp.nchrow{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
 .ncneed{font-size:12px;line-height:16px;color:var(--muted-foreground,#666)}
 /* party slots: a quiet link under each, as production's picker offers "create client" */
@@ -5540,7 +5543,8 @@ function ncAddrHtml(){ return ncSelG("nc-addr","Delivery address","addr",ncAddrG
    countdown counts them, so the number is traceable (Sam, Dec 9; it was "Optional · 0 of 4 filled in" in a grey recap band of
    step 1's facts, which argued against the step and counted fields nothing marked) */
 const NC_NEED=`<span class="ncneed">Needed to send</span>`;
-function ncLeft(){ const [a,b]=ncSendCount(), n=b-a; return n?`${n} still needed before you send`:"Nothing left before you send"; }
+function ncLeft(){ const [a,b]=ncSendCount(), n=b-a; return n?`${n} still needed before you send`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Nothing left before you send`; }
+/* charcoal while counting (the fields aren't a problem yet; amber here would say risk, which the quote page's Before you send says in red once Send is refused), green with a check once done, the audit's "green is done" */
 /* Payer (Header Information's "Payer (Sold To)", with "Same as specifier" there): the customer unless another account on the job pays,
    e.g. the contractor (SC call, Dec 8: today a contractor buying means duplicating the quote) */
 function ncPayerHtml(){ const a=ncAccts(); return `<div class="pf">${ncLabRow("nc-payer","Payer")}<div class="pf-box ncsel"><select id="nc-payer" data-ncf="payer">${a.map(([k,l,p])=>`<option value="${k}"${NC.payer===k?" selected":""}>${k==="cust"?"Same as customer":e_(l)} · ${e_(p.name)}</option>`).join("")}</select><span class="pf-caret" aria-hidden="true"></span></div></div>`; }
@@ -5552,7 +5556,7 @@ function ncSpecRO(){ const s=NC.spec;
     ${s?`<span class="pf-hint ncone" id="nc-sro-sum">${e_(s.city)} · from step 1</span>`:""}</div>`; }
 function ncSec2Html(){ const c=NC.cust, com=c&&ncType(c)==="Commercial";
   return `<section class="ncsec" aria-label="Needed before you send">
-  <div class="ncgrp nchrow"><h3>Who's on this job</h3><span class="ncct" role="status" aria-live="polite">${ncLeft()}</span></div>
+  <div class="ncgrp nchrow"><h3>Who's on this job</h3><span class="ncct${ncSendCount()[0]===ncSendCount()[1]?" done":""}" role="status" aria-live="polite">${ncLeft()}</span></div>
   <div class="ncrow">${ncSpecRO()}${ncPartyHtml(NC_SLOTS[0])}</div>
   <div class="ncrow">${ncPartyHtml(NC_SLOTS[1])}${ncPartyHtml(NC_SLOTS[2])}</div>
   <div class="ncgrp"><h3>Delivery and billing</h3></div>

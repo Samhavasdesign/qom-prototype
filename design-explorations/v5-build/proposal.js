@@ -516,7 +516,8 @@ function ncAddrHtml(){ return ncSelG("nc-addr","Delivery address","addr",ncAddrG
    countdown counts them, so the number is traceable (Sam, Dec 9; it was "Optional · 0 of 4 filled in" in a grey recap band of
    step 1's facts, which argued against the step and counted fields nothing marked) */
 const NC_NEED=`<span class="ncneed">Needed to send</span>`;
-function ncLeft(){ const [a,b]=ncSendCount(), n=b-a; return n?`${n} still needed before you send`:"Nothing left before you send"; }
+function ncLeft(){ const [a,b]=ncSendCount(), n=b-a; return n?`${n} still needed before you send`:`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>Nothing left before you send`; }
+/* charcoal while counting (the fields aren't a problem yet; amber here would say risk, which the quote page's Before you send says in red once Send is refused), green with a check once done, the audit's "green is done" */
 /* Payer (Header Information's "Payer (Sold To)", with "Same as specifier" there): the customer unless another account on the job pays,
    e.g. the contractor (SC call, Dec 8: today a contractor buying means duplicating the quote) */
 function ncPayerHtml(){ const a=ncAccts(); return `<div class="pf">${ncLabRow("nc-payer","Payer")}<div class="pf-box ncsel"><select id="nc-payer" data-ncf="payer">${a.map(([k,l,p])=>`<option value="${k}"${NC.payer===k?" selected":""}>${k==="cust"?"Same as customer":e_(l)} · ${e_(p.name)}</option>`).join("")}</select><span class="pf-caret" aria-hidden="true"></span></div></div>`; }
@@ -528,7 +529,7 @@ function ncSpecRO(){ const s=NC.spec;
     ${s?`<span class="pf-hint ncone" id="nc-sro-sum">${e_(s.city)} · from step 1</span>`:""}</div>`; }
 function ncSec2Html(){ const c=NC.cust, com=c&&ncType(c)==="Commercial";
   return `<section class="ncsec" aria-label="Needed before you send">
-  <div class="ncgrp nchrow"><h3>Who's on this job</h3><span class="ncct" role="status" aria-live="polite">${ncLeft()}</span></div>
+  <div class="ncgrp nchrow"><h3>Who's on this job</h3><span class="ncct${ncSendCount()[0]===ncSendCount()[1]?" done":""}" role="status" aria-live="polite">${ncLeft()}</span></div>
   <div class="ncrow">${ncSpecRO()}${ncPartyHtml(NC_SLOTS[0])}</div>
   <div class="ncrow">${ncPartyHtml(NC_SLOTS[1])}${ncPartyHtml(NC_SLOTS[2])}</div>
   <div class="ncgrp"><h3>Delivery and billing</h3></div>
