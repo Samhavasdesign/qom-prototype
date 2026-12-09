@@ -167,7 +167,19 @@ function pdfParties(){ if(!TF) return ""; const rows=[["Primary specifier contac
   const acct=v=>{ if(/#\d+/.test(v)) return v; const nm=String(v).split(" · ").pop(), a=[...dAll(),...NC_CUST].find(x=>x.name===nm); return a?`${v} · #${a.id}`:v; };
   rows.forEach(r=>r[1]=acct(r[1]));
   return rows.length?`<div class="pdfpty">${rows.map(([l,v])=>`<div><span>${e_(l)}</span>${e_(v)}</div>`).join("")}</div>`:`<div class="pdfpty"><div>None yet</div></div>`; }
-function openPdf(){ q("#pdfBody").innerHTML=pdfHtml(); q("#pdfBody .pdfsec.tall")?.insertAdjacentHTML("beforeend",pdfParties()); pdf.hidden=false; q("#pdfX").focus(); }
+/* a quote made in New quote fills the cover sheet's top from what was picked (Sam, Dec 8); the mock quote keeps v2's values.
+   Sold to is the customer (production's Customer tooltip: "similar to your Sold To in JDE"), its contact the Payer contact ("Payer
+   Contact (Sold To)" in Confluence's Required Fields). */
+function pdfFill(h){ if(!TF?.fromNew) return h; const c=dCust(), ca=c?.addrs[0], br=x=>x.filter(Boolean).map(e_).join("<br>"), dash=v=>v?e_(v):"—";
+  const pj=TF.proj?TF.proj.split(" · ")[0]:TF.desc, pn=TF.proj?TF.proj.split(" · ")[1]:"";
+  return h.split(`<b>PROJECT NAME:</b>${esc(QI.project)}`).join(`<b>PROJECT NAME:</b>${dash(pj)}`)
+    .replace(`<b>QUOTE DESCRIPTION</b>${esc(QI.desc)}`,`<b>QUOTE DESCRIPTION</b>${dash(TF.desc)}`)
+    .replace(`<b>SOLD TO:</b><br>${esc(QI.payer)}<br>${QI.addr.map(esc).join("<br>")}`,`<b>SOLD TO:</b><br>${br([c?.name,ca?.a1,ca?.a2,ca?.city,ncCountry(c||{wh:"US"})==="US"?"United States":"United Kingdom"])}`)
+    .replace(`<b>SHIP TO:</b><br>${QI.addr.map(esc).join("<br>")}`,`<b>SHIP TO:</b><br>${TF.addr?br(TF.addr.split(", ").reduce((o,x,i,a)=>(i===a.length-2?o.push(x+", "+a[i+1]):i<a.length-2&&o.push(x),o),[])):"Not known yet"}`)
+    .replace(`<b>SOLD TO CONTACT:</b><br><br><b>DELIVERY CONTACT:</b>`,`<b>SOLD TO CONTACT:</b><br>${dash(TF.billto)}<br><br><b>DELIVERY CONTACT:</b><br>${dash(TF.shipto)}`)
+    .replace(`<b>CUSTOMER PO:</b>`,`<b>CUSTOMER PO:</b> ${e_(TF.po||"")}`).replace(`<b>PROJECT NUMBER:</b>`,`<b>PROJECT NUMBER:</b> ${e_(pn||"")}`)
+    .replace(`<b>SHIPPING METHOD:</b> Standard Shipping`,`<b>SHIPPING METHOD:</b> ${dash(TF.svc)}`); }
+function openPdf(){ q("#pdfBody").innerHTML=pdfFill(pdfHtml()); q("#pdfBody .pdfsec.tall")?.insertAdjacentHTML("beforeend",pdfParties()); pdf.hidden=false; q("#pdfX").focus(); }
 function closePdf(){ pdf.hidden=true; q("#pPdfBtn").focus(); }
 pdf.addEventListener("click",ev=>{ if(ev.target===pdf||ev.target.closest("#pdfX")) closePdf(); });
 
