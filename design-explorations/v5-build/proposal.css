@@ -637,7 +637,7 @@ body.pt-top.prop-fold .ptfold{margin:0 auto}
 
 /* the smaller header piloted with the horizontal tabs (Sam, Dec 9): title 24/32 (the below-md H1 size), the facts on the title line after the
    Residential tag and before the actions, wrapping under the title where they don't fit; the header's rule moves to the title row */
-html body.proposal.pt-top .ptitle:has(> #quoteTitle){align-items:center;gap:8px 12px;padding-bottom:20px;margin-bottom:32px;border-bottom:1px solid var(--line)} /* 20px to the rule and 32px under it (Sam, Dec 9, twice: more room under the title row and the rule; it was 10 and 12, then 12 and 24; `:has(> #quoteTitle)` matches the base rule's id weight, which had kept the padding at 2px) */
+html body.proposal.pt-top .ptitle:has(> #quoteTitle){align-items:center;gap:8px 12px;padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--line)} /* 20px to the rule and 20px under it (Sam, Dec 9: more room under the title row; it was 10 and 12, then 12 and 24, then 20 and 32, which left too much over Products and Details; `:has(> #quoteTitle)` matches the base rule's id weight, which had kept the padding at 2px) */
 html body.proposal.pt-top #quoteTitle{font-size:24px;line-height:32px;margin:0} /* the id beats the 30/36 H1 rule's :is(#quoteTitle) */
 html body.proposal.pt-top .ptitle .ptype:not([hidden]){margin-right:0}
 html body.proposal.pt-top .ptitle .pfacts{flex:1 1 auto;min-width:0;margin:0 0 0 4px;padding:0;border:0;align-self:center}
@@ -674,8 +674,12 @@ body.pt-top .ptool[data-ptab="6"]{display:none}
 html body.proposal.pt-top .ptitle:has(> #quoteTitle){flex-wrap:wrap;row-gap:4px}
 html body.proposal.pt-top .ptitle .pfacts{flex:1 1 100%;order:10;margin:0}
 html body.proposal.pt-top .ptitle .pacts{align-self:center}
-html body.proposal.pt-top .pfacts .pqno{display:inline-flex;align-items:center;gap:2px;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
-html body.proposal.pt-top .pfacts .pqcopy{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px 0;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--ink-2);cursor:pointer}
-html body.proposal.pt-top .pfacts .pqcopy:hover{background:var(--surface);color:var(--ink)}
-html body.proposal.pt-top .pfacts .pqcopy:focus-visible{outline:2px solid var(--ink);outline-offset:0}
-html body.proposal.pt-top #quoteTitle .infor{height:20px;padding:0 8px;margin-left:8px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink-2);font-size:12px;letter-spacing:0}
+html body.proposal.pt-top .pqcopy{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px 0 -6px 2px;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--ink-2);cursor:pointer;vertical-align:middle}
+html body.proposal.pt-top .pqcopy:hover{background:var(--surface);color:var(--ink)}
+html body.proposal.pt-top .pqcopy:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+html body.proposal.pt-top .qcrumbs li{align-items:center}
+html body.proposal.pt-top .pfacts .pstat{display:inline-flex;align-items:center;gap:6px}
+html body.proposal.pt-top .pfacts .pdot{width:8px;height:8px;border-radius:50%;flex:none}
+html body.proposal.pt-top .pfacts .pspec.none{color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
+/* no infor badge in this scenario: it's "Open in M3" in the ••• menu */
+html body.proposal.pt-top #quoteTitle .infor{display:none}

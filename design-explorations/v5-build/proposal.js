@@ -66,12 +66,34 @@ const tools=document.createElement("nav"); tools.className="ptools"; tools.setAt
       tn.nodeValue=on?(nm?nm:"Quote "+no+" "):tn._o;
       let sr=h1.querySelector(".pqsr"); if(on&&nm&&no){ if(!sr){ sr=document.createElement("span"); sr.className="sr pqsr"; tn.after(sr); } sr.textContent=`, quote ${no} `; } else sr?.remove(); }
     const f=q(".pfacts"), t=q(".ptitle"); if(!f||!t) return;
-    if(on&&no){ if(!f.querySelector(".pqno")) f.insertAdjacentHTML("afterbegin",`<span class="pqno">Quote ${no}<button type="button" class="pqcopy" data-pqcopy="${no}" aria-label="Copy quote number ${no}" title="Copy quote number"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="psep" aria-hidden="true">·</span>`);
-      /* the project or description fact goes when it only repeats the title */
-      f.querySelectorAll('[data-pgo="proj"],[data-pgo="desc"]').forEach(b=>{ if(nm&&b.textContent.trim()===nm){ const sep=b.previousElementSibling; if(sep?.classList.contains("psep")) sep.remove(); b.remove(); } }); }
-    else if(!on) f.querySelectorAll(".pqno").forEach(x=>{ const sep=x.nextElementSibling; if(sep?.classList.contains("psep")) sep.remove(); x.remove(); });
+    /* the facts line under a name title (Sam, Dec 9): who it's for, who specified it, where it stands. The number isn't repeated here: the
+       breadcrumb shows it, with the copy button. Customer, specifier and status each open their field in Details. */
+    f.querySelectorAll(".pqno").forEach(x=>{ const sep=x.nextElementSibling; if(sep?.classList.contains("psep")) sep.remove(); x.remove(); });
+    if(on&&typeof TF!=="undefined"&&TF){
+      f.querySelectorAll('[data-pgo="proj"],[data-pgo="desc"]').forEach(b=>{ if(nm&&b.textContent.trim()===nm){ const sep=b.previousElementSibling; if(sep?.classList.contains("psep")) sep.remove(); b.remove(); } });
+      const cust=f.querySelector('[data-pgo="cust"]'), SEP='<span class="psep" aria-hidden="true">·</span>';
+      if(cust&&!f.querySelector(".pspec,.pstat")){
+        const sp=(TF.spec||"").split(" · "), firm=(sp[1]||sp[0]||"").trim(), who=sp[1]?sp[0].trim():"";
+        const st=(TF.status||"").replace(/\s*\(.*\)\s*$/,"").trim(), pct=((TF.status||"").match(/\((.*)\)/)||["",""])[1];
+        const PD={Predictable:"predictable",Feasible:"feasible",Possible:"possible",Lead:"lead","On Hold":"on-hold",Duplicate:"duplicate"};
+        let h="";
+        h+=firm?SEP+`<button type="button" class="pspec" data-pgo="spec" title="Specifier${who?": "+e_(who)+", "+e_(firm):""} · edit in Details" aria-label="Specifier: ${e_(firm)}"><b>${e_(firm)}</b></button>`
+               :SEP+`<button type="button" class="pspec none" data-pgo="spec" title="Primary Specifier Contact · add it in Details">No specifier yet</button>`;
+        if(st) h+=SEP+`<button type="button" class="pstat" data-pgo="status" title="Pipeline status${pct?" · "+e_(pct):""} · edit in Details" aria-label="Pipeline status: ${e_(st)}"><span class="pdot" style="background:var(--pipe-${PD[st]||"lost"})" aria-hidden="true"></span><b>${e_(st)}</b></button>`;
+        cust.insertAdjacentHTML("afterend",h); } }
+    else if(!on) f.querySelectorAll(".pspec,.pstat").forEach(x=>{ const sep=x.previousElementSibling; if(sep?.classList.contains("psep")) sep.remove(); x.remove(); });
+    /* the copy button sits after the breadcrumb's number */
+    const cr=q(".qcrumbs [aria-current='page']"), cb=document.querySelector(".qcrumbs .pqcopy");
+    if(on&&cr&&no&&!cb) cr.insertAdjacentHTML("afterend",`<button type="button" class="pqcopy" data-pqcopy="${no}" aria-label="Copy quote number ${no}" title="Copy quote number"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>`);
+    else if(!on) cb?.remove();
+    /* "infor" is production's link to the quote in M3 (sp-fe getM3Link: Infor's portal, OIS100), not a badge: in this scenario it's
+       "Open in M3" at the top of the ••• menu instead */
+    const mm=q("#qMoreMenu"), mi=mm&&mm.querySelector("[data-m3open]");
+    if(on&&mm&&!mi) mm.insertAdjacentHTML("afterbegin",`<button type="button" role="menuitem" class="qm-item" data-m3open="${no}" tabindex="-1"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg><span>Open in M3</span></button>`);
+    else if(!on) mi?.remove();
     if(on&&f.parentElement!==t){ f._next=f.nextSibling; t.insertBefore(f,t.querySelector(".pacts")); } else if(!on&&f.parentElement===t){ t.after(f); } };
   { const pf=q(".pfacts"); if(pf) new MutationObserver(()=>{ if(document.body.classList.contains("pt-top")) fit(); }).observe(pf,{childList:true}); }
+  document.addEventListener("click",ev=>{ const m=ev.target.closest("[data-m3open]"); if(!m) return; ev.stopPropagation(); if(typeof qMore==="function") qMore(false); if(typeof barToast==="function") barToast("Opens in M3",`Quote ${m.dataset.m3open} in Infor's M3 portal (OIS100), in a new tab. Not linked in the prototype.`); },true);
   document.addEventListener("click",ev=>{ const c=ev.target.closest("[data-pqcopy]"); if(!c) return; const n=c.dataset.pqcopy; try{ navigator.clipboard?.writeText(n).catch(()=>{}); }catch(e){} if(typeof barToast==="function") barToast("Copied quote number",n); });
   let prevTT=null;
   const sync=()=>{ Object.entries(TT).forEach(([v,c])=>document.body.classList.toggle(c,sel.value===v)); fit(); const now=TT[sel.value]||""; if(prevTT!==null&&now!==prevTT&&typeof renderQuote==="function"){ if(now!=="pt-top"&&S.ptab===6) setPTab(4); renderQuote(); } prevTT=now; };
@@ -80,7 +102,7 @@ const tools=document.createElement("nav"); tools.className="ptools"; tools.setAt
   q("#view")?.addEventListener("change",()=>setTimeout(sync,0)); /* setView resets the scenario without a change event */
   /* the address as opened, not location: v2 rewrites ?scenario= on a setTimeout(0) that fires before this layer runs (the parser yields between scripts) */
   try{ const u0=performance.getEntriesByType("navigation")[0]?.name||location.href; const w=new URL(u0).searchParams.get("scenario"); if(TT[w]&&sel.value!==w){ sel.value=w; sel.dispatchEvent(new Event("change",{bubbles:true})); } }catch(e){}
-  sync(); setTimeout(fit,0); })();
+  sync(); setTimeout(fit,0); addEventListener("DOMContentLoaded",()=>setTimeout(fit,0)); addEventListener("load",fit); /* the breadcrumb is drawn by wayback.js, a later layer */ })();
 /* Products, Details, then Rooms (Sam, Dec 3; Rooms was second) */
 tools.innerHTML=`<a href="#" class="ptab ptool" data-ptab="4">${IC.search}<span>Products</span></a><a href="#" class="ptab ptool" data-ptab="5" aria-describedby="pDotLbl">${IC.form}<span>Details</span><span class="pdot" id="pDot" hidden></span><span class="sr" id="pDotLbl"></span></a><a href="#" class="ptab ptool" data-ptab="6">${IC.rooms}<span>Rooms</span></a>`;
 q("#work").prepend(tools);
