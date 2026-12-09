@@ -52,13 +52,21 @@ const tools=document.createElement("nav"); tools.className="ptools"; tools.setAt
      only, on the quote's Find box's line, the hide-panel button at the row's end; folded, the row shrinks to that button */
   const TT={texttabs:"pt-text",toptabs:"pt-top"}, after=sel.querySelector('option[value="tabdot"]')||sel.lastElementChild;
   [["toptabs","Tool tabs · horizontal (over the left pane)"],["texttabs","Tool tabs · text only (no icons)"]].forEach(([v,t])=>{ const o=document.createElement("option"); o.value=v; o.textContent=t; after.after(o); });
-  const sync=()=>Object.entries(TT).forEach(([v,c])=>document.body.classList.toggle(c,sel.value===v));
+  /* the smaller header piloted with the horizontal tabs (Sam, Dec 9; the first SC batch: "remove the huge Edit Quote header", see more
+     than two items): "Quote 6000024967" at 24/32 in place of "Edit Quote: …" at 30/36 (the breadcrumb already says Quote, and "Edit" is wrong
+     on a read-only quote), and the facts row moves up onto the title line, before Preview PDF and the ••• menu, wrapping under the title
+     where it doesn't fit. Moved back when the scenario changes */
+  const fit=()=>{ const on=document.body.classList.contains("pt-top"), h1=q("#quoteTitle"), tn=h1&&[...h1.childNodes].find(n=>n.nodeType===3&&/\S/.test(n.nodeValue));
+    if(tn){ if(tn._o==null) tn._o=tn.nodeValue; tn.nodeValue=on?tn._o.replace(/^\s*Edit Quote:\s*/,"Quote "):tn._o; }
+    const f=q(".pfacts"), t=q(".ptitle"); if(!f||!t) return;
+    if(on&&f.parentElement!==t){ f._next=f.nextSibling; t.insertBefore(f,t.querySelector(".pacts")); } else if(!on&&f.parentElement===t){ t.after(f); } };
+  const sync=()=>{ Object.entries(TT).forEach(([v,c])=>document.body.classList.toggle(c,sel.value===v)); fit(); };
   /* picked from Quotes & orders, Home, an order or New quote, the scenario opens the quote page, since that's where the tools are (Sam, Dec 9: "I don't see it") */
   sel.addEventListener("change",()=>{ sync(); if(TT[sel.value]&&["page-quotes","page-home","page-create"].some(c=>document.body.classList.contains(c))&&typeof setPage==="function") setPage("quote"); });
   q("#view")?.addEventListener("change",()=>setTimeout(sync,0)); /* setView resets the scenario without a change event */
   /* the address as opened, not location: v2 rewrites ?scenario= on a setTimeout(0) that fires before this layer runs (the parser yields between scripts) */
   try{ const u0=performance.getEntriesByType("navigation")[0]?.name||location.href; const w=new URL(u0).searchParams.get("scenario"); if(TT[w]&&sel.value!==w){ sel.value=w; sel.dispatchEvent(new Event("change",{bubbles:true})); } }catch(e){}
-  sync(); })();
+  sync(); setTimeout(fit,0); })();
 /* Products, Details, then Rooms (Sam, Dec 3; Rooms was second) */
 tools.innerHTML=`<a href="#" class="ptab ptool" data-ptab="4">${IC.search}<span>Products</span></a><a href="#" class="ptab ptool" data-ptab="5" aria-describedby="pDotLbl">${IC.form}<span>Details</span><span class="pdot" id="pDot" hidden></span><span class="sr" id="pDotLbl"></span></a><a href="#" class="ptab ptool" data-ptab="6">${IC.rooms}<span>Rooms</span></a>`;
 q("#work").prepend(tools);
