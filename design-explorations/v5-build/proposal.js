@@ -1279,3 +1279,37 @@ apply();
   new ResizeObserver(set).observe(document.body); addEventListener("resize",set); set();
 })();
 </script>
+<script>
+/* The prototype controls, tidied (Sam, Dec 9): 30 controls had grown into six unordered rows (268px at 1440). Now one row with what's
+   changed most (Scenario, View, Signed in as), then "All controls", which opens them in groups: Quote page, Quotes
+   list, App, Design trials. The controls themselves are moved, not copied, so every listener stays. Open or closed is remembered. */
+(()=>{
+  const bar=document.querySelector("#protoBar"); if(!bar) return;
+  const G=[["Quote page",["#extBlk",".orddemo","#qldMode","#simSpec"]],
+           ["Quote lines",["#riskDemo","#conceptRP","#crSim"]],
+           ["Quotes list",["#qlxOn","#qlxPages","#qlxTri","#qlxData","#qlxCom","#qlxTot"]],
+           ["App",["#propNew","#tnOn",".ntdemo",".sessdemo"]],
+           ["Design trials",["#propOn","#qlxBronze","#warmOn","#spSkin"]]];
+  const top=e=>{ while(e&&e.parentElement!==bar&&e.parentElement) e=e.parentElement; return e&&e.parentElement===bar?e:null; };
+  function build(){ if(bar.dataset.tidy) return;
+    if(!["#scenario","#qlxRole","#qldMode","#sessWarn"].every(s=>bar.querySelector(s))) return; /* wait for every layer's controls */
+    bar.dataset.tidy="1";
+    const note=bar.querySelector(".protonote"), hide=bar.querySelector("#protoHide");
+    const lay=[...bar.children].find(c=>c.tagName==="SPAN"&&/^Layout:/.test(c.textContent.trim())); lay?.remove(); bar.querySelector(".seg")&&top(bar.querySelector(".seg"))?.classList.add("pbdead");
+    const row=document.createElement("div"); row.className="pbrow";
+    const panel=document.createElement("div"); panel.className="pbpanel"; panel.id="pbPanel";
+    const used=new Set([note,hide]);
+    const prim=["#scenario","#view","#qlxRole"].map(s=>top(bar.querySelector(s))).filter(Boolean); prim.forEach(e=>used.add(e));
+    G.forEach(([name,sels])=>{ const els=[...new Set(sels.map(s=>top(bar.querySelector(s))).filter(Boolean))]; if(!els.length) return; els.forEach(e=>used.add(e));
+      const g=document.createElement("section"); g.className="pbgrp"; g.innerHTML=`<h3>${name}</h3>`; els.forEach(e=>g.append(e)); panel.append(g); });
+    const rest=[...bar.children].filter(c=>!used.has(c)&&!c.classList.contains("pbdead")&&c.offsetParent!==null);
+    if(rest.length){ const g=document.createElement("section"); g.className="pbgrp"; g.innerHTML="<h3>Other</h3>"; rest.forEach(e=>g.append(e)); panel.append(g); }
+    const tog=document.createElement("button"); tog.type="button"; tog.className="pbtn pbtog"; tog.setAttribute("aria-controls","pbPanel");
+    const sp=document.createElement("span"); sp.className="pbsp";
+    hide.setAttribute("aria-label","Hide prototype controls"); hide.textContent="Hide"; row.append(note,...prim,sp,tog,hide); bar.prepend(row); row.after(panel);
+    let open=false; try{ open=localStorage.getItem("qom-v5-protopanel")==="open"; }catch(e){}
+    const set=o=>{ open=o; panel.hidden=!o; tog.setAttribute("aria-expanded",String(o)); tog.textContent=o?"Fewer controls":"All controls"; try{ localStorage.setItem("qom-v5-protopanel",o?"open":"closed"); }catch(e){} dispatchEvent(new Event("resize")); };
+    tog.addEventListener("click",()=>set(!open)); set(open); }
+  build(); addEventListener("DOMContentLoaded",()=>setTimeout(build,0)); addEventListener("load",build);
+})();
+</script>

@@ -5244,6 +5244,20 @@ html body.proposal.pt-top #ptView:has(#ptForm > .pay){padding-top:12px !importan
   html.warm body.proposal.pt-top #ptView{margin-bottom:0} /* the card's 6px shadow margin (color.css) pushed the page 6px past the window */
   html body.proposal.pt-top .work[data-layout="split"] :is(#searchPane,#ptView){height:max(240px,calc(100vh - var(--work-top,0px) - var(--bar-h,0px) - var(--pt-left-off,0px)))}
 }
+
+/* Prototype controls, tidied (Sam, Dec 9): one row, then "All controls" in groups. proposal.js, .pbrow / .pbpanel */
+.proto[data-tidy]{display:block;padding:8px 16px}
+.proto .pbrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.proto .pbsp{flex:1}
+.proto .pbdead{display:none}
+.proto .pbpanel{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 32px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--proto-ink)}
+.proto .pbpanel[hidden]{display:none}
+.proto .pbgrp{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.proto .pbgrp h3{margin:0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.proto .pbgrp>span{display:flex;flex-wrap:wrap;gap:8px 14px}
+.proto .pbrow select{max-width:260px}
+.proto .pbpanel select{max-width:220px}
+.proto .pbpanel{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
@@ -6524,6 +6538,40 @@ apply();
     document.documentElement.style.setProperty("--pt-left-off",off+"px"); };
   const f0=window.fitPanes; if(typeof f0==="function") window.fitPanes=function(){ const r=f0.apply(this,arguments); set(); return r; };
   new ResizeObserver(set).observe(document.body); addEventListener("resize",set); set();
+})();
+</script>
+<script>
+/* The prototype controls, tidied (Sam, Dec 9): 30 controls had grown into six unordered rows (268px at 1440). Now one row with what's
+   changed most (Scenario, View, Signed in as), then "All controls", which opens them in groups: Quote page, Quotes
+   list, App, Design trials. The controls themselves are moved, not copied, so every listener stays. Open or closed is remembered. */
+(()=>{
+  const bar=document.querySelector("#protoBar"); if(!bar) return;
+  const G=[["Quote page",["#extBlk",".orddemo","#qldMode","#simSpec"]],
+           ["Quote lines",["#riskDemo","#conceptRP","#crSim"]],
+           ["Quotes list",["#qlxOn","#qlxPages","#qlxTri","#qlxData","#qlxCom","#qlxTot"]],
+           ["App",["#propNew","#tnOn",".ntdemo",".sessdemo"]],
+           ["Design trials",["#propOn","#qlxBronze","#warmOn","#spSkin"]]];
+  const top=e=>{ while(e&&e.parentElement!==bar&&e.parentElement) e=e.parentElement; return e&&e.parentElement===bar?e:null; };
+  function build(){ if(bar.dataset.tidy) return;
+    if(!["#scenario","#qlxRole","#qldMode","#sessWarn"].every(s=>bar.querySelector(s))) return; /* wait for every layer's controls */
+    bar.dataset.tidy="1";
+    const note=bar.querySelector(".protonote"), hide=bar.querySelector("#protoHide");
+    const lay=[...bar.children].find(c=>c.tagName==="SPAN"&&/^Layout:/.test(c.textContent.trim())); lay?.remove(); bar.querySelector(".seg")&&top(bar.querySelector(".seg"))?.classList.add("pbdead");
+    const row=document.createElement("div"); row.className="pbrow";
+    const panel=document.createElement("div"); panel.className="pbpanel"; panel.id="pbPanel";
+    const used=new Set([note,hide]);
+    const prim=["#scenario","#view","#qlxRole"].map(s=>top(bar.querySelector(s))).filter(Boolean); prim.forEach(e=>used.add(e));
+    G.forEach(([name,sels])=>{ const els=[...new Set(sels.map(s=>top(bar.querySelector(s))).filter(Boolean))]; if(!els.length) return; els.forEach(e=>used.add(e));
+      const g=document.createElement("section"); g.className="pbgrp"; g.innerHTML=`<h3>${name}</h3>`; els.forEach(e=>g.append(e)); panel.append(g); });
+    const rest=[...bar.children].filter(c=>!used.has(c)&&!c.classList.contains("pbdead")&&c.offsetParent!==null);
+    if(rest.length){ const g=document.createElement("section"); g.className="pbgrp"; g.innerHTML="<h3>Other</h3>"; rest.forEach(e=>g.append(e)); panel.append(g); }
+    const tog=document.createElement("button"); tog.type="button"; tog.className="pbtn pbtog"; tog.setAttribute("aria-controls","pbPanel");
+    const sp=document.createElement("span"); sp.className="pbsp";
+    hide.setAttribute("aria-label","Hide prototype controls"); hide.textContent="Hide"; row.append(note,...prim,sp,tog,hide); bar.prepend(row); row.after(panel);
+    let open=false; try{ open=localStorage.getItem("qom-v5-protopanel")==="open"; }catch(e){}
+    const set=o=>{ open=o; panel.hidden=!o; tog.setAttribute("aria-expanded",String(o)); tog.textContent=o?"Fewer controls":"All controls"; try{ localStorage.setItem("qom-v5-protopanel",o?"open":"closed"); }catch(e){} dispatchEvent(new Event("resize")); };
+    tog.addEventListener("click",()=>set(!open)); set(open); }
+  build(); addEventListener("DOMContentLoaded",()=>setTimeout(build,0)); addEventListener("load",build);
 })();
 </script>
 <style>/* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332). On while body has .qlx-on (demo bar switch) ==== */

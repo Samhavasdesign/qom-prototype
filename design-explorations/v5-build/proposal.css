@@ -801,3 +801,17 @@ html body.proposal.pt-top #ptView:has(#ptForm > .pay){padding-top:12px !importan
   html.warm body.proposal.pt-top #ptView{margin-bottom:0} /* the card's 6px shadow margin (color.css) pushed the page 6px past the window */
   html body.proposal.pt-top .work[data-layout="split"] :is(#searchPane,#ptView){height:max(240px,calc(100vh - var(--work-top,0px) - var(--bar-h,0px) - var(--pt-left-off,0px)))}
 }
+
+/* Prototype controls, tidied (Sam, Dec 9): one row, then "All controls" in groups. proposal.js, .pbrow / .pbpanel */
+.proto[data-tidy]{display:block;padding:8px 16px}
+.proto .pbrow{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px}
+.proto .pbsp{flex:1}
+.proto .pbdead{display:none}
+.proto .pbpanel{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px 32px;margin-top:10px;padding-top:10px;border-top:1px dashed var(--proto-ink)}
+.proto .pbpanel[hidden]{display:none}
+.proto .pbgrp{display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.proto .pbgrp h3{margin:0;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.proto .pbgrp>span{display:flex;flex-wrap:wrap;gap:8px 14px}
+.proto .pbrow select{max-width:260px}
+.proto .pbpanel select{max-width:220px}
+.proto .pbpanel{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
