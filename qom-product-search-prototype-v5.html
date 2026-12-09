@@ -5499,7 +5499,11 @@ sendItems=function(){ const it=oSendItems.apply(this,arguments); if(!P.on) retur
   return it.map(x=>x.id&&x.id.startsWith("f-")?{...x,d:`Required in Details · ${names[secOf(x.id.slice(2))]||"Quote"}`}:x); };
 /* Before you send folds the open tool, so the quote keeps its width */
 const oOpenSend=openSend;
-openSend=function(){ oOpenSend.apply(this,arguments); if(P.on&&!P.fold){ P.fold=true; applyFold(); } };
+/* Before you send opens at its top (Sam, Dec 9: "a weird gap under things to fix"): v2 kept the body's scroll between openings, so after
+   See full breakdown had scrolled it down, the next open showed only the blank bottom edge of Things to fix under the header. An open
+   with no section starts at 0; a jump to a section still scrolls there, and one that lands within 40px of the top (Things to fix, the first
+   section, landed 18px down with its title against the header) goes back to 0. */
+openSend=function(auto,to){ const b=document.querySelector("#sendPanel .sp-body"); oOpenSend.apply(this,arguments); if(b&&(!to||b.scrollTop<=40)) b.scrollTop=0; /* reset once it shows: a hidden panel ignores scrollTop */ if(P.on&&!P.fold){ P.fold=true; applyFold(); } };
 
 document.addEventListener("click",ev=>{
   if(!P.on) return;
