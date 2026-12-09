@@ -5276,7 +5276,8 @@ const tools=document.createElement("nav"); tools.className="ptools"; tools.setAt
   /* a second one, "Tool tabs · horizontal" (?scenario=toptabs; Sam, Dec 9): the same three as a line-tab row across the top of the left pane
      only, on the quote's Find box's line, the hide-panel button at the row's end; folded, the row shrinks to that button */
   const TT={texttabs:"pt-text",toptabs:"pt-top"}, after=sel.querySelector('option[value="tabdot"]')||sel.lastElementChild;
-  [["toptabs","Tool tabs · horizontal (over the left pane)"],["texttabs","Tool tabs · text only (no icons)"]].forEach(([v,t])=>{ const o=document.createElement("option"); o.value=v; o.textContent=t; after.after(o); });
+  /* the horizontal tabs are the default since Sam, Dec 9 ("roll it up into the default"); ?scenario=toptabs still opens it */
+  [["texttabs","Tool tabs · text only (no icons)"]].forEach(([v,t])=>{ const o=document.createElement("option"); o.value=v; o.textContent=t; after.after(o); });
   /* the smaller header piloted with the horizontal tabs (Sam, Dec 9; the first SC batch: "remove the huge Edit Quote header", see more
      than two items): "Quote 6000024967" at 24/32 in place of "Edit Quote: …" at 30/36 (the breadcrumb already says Quote, and "Edit" is wrong
      on a read-only quote), and the facts row moves up onto the title line, before Preview PDF and the ••• menu, wrapping under the title
@@ -5342,12 +5343,12 @@ const tools=document.createElement("nav"); tools.className="ptools"; tools.setAt
   document.addEventListener("click",ev=>{ const m=ev.target.closest("[data-m3open]"); if(!m) return; ev.stopPropagation(); if(typeof qMore==="function") qMore(false); if(typeof barToast==="function") barToast("Opens in M3",`Quote ${m.dataset.m3open} in Infor's M3 portal (OIS100), in a new tab. Not linked in the prototype.`); },true);
   document.addEventListener("click",ev=>{ const c=ev.target.closest("[data-pqcopy]"); if(!c) return; const n=c.dataset.pqcopy; try{ navigator.clipboard?.writeText(n).catch(()=>{}); }catch(e){} if(typeof barToast==="function") barToast("Copied quote number",n); });
   let prevTT=null;
-  const sync=()=>{ Object.entries(TT).forEach(([v,c])=>document.body.classList.toggle(c,sel.value===v)); fit(); const now=TT[sel.value]||""; if(prevTT!==null&&now!==prevTT&&typeof renderQuote==="function"){ if(now!=="pt-top"&&S.ptab===6) setPTab(4); renderQuote(); } prevTT=now; };
+  const sync=()=>{ const txt=sel.value==="texttabs"; document.body.classList.toggle("pt-text",txt); document.body.classList.toggle("pt-top",!txt&&P.on); /* only with the proposal layout on */ fit(); const now=txt?"pt-text":"pt-top"; if(prevTT!==null&&now!==prevTT&&typeof renderQuote==="function"){ if(now!=="pt-top"&&S.ptab===6) setPTab(4); renderQuote(); } prevTT=now; };
   /* picked from Quotes & orders, Home, an order or New quote, the scenario opens the quote page, since that's where the tools are (Sam, Dec 9: "I don't see it") */
   sel.addEventListener("change",()=>{ window.qomRefreshed=null; sync(); if(TT[sel.value]&&["page-quotes","page-home","page-create"].some(c=>document.body.classList.contains(c))&&typeof setPage==="function") setPage("quote"); });
-  q("#view")?.addEventListener("change",()=>setTimeout(sync,0)); /* setView resets the scenario without a change event */
+  q("#view")?.addEventListener("change",()=>setTimeout(sync,0)); q("#propOn")?.addEventListener("change",()=>setTimeout(sync,0)); /* setView resets the scenario without a change event */
   /* the address as opened, not location: v2 rewrites ?scenario= on a setTimeout(0) that fires before this layer runs (the parser yields between scripts) */
-  try{ const u0=performance.getEntriesByType("navigation")[0]?.name||location.href; const w=new URL(u0).searchParams.get("scenario"); if(TT[w]&&sel.value!==w){ sel.value=w; sel.dispatchEvent(new Event("change",{bubbles:true})); } }catch(e){}
+  try{ const u0=performance.getEntriesByType("navigation")[0]?.name||location.href; const w=new URL(u0).searchParams.get("scenario"); if(w==="texttabs"&&sel.value!==w){ sel.value=w; sel.dispatchEvent(new Event("change",{bubbles:true})); } }catch(e){}
   sync(); setTimeout(fit,0); addEventListener("DOMContentLoaded",()=>setTimeout(fit,0)); addEventListener("load",fit); /* the breadcrumb is drawn by wayback.js, a later layer */ })();
 /* Products, Details, then Rooms (Sam, Dec 3; Rooms was second) */
 tools.innerHTML=`<a href="#" class="ptab ptool" data-ptab="4">${IC.search}<span>Products</span></a><a href="#" class="ptab ptool" data-ptab="5" aria-describedby="pDotLbl">${IC.form}<span>Details</span><span class="pdot" id="pDot" hidden></span><span class="sr" id="pDotLbl"></span></a><a href="#" class="ptab ptool" data-ptab="6">${IC.rooms}<span>Rooms</span></a>`;
