@@ -57,9 +57,22 @@ const tools=document.createElement("nav"); tools.className="ptools"; tools.setAt
      on a read-only quote), and the facts row moves up onto the title line, before Preview PDF and the ••• menu, wrapping under the title
      where it doesn't fit. Moved back when the scenario changes */
   const fit=()=>{ const on=document.body.classList.contains("pt-top"), h1=q("#quoteTitle"), tn=h1&&[...h1.childNodes].find(n=>n.nodeType===3&&/\S/.test(n.nodeValue));
-    if(tn){ if(tn._o==null) tn._o=tn.nodeValue; tn.nodeValue=on?tn._o.replace(/^\s*Edit Quote:\s*/,"Quote "):tn._o; }
+    /* The quote's name as the title (Sam, Dec 9: the breadcrumb already says "Quote 6000024967", and SCs know quotes by name, not number):
+       the description, else the M3 project's name, else "Quote <number>". The number moves into the facts row with a copy button, and is
+       kept in the heading for screen readers (and for wayback.js's qid(), which reads the digits from the title). */
+    let no="", nm="";
+    if(tn){ if(tn._o==null) tn._o=tn.nodeValue; no=(tn._o.match(/\d{8,}/)||[""])[0];
+      nm=(typeof TF!=="undefined"&&TF&&((TF.desc||"").trim()||(TF.proj||"").split(" · ")[0].trim()))||"";
+      tn.nodeValue=on?(nm?nm:"Quote "+no+" "):tn._o;
+      let sr=h1.querySelector(".pqsr"); if(on&&nm&&no){ if(!sr){ sr=document.createElement("span"); sr.className="sr pqsr"; tn.after(sr); } sr.textContent=`, quote ${no} `; } else sr?.remove(); }
     const f=q(".pfacts"), t=q(".ptitle"); if(!f||!t) return;
+    if(on&&no){ if(!f.querySelector(".pqno")) f.insertAdjacentHTML("afterbegin",`<span class="pqno">Quote ${no}<button type="button" class="pqcopy" data-pqcopy="${no}" aria-label="Copy quote number ${no}" title="Copy quote number"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button></span><span class="psep" aria-hidden="true">·</span>`);
+      /* the project or description fact goes when it only repeats the title */
+      f.querySelectorAll('[data-pgo="proj"],[data-pgo="desc"]').forEach(b=>{ if(nm&&b.textContent.trim()===nm){ const sep=b.previousElementSibling; if(sep?.classList.contains("psep")) sep.remove(); b.remove(); } }); }
+    else if(!on) f.querySelectorAll(".pqno").forEach(x=>{ const sep=x.nextElementSibling; if(sep?.classList.contains("psep")) sep.remove(); x.remove(); });
     if(on&&f.parentElement!==t){ f._next=f.nextSibling; t.insertBefore(f,t.querySelector(".pacts")); } else if(!on&&f.parentElement===t){ t.after(f); } };
+  { const pf=q(".pfacts"); if(pf) new MutationObserver(()=>{ if(document.body.classList.contains("pt-top")) fit(); }).observe(pf,{childList:true}); }
+  document.addEventListener("click",ev=>{ const c=ev.target.closest("[data-pqcopy]"); if(!c) return; const n=c.dataset.pqcopy; try{ navigator.clipboard?.writeText(n).catch(()=>{}); }catch(e){} if(typeof barToast==="function") barToast("Copied quote number",n); });
   let prevTT=null;
   const sync=()=>{ Object.entries(TT).forEach(([v,c])=>document.body.classList.toggle(c,sel.value===v)); fit(); const now=TT[sel.value]||""; if(prevTT!==null&&now!==prevTT&&typeof renderQuote==="function"){ if(now!=="pt-top"&&S.ptab===6) setPTab(4); renderQuote(); } prevTT=now; };
   /* picked from Quotes & orders, Home, an order or New quote, the scenario opens the quote page, since that's where the tools are (Sam, Dec 9: "I don't see it") */
@@ -927,7 +940,7 @@ apply();
   const CHEV='<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
   let open=false;
   const menu=rs=>`<div class="lmenu rjmenu" role="menu" aria-label="Rooms on this quote">${rs.map(r=>{ const a=roomAttention(r), cur=S.room===r.name, k=r.lines.length;
-    return `<button type="button" role="menuitem" data-rjgo="${esc(r.name)}"${cur?' aria-current="true"':""}><span class="rjname">${esc(r.name)}${cur?'<span class="rjcur">Adding here</span>':""}</span><span class="rjmeta">${k} line${k===1?"":"s"}${k?` · ${money(sub(r))}`:""}</span>${a.n?`<span class="rjwarn ${a.sev}" title="${a.n} line${a.n===1?"":"s"} need${a.n===1?"s":""} attention">${a.n}</span>`:""}</button>`; }).join("")}</div>`;
+    return `<button type="button" role="menuitem" data-rjgo="${esc(r.name)}"${cur?' aria-current="true"':""}><span class="rjname"><span class="rjnm" title="${esc(r.name)}">${esc(r.name)}</span>${cur?'<span class="rjcur">Adding here</span>':""}</span><span class="rjmeta">${k} line${k===1?"":"s"}${k?` · ${money(sub(r))}`:""}</span>${a.n?`<span class="rjwarn ${a.sev}" title="${a.n} line${a.n===1?"":"s"} need${a.n===1?"s":""} attention">${a.n}</span>`:""}</button>`; }).join("")}</div>`;
   function paint(){ if(!on()) return;
     if(S.ptab===6) setPTab(4); /* the tab is hidden in this scenario */
     document.querySelectorAll("#rooms .rmblock").forEach(b=>{ const h=b.querySelector(".roomhdr"), ch=h&&h.querySelector(".rchev"), end=h&&h.querySelector(".hdrend"); if(!h||!end||h.querySelector(".rsub")) return;

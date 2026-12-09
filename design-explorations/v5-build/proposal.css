@@ -659,11 +659,23 @@ body.pt-top .ptool[data-ptab="6"]{display:none}
 .qtcount .rjump:hover,.qtcount .rjump[aria-expanded="true"]{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
 .qtcount .rjump svg{flex:none}
 .qtcount .rjump:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
-.rjmenu{left:0;right:auto;top:calc(100% + 6px);min-width:280px;max-height:60vh;overflow:auto;white-space:normal}
+.rjmenu{left:0;right:auto;top:calc(100% + 6px);min-width:360px;max-width:min(480px,calc(100vw - 32px));max-height:60vh;overflow:auto;white-space:normal}
 .rjmenu button{gap:10px;padding:8px 14px}
-.rjmenu .rjname{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px}
+.rjmenu .rjname{flex:1 1 auto;min-width:0;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.rjmenu .rjnm{min-width:0;overflow:hidden;text-overflow:ellipsis} /* one line, never stacked (Sam, Dec 9) */
 .rjmenu button[aria-current="true"] .rjname{font-weight:500}
-.rjmenu .rjcur{display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--navy-wash,#eef1f6);color:var(--navy,#001E52);font-size:12px;font-weight:500}
+.rjmenu .rjcur{flex:none;white-space:nowrap;display:inline-flex;align-items:center;height:20px;padding:0 8px;border-radius:999px;background:var(--navy-wash,#eef1f6);color:var(--navy,#001E52);font-size:12px;font-weight:500}
 .rjmenu .rjmeta{font-size:12px;color:var(--ink-2);white-space:nowrap;font-variant-numeric:tabular-nums}
-.rjmenu .rjwarn{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--block-bg);color:var(--block);font-size:12px;font-weight:500}
+.rjmenu .rjwarn{flex:none;display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 6px;border-radius:999px;background:var(--block-bg);color:var(--block);font-size:12px;font-weight:500}
 .rjmenu .rjwarn.risk{background:var(--amber-bg);color:var(--amber)}
+
+/* The name title's header (the horizontal-tabs scenario, Sam, Dec 9): facts on their own line under the title, the quote number first with
+   a copy button, and the infor badge as a grey outline fact (solid red read as an error beside the title; red blocks or destroys) */
+html body.proposal.pt-top .ptitle:has(> #quoteTitle){flex-wrap:wrap;row-gap:4px}
+html body.proposal.pt-top .ptitle .pfacts{flex:1 1 100%;order:10;margin:0}
+html body.proposal.pt-top .ptitle .pacts{align-self:center}
+html body.proposal.pt-top .pfacts .pqno{display:inline-flex;align-items:center;gap:2px;font-size:13px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+html body.proposal.pt-top .pfacts .pqcopy{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;margin:-6px 0;padding:0;border:0;border-radius:var(--r-sm);background:none;color:var(--ink-2);cursor:pointer}
+html body.proposal.pt-top .pfacts .pqcopy:hover{background:var(--surface);color:var(--ink)}
+html body.proposal.pt-top .pfacts .pqcopy:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+html body.proposal.pt-top #quoteTitle .infor{height:20px;padding:0 8px;margin-left:8px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink-2);font-size:12px;letter-spacing:0}
