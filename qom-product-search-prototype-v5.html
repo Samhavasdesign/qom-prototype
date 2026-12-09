@@ -6547,21 +6547,27 @@ apply();
 (()=>{
   const bar=document.querySelector("#protoBar"); if(!bar) return;
   const G=[["Quote page",["#extBlk",".orddemo","#qldMode","#simSpec"]],
-           ["Quote lines",["#riskDemo","#conceptRP","#crSim"]],
-           ["Quotes list",["#qlxOn","#qlxPages","#qlxTri","#qlxData","#qlxCom","#qlxTot"]],
-           ["App",["#propNew","#tnOn",".ntdemo",".sessdemo"]],
-           ["Design trials",["#propOn","#qlxBronze","#warmOn","#spSkin"]]];
+           ["Quote lines",["#crSim"]],
+           ["Quotes list",["#qlxOn","#qlxPages","#qlxTri","#qlxData"]],
+           ["App",["#propNew",".ntdemo",".sessdemo"]],
+           ["Design trials",["#propOn","#spSkin"]]];
   const top=e=>{ while(e&&e.parentElement!==bar&&e.parentElement) e=e.parentElement; return e&&e.parentElement===bar?e:null; };
   function build(){ if(bar.dataset.tidy) return;
     if(!["#scenario","#qlxRole","#qldMode","#sessWarn"].every(s=>bar.querySelector(s))) return; /* wait for every layer's controls */
     bar.dataset.tidy="1";
+    /* always on now (Sam, Dec 9: "they should just be in the default view"): switched on if a browser had them off, then their switches go */
+    ["#qlxCom","#qlxTot","#tnOn","#qlxBronze","#warmOn","#riskDemo","#conceptRP"].forEach(s=>{ const i=bar.querySelector(s); if(!i) return;
+      if(s==="#conceptRP"){ /* on without v2's #concept-required-parts address, and kept on when the hash changes */
+        const on=()=>{ if(typeof CR!=="undefined"&&!CR.on){ CR.on=true; i.checked=true; renderQuote(); renderResults(); } }; on(); addEventListener("hashchange",()=>setTimeout(on,0)); }
+      else if(!i.checked){ i.checked=true; i.dispatchEvent(new Event("change",{bubbles:true})); }
+      const l=i.closest("label"); if(l) l.classList.add("pbdead"); });
     const note=bar.querySelector(".protonote"), hide=bar.querySelector("#protoHide");
     const lay=[...bar.children].find(c=>c.tagName==="SPAN"&&/^Layout:/.test(c.textContent.trim())); lay?.remove(); bar.querySelector(".seg")&&top(bar.querySelector(".seg"))?.classList.add("pbdead");
     const row=document.createElement("div"); row.className="pbrow";
     const panel=document.createElement("div"); panel.className="pbpanel"; panel.id="pbPanel";
     const used=new Set([note,hide]);
     const prim=["#scenario","#view","#qlxRole"].map(s=>top(bar.querySelector(s))).filter(Boolean); prim.forEach(e=>used.add(e));
-    G.forEach(([name,sels])=>{ const els=[...new Set(sels.map(s=>top(bar.querySelector(s))).filter(Boolean))]; if(!els.length) return; els.forEach(e=>used.add(e));
+    G.forEach(([name,sels])=>{ const els=[...new Set(sels.map(s=>top(bar.querySelector(s))).filter(Boolean))].filter(e=>!e.classList.contains("pbdead")); if(!els.length) return; els.forEach(e=>used.add(e));
       const g=document.createElement("section"); g.className="pbgrp"; g.innerHTML=`<h3>${name}</h3>`; els.forEach(e=>g.append(e)); panel.append(g); });
     const rest=[...bar.children].filter(c=>!used.has(c)&&!c.classList.contains("pbdead")&&c.offsetParent!==null);
     if(rest.length){ const g=document.createElement("section"); g.className="pbgrp"; g.innerHTML="<h3>Other</h3>"; rest.forEach(e=>g.append(e)); panel.append(g); }
