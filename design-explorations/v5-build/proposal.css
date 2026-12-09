@@ -683,3 +683,16 @@ html body.proposal.pt-top .pfacts .pdot{width:8px;height:8px;border-radius:50%;f
 html body.proposal.pt-top .pfacts .pspec.none{color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
 /* no infor badge in this scenario: it's "Open in M3" in the ••• menu */
 html body.proposal.pt-top #quoteTitle .infor{display:none}
+
+/* The facts as quiet labels (Sam, Dec 9): ink text that underlines on hover and still opens Details; bronze stays for links and the
+   current place. The expiry pill is the Refresh action; the Residential tag hides for a residential SC. */
+html body.proposal.pt-top .pfacts button[data-pgo] b{color:var(--ink);text-decoration:none;font-weight:500}
+html body.proposal.pt-top .pfacts button[data-pgo]:hover b{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+html body.proposal.pt-top .pfacts .pspec.none{color:var(--ink-2);text-decoration:none}
+html body.proposal.pt-top .pfacts .pspec.none:hover{text-decoration:underline;text-underline-offset:3px}
+html body.proposal.pt-top .pfacts .pref{cursor:pointer}
+html body.proposal.pt-top .pfacts .pref:hover{text-decoration:none}
+html body.proposal.pt-top .pfacts .pref .prefsep{opacity:.6}
+html body.proposal.pt-top .pfacts .pref .prefgo{text-decoration:underline;text-underline-offset:3px}
+html body.proposal.pt-top .pfacts .pref:hover .prefgo{text-decoration-thickness:2px}
+html body.proposal.pt-top .ptitle .ptype.pthide{display:none}

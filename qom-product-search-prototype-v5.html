@@ -5126,6 +5126,19 @@ html body.proposal.pt-top .pfacts .pdot{width:8px;height:8px;border-radius:50%;f
 html body.proposal.pt-top .pfacts .pspec.none{color:var(--ink-2);text-decoration:underline;text-underline-offset:3px}
 /* no infor badge in this scenario: it's "Open in M3" in the ••• menu */
 html body.proposal.pt-top #quoteTitle .infor{display:none}
+
+/* The facts as quiet labels (Sam, Dec 9): ink text that underlines on hover and still opens Details; bronze stays for links and the
+   current place. The expiry pill is the Refresh action; the Residential tag hides for a residential SC. */
+html body.proposal.pt-top .pfacts button[data-pgo] b{color:var(--ink);text-decoration:none;font-weight:500}
+html body.proposal.pt-top .pfacts button[data-pgo]:hover b{color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+html body.proposal.pt-top .pfacts .pspec.none{color:var(--ink-2);text-decoration:none}
+html body.proposal.pt-top .pfacts .pspec.none:hover{text-decoration:underline;text-underline-offset:3px}
+html body.proposal.pt-top .pfacts .pref{cursor:pointer}
+html body.proposal.pt-top .pfacts .pref:hover{text-decoration:none}
+html body.proposal.pt-top .pfacts .pref .prefsep{opacity:.6}
+html body.proposal.pt-top .pfacts .pref .prefgo{text-decoration:underline;text-underline-offset:3px}
+html body.proposal.pt-top .pfacts .pref:hover .prefgo{text-decoration-thickness:2px}
+html body.proposal.pt-top .ptitle .ptype.pthide{display:none}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
@@ -5210,7 +5223,16 @@ const tools=document.createElement("nav"); tools.className="ptools"; tools.setAt
                :SEP+`<button type="button" class="pspec none" data-pgo="spec" title="Primary Specifier Contact · add it in Details">No specifier yet</button>`;
         if(st) h+=SEP+`<button type="button" class="pstat" data-pgo="status" title="Pipeline status${pct?" · "+e_(pct):""} · edit in Details" aria-label="Pipeline status: ${e_(st)}"><span class="pdot" style="background:var(--pipe-${PD[st]||"lost"})" aria-hidden="true"></span><b>${e_(st)}</b></button>`;
         cust.insertAdjacentHTML("afterend",h); } }
-    else if(!on) f.querySelectorAll(".pspec,.pstat").forEach(x=>{ const sep=x.previousElementSibling; if(sep?.classList.contains("psep")) sep.remove(); x.remove(); });
+    /* the expiry pill is the Refresh action (Sam, Dec 9): it opened the read-only Expiration Date in Details, when what an expired or
+       expiring quote needs is Refresh Quote (changes to an expired quote don't save). Shown within 14 days, the list's threshold. */
+    if(on&&typeof TF!=="undefined"&&TF){ f.querySelectorAll(".pexp:not(.pref)").forEach(x=>x.remove()); /* not .pref, or the observer loops */
+      const ed=pDate(QI.expires), d=Math.round((ed-new Date(new Date().toDateString()))/864e5);
+      if(d<=14&&!f.querySelector(".pref")){ const lab=d<0?"Expired "+fmtDate(QI.expires).replace(/, \d{4}$/,""):d===0?"Expires today":d===1?"Expires tomorrow":"Expires in "+d+" days";
+        f.insertAdjacentHTML("beforeend",`<button type="button" class="pexp pref${d<0?" past":""}" data-qref title="${d<0?"Expired":"Expires"} ${fmtDate(QI.expires)}. Refresh Quote moves the expiry to ${S.view==="commercial"?"18 months":"30 days"} from today.">${IC.warn||""}${lab}<span class="prefsep" aria-hidden="true">·</span><span class="prefgo">Refresh</span></button>`); } }
+    /* Residential / Commercial only when it tells you something (Sam, Dec 9): a residential SC never sees a commercial quote, so the
+       tag said nothing on every quote they opened (the list's rule: Resi. / Com. only when a view mixes both). A commercial SC keeps it. */
+    if(!on) f.querySelectorAll(".pspec,.pstat").forEach(x=>{ const sep=x.previousElementSibling; if(sep?.classList.contains("psep")) sep.remove(); x.remove(); });
+    const ty=q(".ptitle .ptype"); if(ty){ const role=q("#qlxRole")?.value||"resi"; ty.classList.toggle("pthide",on&&role!=="com"&&S.view!=="commercial"); }
     /* the copy button sits after the breadcrumb's number */
     const cr=q(".qcrumbs [aria-current='page']"), cb=document.querySelector(".qcrumbs .pqcopy");
     if(on&&cr&&no&&!cb) cr.insertAdjacentHTML("afterend",`<button type="button" class="pqcopy" data-pqcopy="${no}" aria-label="Copy quote number ${no}" title="Copy quote number"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></button>`);
@@ -5222,12 +5244,24 @@ const tools=document.createElement("nav"); tools.className="ptools"; tools.setAt
     else if(!on) mi?.remove();
     if(on&&f.parentElement!==t){ f._next=f.nextSibling; t.insertBefore(f,t.querySelector(".pacts")); } else if(!on&&f.parentElement===t){ t.after(f); } };
   { const pf=q(".pfacts"); if(pf) new MutationObserver(()=>{ if(document.body.classList.contains("pt-top")) fit(); }).observe(pf,{childList:true}); }
+  /* Refresh Quote, mocked: the expiry moves to 30 days from today (18 months on Commercial), as production does at create; until another
+     scenario is picked. What else production's Refresh Quote reads again from M3 (prices, dates) isn't confirmed. */
+  { const g=Object.getOwnPropertyDescriptor(QI,"expires")?.get; if(g) Object.defineProperty(QI,"expires",{configurable:true,get(){ return window.qomRefreshed||g.call(QI); }}); }
+  const refresh=()=>{ const d=new Date(new Date().toDateString()); if(S.view==="commercial") d.setMonth(d.getMonth()+18); else d.setDate(d.getDate()+30);
+    window.qomRefreshed=d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"});
+    q(".pfacts .pref")?.remove(); if(typeof renderFacts==="function") renderFacts(); fit(); if(typeof renderQuote==="function") renderQuote();
+    if(typeof barToast==="function") barToast("Quote refreshed",`It now expires ${window.qomRefreshed}.`); q(".pfacts [data-pgo='cust']")?.focus(); };
+  document.addEventListener("click",ev=>{ if(!document.body.classList.contains("pt-top")) return;
+    const r=ev.target.closest("[data-qref]"), mi=ev.target.closest('#qMoreMenu [data-qmore="refresh"]'); if(!r&&!mi) return;
+    ev.stopPropagation(); ev.preventDefault(); if(mi&&typeof qMore==="function") qMore(false); refresh(); },true);
+  q("#qlxRole")?.addEventListener("change",()=>setTimeout(fit,0));
+  document.addEventListener("change",ev=>{ if(ev.target.id==="qlxRole") setTimeout(fit,0); });
   document.addEventListener("click",ev=>{ const m=ev.target.closest("[data-m3open]"); if(!m) return; ev.stopPropagation(); if(typeof qMore==="function") qMore(false); if(typeof barToast==="function") barToast("Opens in M3",`Quote ${m.dataset.m3open} in Infor's M3 portal (OIS100), in a new tab. Not linked in the prototype.`); },true);
   document.addEventListener("click",ev=>{ const c=ev.target.closest("[data-pqcopy]"); if(!c) return; const n=c.dataset.pqcopy; try{ navigator.clipboard?.writeText(n).catch(()=>{}); }catch(e){} if(typeof barToast==="function") barToast("Copied quote number",n); });
   let prevTT=null;
   const sync=()=>{ Object.entries(TT).forEach(([v,c])=>document.body.classList.toggle(c,sel.value===v)); fit(); const now=TT[sel.value]||""; if(prevTT!==null&&now!==prevTT&&typeof renderQuote==="function"){ if(now!=="pt-top"&&S.ptab===6) setPTab(4); renderQuote(); } prevTT=now; };
   /* picked from Quotes & orders, Home, an order or New quote, the scenario opens the quote page, since that's where the tools are (Sam, Dec 9: "I don't see it") */
-  sel.addEventListener("change",()=>{ sync(); if(TT[sel.value]&&["page-quotes","page-home","page-create"].some(c=>document.body.classList.contains(c))&&typeof setPage==="function") setPage("quote"); });
+  sel.addEventListener("change",()=>{ window.qomRefreshed=null; sync(); if(TT[sel.value]&&["page-quotes","page-home","page-create"].some(c=>document.body.classList.contains(c))&&typeof setPage==="function") setPage("quote"); });
   q("#view")?.addEventListener("change",()=>setTimeout(sync,0)); /* setView resets the scenario without a change event */
   /* the address as opened, not location: v2 rewrites ?scenario= on a setTimeout(0) that fires before this layer runs (the parser yields between scripts) */
   try{ const u0=performance.getEntriesByType("navigation")[0]?.name||location.href; const w=new URL(u0).searchParams.get("scenario"); if(TT[w]&&sel.value!==w){ sel.value=w; sel.dispatchEvent(new Event("change",{bubbles:true})); } }catch(e){}
