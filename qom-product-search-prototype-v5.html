@@ -5148,6 +5148,33 @@ html body.proposal.pt-top .ptitle .ptype.pthide{display:none}
 #ptForm .pf-l .dmail{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 #ptForm .pf-derr{margin-top:4px}
 #ptForm select:disabled{opacity:.6;cursor:not-allowed}
+
+/* Session timeout (Sam, Dec 9): production's 28-minute warning, saying what's at stake. proposal.js, sessdlg */
+.sessdlg .dlg.sessbox{width:min(480px,100%);text-align:left}
+.sessdlg .sessbox h2{margin:0 0 8px}
+.sessdlg .sessclock{margin:0 0 12px;font-size:30px;line-height:36px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--foreground,var(--ink))}
+.sessdlg .dlgtx{margin:0 0 24px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.sessdlg .dlgtx p{margin:0 0 8px}
+.sessdlg .dlgtx p.sessrisk{color:var(--foreground,var(--ink));font-weight:500}
+.sessdlg .dlgbtns{justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.sessdlg .dbtn{flex:none;max-width:none;padding:0 16px}
+.sessdlg .dbtn.sessout{margin-right:auto}
+.sessdemo{display:inline-flex;gap:6px;margin-right:8px}
+
+/* Date quick picks (Sam, Dec 9; 13,000 date-picker clicks in 30 days). proposal.js, .dqp */
+.dqp{position:absolute;z-index:150;background:var(--bg);border-radius:var(--r-md,3.2px);box-shadow:0 0 0 1px rgba(0,0,0,.08),0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);padding:4px}
+.dqp[hidden]{display:none}
+.dqp button{display:flex;justify-content:space-between;gap:16px;width:100%;height:32px;padding:0 8px;border:0;background:none;border-radius:2.4px;font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+.dqp button b{font-weight:500;color:var(--ink-2)}
+.dqp button:hover,.dqp button:focus-visible{background:var(--navy-wash,#eef1f6);outline:none}
+.dqp .dqhint{margin:4px 0 0;padding:6px 8px 4px;border-top:1px solid var(--line);font-size:12px;line-height:16px;color:var(--ink-2)}
+
+/* Two or three options as one-click choices (Sam, Dec 9; 19,000 dropdown clicks in 30 days). proposal.js, .pf-seg */
+#ptForm .pf-seg{display:flex;flex-wrap:wrap;gap:6px}
+#ptForm .pf-seg button{display:inline-flex;align-items:center;gap:6px;min-height:var(--control-h,36px);padding:0 12px;border:1px solid var(--control-line,#8a8a8a);border-radius:var(--r-sm,2.4px);background:var(--bg);font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+#ptForm .pf-seg button:hover{background:var(--navy-wash,#eef1f6)}
+#ptForm .pf-seg button[aria-checked="true"]{border-color:var(--navy,#001e52);background:var(--navy-wash,#eef1f6);color:var(--navy,#001e52);font-weight:500}
+html:not(.warm) #ptForm .pf-seg button[aria-checked="true"]{border-color:var(--ink);background:var(--surface);color:var(--ink)}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
@@ -6194,6 +6221,132 @@ apply();
     if(ev.key==="Escape"){ ev.preventDefault(); open=false; renderQuote(); q(".rjump")?.focus(); return; }
     if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ const it=[...document.querySelectorAll(".rjmenu button")]; if(!it.length) return; ev.preventDefault(); const i=it.indexOf(document.activeElement); it[(i+(ev.key==="ArrowDown"?1:-1)+it.length)%it.length].focus(); } });
   if(on()) paint();
+})();
+</script>
+<script>
+/* Session timeout (Sam, Dec 9; PostHog Nov 9 to Dec 9: production's "Session Expiring Soon" warning showed 1,003 times to 145 of 208 SCs).
+   Production (sp-fe inactivity.service.ts): 30 minutes with no mouse, key or touch in the QOM tab, a 120-second warning from 28 minutes,
+   then a sign-out that drops unsaved changes without saying so. Here: the warning says what's at stake and offers Save and stay signed in,
+   the tab title counts down so an SC in M3 or Outlook sees it, and the signed-out screen says what was lost. The 30 minutes is IT's call.
+   Demo bar: "Session ending" and "Signed out". */
+(()=>{
+  const q=s=>document.querySelector(s), esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+  const qno=()=>(window.QI&&QI.no)||"6000024967";
+  const onQuote=()=>!document.body.classList.contains("page-quotes")&&!document.body.classList.contains("page-home")&&!document.body.classList.contains("page-order");
+  const dirty=()=>onQuote()&&!!q("#discardBtn")&&!q("#discardBtn").hidden;
+  const what=()=>{ const m=q("#saveMsg")?.textContent||""; const n=/(\d+) lines? changed/.exec(m); return n?`${n[1]} line${n[1]==="1"?"":"s"} changed`:"unsaved changes"; };
+  const canSave=()=>!q("#saveBtn")?.disabled;
+  let t=null, left=0, title0=document.title, back=null;
+  const mmss=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;
+  const wrap=document.createElement("div"); wrap.className="dlgwrap sessdlg"; wrap.hidden=true; document.body.appendChild(wrap);
+  function stop(){ clearInterval(t); t=null; document.title=title0; }
+  function close(){ stop(); wrap.hidden=true; wrap.innerHTML=""; back?.focus?.(); }
+  function paint(){
+    const d=dirty(), s=canSave();
+    const tx=d?(s?`You have ${what()} on quote ${qno()}. Save them now, or they'll be lost when you're signed out.`
+                 :`You have ${what()} on quote ${qno()}, and it can't be saved yet: ${esc(q("#tipSave")?.textContent||"a required field is empty")}. Stay signed in to finish, or the changes will be lost.`)
+             :"Nothing on this page is unsaved.";
+    wrap.innerHTML=`<div class="dlg sessbox" role="alertdialog" aria-modal="true" aria-labelledby="sessT" aria-describedby="sessD">
+      <h2 id="sessT">Your session is about to end</h2>
+      <p class="sessclock" aria-hidden="true"><span id="sessN">${mmss(left)}</span></p>
+      <div id="sessD" class="dlgtx"><p>You haven't used QOM for 28 minutes. For security, you'll be signed out when the timer runs out.</p><p class="${d?"sessrisk":""}">${tx}</p></div>
+      <p class="sr" id="sessLive" aria-live="polite"></p>
+      <div class="dlgbtns"><button type="button" class="dbtn cancel sessout" data-sess="out">Sign out</button>
+        ${d&&s?`<button type="button" class="dbtn cancel" data-sess="stay">Stay signed in</button><button type="button" class="dbtn yes" data-sess="save">Save and stay signed in</button>`
+              :`<button type="button" class="dbtn yes" data-sess="stay">Stay signed in</button>`}</div></div>`;
+  }
+  function warn(){ back=document.activeElement; left=120; wrap.hidden=false; paint(); wrap.querySelector(".dbtn.yes").focus(); stop();
+    document.title=`(${mmss(left)}) Session ending · ${title0}`;
+    t=setInterval(()=>{ left--; if(left<=0){ signedOut(); return; }
+      const n=q("#sessN"); if(n) n.textContent=mmss(left); document.title=`(${mmss(left)}) Session ending · ${title0}`;
+      if([60,30,10].includes(left)) q("#sessLive").textContent=`${left} seconds until you're signed out.`; },1000); }
+  function signedOut(){ const d=dirty(), w=what(); stop(); back=null;
+    wrap.hidden=false; wrap.innerHTML=`<div class="dlg sessbox" role="alertdialog" aria-modal="true" aria-labelledby="sessT" aria-describedby="sessD">
+      <h2 id="sessT">You were signed out</h2>
+      <div id="sessD" class="dlgtx"><p>QOM signs you out after 30 minutes without activity in this tab.</p>
+      ${d?`<p class="sessrisk">Your changes on quote ${qno()} (${esc(w)}) weren't saved. The quote opens as it was last saved.</p>`:""}</div>
+      <div class="dlgbtns"><button type="button" class="dbtn yes" data-sess="in">Sign in again</button></div></div>`;
+    wrap.querySelector(".dbtn.yes").focus(); window.__sessLost=d; }
+  wrap.addEventListener("click",e=>{ const b=e.target.closest("[data-sess]"); if(!b) return; const a=b.dataset.sess;
+    if(a==="stay"){ close(); }
+    else if(a==="save"){ close(); q("#saveBtn")?.click(); if(typeof barToast==="function") setTimeout(()=>barToast("Saved, and you're still signed in",`Quote ${qno()} is saved to M3.`),50); }
+    else if(a==="out"){ close(); if(typeof openLogoutDialog==="function") openLogoutDialog(); }
+    else if(a==="in"){ close(); if(window.__sessLost&&typeof discardChanges==="function") discardChanges();
+      if(typeof barToast==="function") barToast("Signed in again",window.__sessLost?`Quote ${qno()} reloaded as it was last saved.`:"You're back where you were."); } });
+  wrap.addEventListener("keydown",e=>{ if(e.key==="Escape"&&wrap.querySelector("[data-sess=stay]")){ e.preventDefault(); close(); }
+    if(e.key==="Tab"){ const f=[...wrap.querySelectorAll("button")]; const i=f.indexOf(document.activeElement); if(e.shiftKey&&i<=0){ e.preventDefault(); f.at(-1).focus(); } else if(!e.shiftKey&&i===f.length-1){ e.preventDefault(); f[0].focus(); } } });
+  const anchor=q("#protoHide");
+  if(anchor){ const s=document.createElement("span"); s.className="sessdemo";
+    s.innerHTML=`<button type="button" class="pbtn" id="sessWarn" title="v5 only: production's 28-minute inactivity warning, redesigned. Make a change on the quote first to see the unsaved version.">Session ending</button>
+      <button type="button" class="pbtn" id="sessOut" title="v5 only: what the SC sees after the 30-minute sign-out.">Signed out</button>`;
+    anchor.before(s); q("#sessWarn").onclick=warn; q("#sessOut").onclick=signedOut; }
+  window.qomSessionWarn=warn;
+})();
+</script>
+<script>
+/* Faster dates and short dropdowns (Sam, Dec 9; PostHog Nov 9 to Dec 9 on production's quote page: about 13,000 date-picker clicks and
+   19,000 on dropdowns). Dates: the Requested Delivery Date, Est. Conv. Date and each line's RDD take typed shortcuts ("12/19", "dec 19",
+   "+2w", "+30", "tomorrow") and show quick picks on focus; the calendar stays. Dropdowns of two or three options in Details are one-click
+   choices; the hidden select keeps v2's own listeners. Production's date fields are Angular Material datepickers; its selects mat-selects. */
+(()=>{
+  const q=s=>document.querySelector(s), MON=["jan","feb","mar","apr","may","jun","jul","aug","sep","oct","nov","dec"];
+  const today=()=>{ const d=new Date(); d.setHours(0,0,0,0); return d; };
+  const fmt=d=>`${String(d.getMonth()+1).padStart(2,"0")}/${String(d.getDate()).padStart(2,"0")}/${d.getFullYear()}`;
+  const nice=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric",...(d.getFullYear()!==today().getFullYear()?{year:"numeric"}:{})});
+  const addD=(n)=>{ const d=today(); d.setDate(d.getDate()+n); return d; };
+  const eom=(k)=>{ const t=today(); return new Date(t.getFullYear(),t.getMonth()+1+k,0); };
+  const future=(m,dd,y)=>{ let d=new Date(y??today().getFullYear(),m,dd); if(y==null&&d<today()) d=new Date(today().getFullYear()+1,m,dd); return d; };
+  function parse(raw){ const s=String(raw||"").trim().toLowerCase().replace(/\s+/g," "); if(!s) return null; let m;
+    if(s==="today") return today(); if(s==="tomorrow"||s==="tmrw") return addD(1);
+    if((m=/^\+(\d{1,3}) ?(d|day|days|w|wk|week|weeks|m|mo|month|months)?$/.exec(s))){ const n=+m[1], u=(m[2]||"d")[0];
+      if(u==="m"){ const d=today(); d.setMonth(d.getMonth()+n); return d; } return addD(u==="w"?n*7:n); }
+    if((m=/^(\d{1,2})[\/\-.](\d{1,2})(?:[\/\-.](\d{2}|\d{4}))?$/.exec(s))){ const y=m[3]?(m[3].length===2?2000+ +m[3]:+m[3]):null; const d=future(+m[1]-1,+m[2],y); return d.getMonth()===+m[1]-1?d:null; }
+    if((m=/^([a-z]{3})[a-z]* (\d{1,2})(?:,? (\d{4}))?$/.exec(s))||(m=/^(\d{1,2}) ([a-z]{3})[a-z]*(?:,? (\d{4}))?$/.exec(s))){
+      const mon=isNaN(+m[1])?m[1]:m[2], day=isNaN(+m[1])?+m[2]:+m[1], i=MON.indexOf(mon); if(i<0) return null; const d=future(i,day,m[3]?+m[3]:null); return d.getMonth()===i?d:null; }
+    return null; }
+  const SEL='#ptForm input[data-tf="rdd"],#ptForm input[data-tf="conv"],input[data-sf="rdd"]';
+  const picks=()=>[["In 2 weeks",addD(14)],["In 30 days",addD(30)],["End of this month",eom(0)],["End of next month",eom(1)]];
+  const pop=document.createElement("div"); pop.className="dqp"; pop.hidden=true; pop.setAttribute("role","listbox"); document.body.appendChild(pop); let cur=null;
+  let quiet=0; function set(inp,d){ quiet=Date.now()+400; inp.value=fmt(d); inp.dispatchEvent(new Event("input",{bubbles:true})); inp.dispatchEvent(new Event("change",{bubbles:true})); }
+  function hide(){ pop.hidden=true; cur?.removeAttribute("aria-expanded"); cur=null; }
+  function show(inp){ cur=inp; const lab=inp.closest(".pf")?.querySelector("label")?.textContent.replace(" *","")||inp.getAttribute("aria-label")||"date";
+    pop.setAttribute("aria-label",`Quick picks for ${lab}`); inp.setAttribute("aria-expanded","true");
+    pop.innerHTML=picks().map(([l,d],i)=>`<button type="button" role="option" tabindex="-1" data-qd="${i}"><span>${l}</span><b>${nice(d)}</b></button>`).join("")
+      +`<p class="dqhint">Or type a date: 12/19, dec 19, +2w</p>`;
+    const r=(inp.closest(".pf-box")||inp.closest(".sf")||inp).getBoundingClientRect();
+    pop.style.left=Math.min(r.left,innerWidth-pop.offsetWidth-8)+scrollX+"px"; pop.style.top=r.bottom+4+scrollY+"px"; pop.style.minWidth=Math.max(232,Math.min(r.width,320))+"px"; pop.hidden=false;
+    const pr=pop.getBoundingClientRect(); if(pr.bottom>innerHeight-72) pop.style.top=r.top-pr.height-4+scrollY+"px"; }
+  document.addEventListener("focusin",e=>{ const t=e.target; if(t.matches?.(SEL)&&!t.readOnly&&!t.disabled){ if(Date.now()>quiet) show(t); } else if(!pop.contains(t)) hide(); });
+  document.addEventListener("mousedown",e=>{ const b=e.target.closest(".dqp [data-qd]"); if(b){ e.preventDefault(); const inp=cur; set(inp,picks()[+b.dataset.qd][1]); hide(); inp?.isConnected&&inp.focus(); }
+    else if(!pop.hidden&&!e.target.closest(".dqp")&&e.target!==cur) hide(); });
+  document.addEventListener("click",e=>{ if(e.target.closest("[data-tfcal],[data-cal]")) hide(); },true);
+  document.addEventListener("keydown",e=>{ const t=e.target;
+    if(t.matches?.(SEL)){ if(e.key==="Enter"){ const d=parse(t.value); if(d){ e.preventDefault(); set(t,d); hide(); } }
+      else if(e.key==="ArrowDown"&&!pop.hidden){ e.preventDefault(); pop.querySelector("button").focus(); } else if(e.key==="Escape"&&!pop.hidden){ e.stopPropagation(); hide(); } return; }
+    if(pop.contains(t)){ const it=[...pop.querySelectorAll("button")], i=it.indexOf(t);
+      if(e.key==="ArrowDown"||e.key==="ArrowUp"){ e.preventDefault(); const j=i+(e.key==="ArrowDown"?1:-1); (j<0?cur:it[Math.min(j,it.length-1)]).focus(); }
+      else if(e.key==="Enter"||e.key===" "){ e.preventDefault(); const inp=cur; set(inp,picks()[i][1]); hide(); inp?.isConnected&&inp.focus(); }
+      else if(e.key==="Escape"||e.key==="Tab"){ e.preventDefault(); const inp=cur; hide(); inp?.focus(); } } },true);
+  document.addEventListener("focusout",e=>{ const t=e.target; if(!t.matches?.(SEL)&&!pop.contains(t)) return;
+    setTimeout(()=>{ const a=document.activeElement; if(!pop.contains(a)&&!(a&&a.matches?.(SEL))) hide(); },0); if(!t.matches?.(SEL)) return; const v=t.value.trim(); if(!v||/^\d{2}\/\d{2}\/\d{4}$/.test(v)) return;
+    const d=parse(v); if(d&&fmt(d)!==v) set(t,d); });
+  addEventListener("scroll",()=>{ if(!pop.hidden&&cur) show(cur); },true); addEventListener("resize",hide);
+
+  /* two or three options: one click, not open-then-pick */
+  function segs(){ const f=q("#ptForm"); if(!f) return;
+    f.querySelectorAll(".pf-box > select[data-tf]").forEach(sel=>{ const opts=[...sel.options].filter(o=>o.value&&!o.disabled&&!o.hidden); if(opts.length<2||opts.length>3||sel.disabled) return;
+      const box=sel.parentElement, pf=box.closest(".pf"), lab=pf.querySelector("label"), req=sel.getAttribute("aria-required")==="true";
+      lab.id=lab.id||"lab-"+sel.id; lab.removeAttribute("for"); box.hidden=true;
+      const g=document.createElement("div"); g.className="pf-seg"; g.setAttribute("role","radiogroup"); g.setAttribute("aria-labelledby",lab.id); if(req) g.setAttribute("aria-required","true");
+      const draw=()=>{ g.innerHTML=opts.map((o,i)=>{ const on=sel.value===o.value; return `<button type="button" role="radio" aria-checked="${on}" tabindex="${on||(!sel.value&&i===0)?0:-1}" data-seg="${i}">${on?'<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.5l3.2 3L13 4.5"/></svg>':""}${o.textContent}</button>`; }).join(""); };
+      const pick=(i,focus)=>{ const v=opts[i].value; sel.value=(!req&&sel.value===v)?"":v; sel.dispatchEvent(new Event("input",{bubbles:true})); sel.dispatchEvent(new Event("change",{bubbles:true}));
+        if(typeof S!=="undefined") S.dirty=true; draw(); if(focus) g.querySelector(`[data-seg="${i}"]`)?.focus(); };
+      g.addEventListener("click",e=>{ const b=e.target.closest("[data-seg]"); if(b) pick(+b.dataset.seg,true); });
+      g.addEventListener("keydown",e=>{ const b=e.target.closest("[data-seg]"); if(!b) return; const n=opts.length, i=+b.dataset.seg;
+        if(["ArrowRight","ArrowDown","ArrowLeft","ArrowUp"].includes(e.key)){ e.preventDefault(); pick((i+(e.key==="ArrowRight"||e.key==="ArrowDown"?1:-1)+n)%n,true); } });
+      draw(); box.after(g); }); }
+  if(typeof renderPTab==="function"){ const R=renderPTab; window.renderPTab=renderPTab=function(){ if(cur&&q("#ptForm")?.contains(cur)) hide(); const r=R.apply(this,arguments); segs(); return r; }; }
+  window.qomParseDate=parse;
 })();
 </script>
 <style>/* ==== v5 (Nov 24): Quotes list redesign, first pass (QOM-3332). On while body has .qlx-on (demo bar switch) ==== */

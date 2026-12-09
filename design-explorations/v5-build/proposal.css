@@ -705,3 +705,30 @@ html body.proposal.pt-top .ptitle .ptype.pthide{display:none}
 #ptForm .pf-l .dmail{margin-left:auto;font-size:12px;font-weight:400;color:var(--ink-2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 #ptForm .pf-derr{margin-top:4px}
 #ptForm select:disabled{opacity:.6;cursor:not-allowed}
+
+/* Session timeout (Sam, Dec 9): production's 28-minute warning, saying what's at stake. proposal.js, sessdlg */
+.sessdlg .dlg.sessbox{width:min(480px,100%);text-align:left}
+.sessdlg .sessbox h2{margin:0 0 8px}
+.sessdlg .sessclock{margin:0 0 12px;font-size:30px;line-height:36px;font-weight:500;font-variant-numeric:tabular-nums;color:var(--foreground,var(--ink))}
+.sessdlg .dlgtx{margin:0 0 24px;font-size:14px;line-height:20px;color:var(--ink-2)}
+.sessdlg .dlgtx p{margin:0 0 8px}
+.sessdlg .dlgtx p.sessrisk{color:var(--foreground,var(--ink));font-weight:500}
+.sessdlg .dlgbtns{justify-content:flex-end;flex-wrap:wrap;gap:8px}
+.sessdlg .dbtn{flex:none;max-width:none;padding:0 16px}
+.sessdlg .dbtn.sessout{margin-right:auto}
+.sessdemo{display:inline-flex;gap:6px;margin-right:8px}
+
+/* Date quick picks (Sam, Dec 9; 13,000 date-picker clicks in 30 days). proposal.js, .dqp */
+.dqp{position:absolute;z-index:150;background:var(--bg);border-radius:var(--r-md,3.2px);box-shadow:0 0 0 1px rgba(0,0,0,.08),0 4px 6px -1px rgba(0,0,0,.1),0 2px 4px -2px rgba(0,0,0,.1);padding:4px}
+.dqp[hidden]{display:none}
+.dqp button{display:flex;justify-content:space-between;gap:16px;width:100%;height:32px;padding:0 8px;border:0;background:none;border-radius:2.4px;font:inherit;font-size:14px;color:var(--ink);text-align:left;cursor:pointer}
+.dqp button b{font-weight:500;color:var(--ink-2)}
+.dqp button:hover,.dqp button:focus-visible{background:var(--navy-wash,#eef1f6);outline:none}
+.dqp .dqhint{margin:4px 0 0;padding:6px 8px 4px;border-top:1px solid var(--line);font-size:12px;line-height:16px;color:var(--ink-2)}
+
+/* Two or three options as one-click choices (Sam, Dec 9; 19,000 dropdown clicks in 30 days). proposal.js, .pf-seg */
+#ptForm .pf-seg{display:flex;flex-wrap:wrap;gap:6px}
+#ptForm .pf-seg button{display:inline-flex;align-items:center;gap:6px;min-height:var(--control-h,36px);padding:0 12px;border:1px solid var(--control-line,#8a8a8a);border-radius:var(--r-sm,2.4px);background:var(--bg);font:inherit;font-size:14px;color:var(--ink);cursor:pointer}
+#ptForm .pf-seg button:hover{background:var(--navy-wash,#eef1f6)}
+#ptForm .pf-seg button[aria-checked="true"]{border-color:var(--navy,#001e52);background:var(--navy-wash,#eef1f6);color:var(--navy,#001e52);font-weight:500}
+html:not(.warm) #ptForm .pf-seg button[aria-checked="true"]{border-color:var(--ink);background:var(--surface);color:var(--ink)}
