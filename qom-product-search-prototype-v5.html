@@ -4590,7 +4590,7 @@ body.page-create :is(.main > .pghead > #qCrumb,.ptitle,.pfacts,.main > p.sub,#ex
 .nccard .pf-hint,.ncnote{font-size:12px;color:var(--ink-2)}
 /* helper text is design.md's Caption role, 12/16 (Sam, Dec 3), on every v5 page: the line height wasn't set, so a hint that wrapped took the body's 20px */
 .pf-hint,.ncnote{line-height:16px}
-.ncrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.ncrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px 32px;align-items:start} /* 32px between side-by-side fields (Sam, Dec 9: 20 looked tight) */
 @media (width < 640px){ .ncrow{grid-template-columns:1fr} }
 .ncwrap{position:relative}
 .nccombo{align-items:center}
@@ -4701,7 +4701,7 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .nccard .ncinfo .dinfo:hover,.nccard .ncinfo .dinfo:focus-visible{color:var(--ink)}
 .nccard .ncinfo .dtip{top:auto;bottom:calc(100% + 6px);left:-8px;width:max-content;max-width:min(320px,calc(100vw - 64px));padding:8px 10px;border-radius:var(--r-md,3.2px);font-size:12px;line-height:16px;color:var(--muted-foreground,var(--ink-2))}
 .nccard .ncinfo:hover .dtip,.nccard .ncinfo .dinfo:focus-visible+.dtip{display:flex}
-.ncsec .ncrow{gap:12px 20px}
+.ncsec .ncrow{gap:12px 32px}
 .ncsec{gap:12px}
 .ncgrp{margin:8px 0 -4px} /* a section heading a size up from the 14px labels, 16/24 medium like the old step headings, with 20px above it and 8px to its first label row (Sam, Dec 9: at 14px it didn't stand out) */
 .ncpicked input::placeholder{color:var(--ink-2);font-weight:400}
