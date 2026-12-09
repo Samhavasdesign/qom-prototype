@@ -750,6 +750,21 @@ apply();
     const c=document.querySelector("#fpills .fpclear"); if(c&&c.textContent!=="Clear filters") c.textContent="Clear filters"; };
   const o=renderFilters; renderFilters=function(){ const r=o.apply(this,arguments); fix(); return r; }; fix(); })();
 
+/* Item number on every result row (Sam, Dec 9; an SC's written feedback on the prototype: "we should still see the Item#
+   rather than just the style"). Production's results table (sp-fe quote-product-selection) has an Item Number column on every
+   row and no style number; the prototype showed the SKU only in a wide-pane column that went on Nov 16, so no row showed it.
+   Now the grey line under the name starts with the item number, "HNHK-N · Status 20", as compact quote lines do (lineMeta);
+   the style stays only when the item number doesn't already start with it, as the old 12-digit numbers don't
+   ("26-04417-00113 · Style ARSH · Status 50"; "ARBAR-B · Style ARBAR" would say it twice). Matches are
+   underlined there too, so an exact item number search shows why the row matched. Wraps v2's renderResults. */
+(function(){ if(typeof renderResults!=="function"||typeof hl!=="function") return;
+  const fix=()=>{ document.querySelectorAll("#results table.res tbody tr:not(.tray)").forEach(tr=>{
+    const b=tr.querySelector(".rdet[data-tray]"), m=tr.querySelector(".ncomp"); if(!b||!m||m.dataset.sku) return;
+    const sku=b.dataset.tray, st=(m.textContent.match(/^Style (.*?) · /)||[])[1];
+    m.dataset.sku=sku; const dup=!!st&&sku.toUpperCase().startsWith(st.toUpperCase());
+    m.innerHTML=`<span class="rsku">${hl(sku)}</span> · `+(dup?m.innerHTML.replace(/^Style [\s\S]*? · /,""):m.innerHTML); }); };
+  const o=renderResults; renderResults=function(){ const r=o.apply(this,arguments); fix(); return r; }; fix(); })();
+
 /* ---------- Rooms tool (Sam, Nov 25) ----------
    Full view's Rooms panel was the only thing full view added, so it's a third tool here: Products, Rooms, Details. It shows the
    same panel (#qSide: each room with its line count and "Adding here", a click scrolls the quote to that room, "+ Add room" opens
