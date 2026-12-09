@@ -243,6 +243,18 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .ncl2{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:20px}
 .ncl2 .nclink{height:auto;margin:0}
 .ncone{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* step 1's hints as an info icon beside the label (Sam, Dec 9: a caption and a red error stacked up under a field). The icon is
+   Details' .pf-i (PI.info, 15px, the secondary grey) as a button in an 18px box with a 24px hit area; its tooltip is v2's .dtip,
+   opened above the icon on hover or keyboard focus (as on New finish's label row), sized to its text, in the caption's 12/16 grey.
+   The label row keeps the fields' 16px rhythm; only the caption under the field is gone, so the field, its error and the next
+   field don't stack. Step 2's captions and the customer's amber warning aren't touched */
+.nccard .pf-l.nchl{justify-content:flex-start;gap:4px}
+.nccard .ncinfo{position:relative;display:inline-flex;align-items:center}
+.nccard .ncinfo .dinfo{position:relative;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin:0;padding:0;border:0;border-radius:50%;background:none;color:var(--ink-3);cursor:pointer}
+.nccard .ncinfo .dinfo::after{content:"";position:absolute;inset:-3px}
+.nccard .ncinfo .dinfo:hover,.nccard .ncinfo .dinfo:focus-visible{color:var(--ink)}
+.nccard .ncinfo .dtip{top:auto;bottom:calc(100% + 6px);left:-8px;width:max-content;max-width:min(320px,calc(100vw - 64px));padding:8px 10px;border-radius:var(--r-md,3.2px);font-size:12px;line-height:16px;color:var(--muted-foreground,var(--ink-2))}
+.nccard .ncinfo:hover .dtip,.nccard .ncinfo .dinfo:focus-visible+.dtip{display:flex}
 .ncsec .ncrow{gap:12px 20px}
 .ncsec{gap:12px}
 .ncgrp{margin:0 0 -8px}
