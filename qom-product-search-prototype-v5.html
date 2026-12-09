@@ -4657,9 +4657,9 @@ html.warm .ncseg input:checked+span{background:var(--navy-wash);border-color:var
 /* fold pass (Sam, Dec 8): title and step indicator share a row, tighter field rhythm, buttons stick to the window's bottom */
 .nchead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .nccard .ncsub{margin-top:-14px}
-.ncsteps{display:flex;align-items:center;gap:0;margin:0;padding:0 0 0 16px;list-style:none;font-size:14px;line-height:20px;color:var(--ink-2)} /* body size, not 13px, beside the 28px title; 24px discs; a 48px connector with 20px clear each side (Sam, Dec 9, second pass: it still looked crammed at 13px with a 32px connector) */
+.ncsteps{display:flex;align-items:center;gap:0;margin:0;padding:0 0 0 24px;list-style:none;font-size:14px;line-height:20px;color:var(--ink-2)} /* body size, not 13px, beside the 28px title; 24px discs; a 48px connector with 20px clear each side (Sam, Dec 9, second pass: it still looked crammed at 13px with a 32px connector) */
 .ncsteps li{display:flex;align-items:center;gap:10px;white-space:nowrap}
-.ncsteps li+li::before{content:"";width:48px;height:1px;background:var(--line,#e5e5e5);margin:0 20px}
+.ncsteps li+li::before{content:"";width:32px;height:1px;background:var(--line,#e5e5e5);margin:0 12px} /* 32px with 12px each side (Sam, Dec 9, third pass: 48 with 20 spread the pair out and brought it up against the title) */
 .ncsn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;border:1px solid var(--line,#e5e5e5);font-size:13px;font-weight:500}
 .ncsteps li[aria-current="step"]{color:var(--ink);font-weight:500}
 .ncsteps li[aria-current="step"] .ncsn{background:var(--ink);border-color:var(--ink);color:#fff}
