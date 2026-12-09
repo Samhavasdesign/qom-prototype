@@ -5091,16 +5091,8 @@ html body.proposal.pt-top #ordBanner,html body.proposal.pt-top .main > .ordbn{ma
    first control. The row keeps its 36px controls; the left card still sits 12px under the tabs */
 html body.proposal.pt-top .qtools{margin-top:0}
 
-/* Details' section links piloted with the horizontal tabs (Sam, Dec 9: the segmented track under the tab row read as a second row of tabs).
-   The track becomes a table of contents that follows the scroll: plain 13px links 16px apart, the current section ink at medium weight,
-   the others charcoal, hover ink with an underline, the red dot kept; still sticky at the top of the card. Not a control, so no fill, no
-   chip, no edge. Not in the Design Audit yet: it'd be a "section links" entry, distinct from segmented control and tabs */
-html:not(#x) body.pt-top .dnav{padding:20px 0 10px}
-html:not(#x) body.pt-top .dnav .dseg{gap:16px;height:auto;padding:0;border-radius:0;background:none}
-html:not(#x) body.pt-top .dnav button{height:24px;padding:0;border:0;border-radius:var(--r-sm);background:none;box-shadow:none;font-size:13px;line-height:20px;font-weight:400;color:var(--ink-2)}
-html:not(#x) body.pt-top .dnav button:hover{background:none;color:var(--ink);text-decoration:underline;text-underline-offset:4px}
-html:not(#x) body.pt-top .dnav button[aria-current="true"]{background:none;box-shadow:none;color:var(--ink);font-weight:500}
-html:not(#x) body.pt-top .dnav button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+/* Details' section links (plain 13px links in place of the segmented track) were tried under the horizontal tabs for an hour on Dec 9 and
+   reverted: Sam preferred the track. See CLAUDE.md */
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
