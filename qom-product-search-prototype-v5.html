@@ -5219,6 +5219,9 @@ html:not(.warm) #ptForm .pf-seg button[aria-checked="true"]{border-color:var(--i
 #totals .v small.bdsub{display:block;font-size:12px;line-height:16px;color:var(--ink-2)}
 #ptForm .payintro{margin:0;color:var(--ink-2)}
 .sp-bd .bdintro{margin:2px 0 12px;font-size:13px;line-height:18px;color:var(--ink-2)}
+/* the Payments panel grows and the pane scrolls, so nothing ends under the footer bar (Sam, Dec 9) */
+#ptForm:has(> .pay){height:auto;min-height:0;max-height:none}
+#ptForm .pay>*{flex:none}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
