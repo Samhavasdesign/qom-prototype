@@ -48,11 +48,14 @@ const tools=document.createElement("nav"); tools.className="ptools"; tools.setAt
    list, the current one marked by a bar on its left edge. Not integrated: it's a scenario rather than a switch so it can be compared with the
    icon strip in an SC session first; if it wins, it becomes the default and gets a Design Audit entry (vertical tabs). proposal.css */
 (function(){ const sel=q("#scenario"); if(!sel) return;
-  const o=document.createElement("option"); o.value="texttabs"; o.textContent="Tool tabs · text only (no icons)"; (sel.querySelector('option[value="tabdot"]')||sel.lastElementChild).after(o);
-  const sync=()=>document.body.classList.toggle("pt-text",sel.value==="texttabs");
+  /* a second one, "Tool tabs · horizontal" (?scenario=toptabs; Sam, Dec 9): the same three as a line-tab row across the top of the left pane
+     only, on the quote's Find box's line, the hide-panel button at the row's end; folded, the row shrinks to that button */
+  const TT={texttabs:"pt-text",toptabs:"pt-top"}, after=sel.querySelector('option[value="tabdot"]')||sel.lastElementChild;
+  [["toptabs","Tool tabs · horizontal (over the left pane)"],["texttabs","Tool tabs · text only (no icons)"]].forEach(([v,t])=>{ const o=document.createElement("option"); o.value=v; o.textContent=t; after.after(o); });
+  const sync=()=>Object.entries(TT).forEach(([v,c])=>document.body.classList.toggle(c,sel.value===v));
   sel.addEventListener("change",sync); q("#view")?.addEventListener("change",()=>setTimeout(sync,0)); /* setView resets the scenario without a change event */
   /* the address as opened, not location: v2 rewrites ?scenario= on a setTimeout(0) that fires before this layer runs (the parser yields between scripts) */
-  try{ const u0=performance.getEntriesByType("navigation")[0]?.name||location.href; if(new URL(u0).searchParams.get("scenario")==="texttabs"&&sel.value!=="texttabs"){ sel.value="texttabs"; sel.dispatchEvent(new Event("change",{bubbles:true})); } }catch(e){}
+  try{ const u0=performance.getEntriesByType("navigation")[0]?.name||location.href; const w=new URL(u0).searchParams.get("scenario"); if(TT[w]&&sel.value!==w){ sel.value=w; sel.dispatchEvent(new Event("change",{bubbles:true})); } }catch(e){}
   sync(); })();
 /* Products, Details, then Rooms (Sam, Dec 3; Rooms was second) */
 tools.innerHTML=`<a href="#" class="ptab ptool" data-ptab="4">${IC.search}<span>Products</span></a><a href="#" class="ptab ptool" data-ptab="5" aria-describedby="pDotLbl">${IC.form}<span>Details</span><span class="pdot" id="pDot" hidden></span><span class="sr" id="pDotLbl"></span></a><a href="#" class="ptab ptool" data-ptab="6">${IC.rooms}<span>Rooms</span></a>`;

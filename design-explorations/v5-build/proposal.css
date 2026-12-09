@@ -605,3 +605,32 @@ body.pt-text .ptfold{margin-left:14px;margin-right:auto}
   body.pt-text .ptool{width:auto;padding:0 12px}
   body.pt-text .ptool::before{left:12px;right:12px;top:auto;bottom:0;width:auto;height:3px}
 }
+
+/* Horizontal tool tabs, the "Tool tabs · horizontal" scenario (Sam, Dec 9): a line-tab row (the Quotes list's tab style at the 36px control
+   height) across the top of the left pane only, starting on the quote's Find box's line; the search card or Details sits under it. The
+   current tab is ink with a 2px underline (bronze with the accent on, as the list's tabs). The hide-panel button ends the row; folded, the
+   row shrinks to that button in a 44px column so the quote keeps its place. Below md the base row layout already applies */
+@media (width >= 768px){
+  body.proposal.pt-top .work[data-layout="split"]{grid-template-columns:minmax(300px,var(--left,.55fr)) 10px minmax(320px,1fr);grid-template-rows:auto 1fr}
+  body.proposal.pt-top .ptools{grid-column:1;grid-row:1;position:static;flex-direction:row;align-items:stretch;gap:0;width:auto;margin:0 0 12px;border-bottom:1px solid var(--line)}
+  body.proposal.pt-top :is(#searchPane,#ptView){grid-column:1;grid-row:2}
+  body.proposal.pt-top #gutter{grid-column:2;grid-row:1/3}
+  body.proposal.pt-top #quotePane{grid-column:3;grid-row:1/3}
+  body.proposal.pt-top.prop-fold .work[data-layout="split"]{grid-template-columns:44px minmax(0,1fr)}
+  body.proposal.pt-top.prop-fold .ptools{flex-direction:column;border-bottom:0;margin:0}
+  body.proposal.pt-top.prop-fold .ptool{display:none}
+  body.proposal.pt-top.prop-fold #quotePane{grid-column:2;grid-row:1/3}
+}
+body.pt-top .ptool{display:inline-flex;align-items:center;justify-content:center;gap:0;width:auto;min-height:0;height:var(--control-h,36px);margin-bottom:-1px;padding:0 12px;border-radius:0;border-bottom:2px solid transparent;font-size:14px;line-height:20px;font-weight:500;color:var(--ink-2)}
+body.pt-top .ptool>svg{display:none}
+body.pt-top .ptool:hover{background:none;color:var(--ink)}
+body.pt-top .ptool.cur{background:none;color:var(--ink);border-bottom-color:var(--ink)}
+body.qlx-bronze.pt-top .ptool.cur{border-bottom-color:var(--bronze,var(--brand))}
+html.warm body.proposal.pt-top .ptool:hover{background:none;color:var(--ink)}
+html.warm body.proposal.pt-top:not(.prop-fold) .ptool.cur{background:none;color:var(--ink)}
+body.pt-top.prop-fold .ptool.cur{color:var(--ink-2);border-bottom-color:transparent}
+body.pt-top .ptool .pdot{position:static;margin-left:6px;width:8px;height:8px}
+body.pt-top .ptool:focus-visible{border-radius:var(--r-sm)}
+body.pt-top .ptfold{margin:0 0 0 auto;align-self:center}
+body.pt-top .ptfold::before{display:none}
+body.pt-top.prop-fold .ptfold{margin:0 auto}
