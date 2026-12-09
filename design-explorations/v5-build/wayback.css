@@ -11,5 +11,8 @@ html .qback.qback{display:none!important}
 .qcrumbs a:hover{text-decoration:underline;text-underline-offset:3px;color:var(--brand-hover,#5f4b34)}
 .qcrumbs svg{color:var(--muted-foreground,#666);flex:none}
 /* 2. the quote or order you came from: the pale bronze tile wash (a step lighter than a selected row) and a bronze note */
-#quotesPage tr.qlxlast>td{background:var(--brand-wash,#f9f5ef)}
-#quotesPage .qlxlastn{color:var(--brand-on-fill,#7a6143);font-weight:500}
+/* the hover colour, not pale bronze (Sam, Dec 9): on a flagged row the bronze read as part of the amber alert */
+#quotesPage tr.qlxlast>td{background:var(--navy-wash,#eef1f6)}
+#quotesPage .qlxlastn{color:var(--navy,#001e52);font-weight:500}
+html:not(.warm) #quotesPage tr.qlxlast>td{background:var(--surface,#f3f3f3)}
+html:not(.warm) #quotesPage .qlxlastn{color:var(--ink)}

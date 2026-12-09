@@ -3,7 +3,7 @@
    Not a top-bar item: the global nav is for sections, not records. Instead, what list-and-record apps (Gmail, Linear, Jira, GitHub) do:
    1. Browser Back and Forward move between the list, a quote and an order. Every page change pushes a history entry (same address,
       so a refresh behaves as before); popstate puts the page back. New quote's form isn't a stop of its own: Back from it is the list.
-   2. Back on the list, the quote or order you came from is marked "Last opened" (a pale bronze row) and scrolled into view, with focus
+   2. Back on the list, the quote or order you came from is marked "Last opened" (the hover colour, the pale navy wash; Sam, Dec 9) and scrolled into view, with focus
       on its number, so Enter opens it again.
    3. In Quick view, Enter opens the quote (or order): the filled button in its foot.
    4. The quote page's small "‹ Quotes & orders" link is a breadcrumb at body size: Quotes & orders › Quote 6000024967.

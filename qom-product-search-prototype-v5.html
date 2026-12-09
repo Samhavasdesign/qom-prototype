@@ -9985,15 +9985,18 @@ html .qback.qback{display:none!important}
 .qcrumbs a:hover{text-decoration:underline;text-underline-offset:3px;color:var(--brand-hover,#5f4b34)}
 .qcrumbs svg{color:var(--muted-foreground,#666);flex:none}
 /* 2. the quote or order you came from: the pale bronze tile wash (a step lighter than a selected row) and a bronze note */
-#quotesPage tr.qlxlast>td{background:var(--brand-wash,#f9f5ef)}
-#quotesPage .qlxlastn{color:var(--brand-on-fill,#7a6143);font-weight:500}
+/* the hover colour, not pale bronze (Sam, Dec 9): on a flagged row the bronze read as part of the amber alert */
+#quotesPage tr.qlxlast>td{background:var(--navy-wash,#eef1f6)}
+#quotesPage .qlxlastn{color:var(--navy,#001e52);font-weight:500}
+html:not(.warm) #quotesPage tr.qlxlast>td{background:var(--surface,#f3f3f3)}
+html:not(.warm) #quotesPage .qlxlastn{color:var(--ink)}
 </style>
 <script>
 /* Getting between Quotes & orders and a quote (Sam, Dec 4: "kind of hard to get to and from Quotes & orders to the edit quote and back").
    Not a top-bar item: the global nav is for sections, not records. Instead, what list-and-record apps (Gmail, Linear, Jira, GitHub) do:
    1. Browser Back and Forward move between the list, a quote and an order. Every page change pushes a history entry (same address,
       so a refresh behaves as before); popstate puts the page back. New quote's form isn't a stop of its own: Back from it is the list.
-   2. Back on the list, the quote or order you came from is marked "Last opened" (a pale bronze row) and scrolled into view, with focus
+   2. Back on the list, the quote or order you came from is marked "Last opened" (the hover colour, the pale navy wash; Sam, Dec 9) and scrolled into view, with focus
       on its number, so Enter opens it again.
    3. In Quick view, Enter opens the quote (or order): the filled button in its foot.
    4. The quote page's small "‹ Quotes & orders" link is a breadcrumb at body size: Quotes & orders › Quote 6000024967.
