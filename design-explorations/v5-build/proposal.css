@@ -581,3 +581,27 @@ html:not(#a) .pplist li{display:flex;align-items:center;gap:8px;white-space:nowr
 @media (width < 768px){ /* below md: the phone drawer drops the Staging block (Sam, Dec 4); the top bar's Staging pill still shows from md up */
   .rail .envbadge{display:none}
 }
+
+/* Text-only tool tabs, the "Tool tabs · text only" scenario (Sam, Dec 9): labels only, 14px, 36px rows, left-aligned, the current one on the
+   navy wash with a 3px bar down its left edge (Outlook's selected-folder marker), the others charcoal; hover in the wash. The column widens
+   from 80 to 104px for the labels. Below md the tabs are a row and the bar moves to the bottom edge */
+body.proposal.pt-text .work[data-layout="split"]{grid-template-columns:104px minmax(300px,var(--left,.55fr)) 10px minmax(320px,1fr)}
+body.proposal.pt-text.prop-fold .work[data-layout="split"]{grid-template-columns:104px minmax(0,1fr)}
+body.pt-text .ptools{gap:2px}
+body.pt-text .ptool{display:flex;align-items:center;justify-content:flex-start;width:100%;min-height:var(--control-h,36px);padding:0 12px 0 14px;border-radius:var(--r-md);font-size:14px;line-height:20px;font-weight:500;text-align:left;color:var(--ink-2)}
+body.pt-text .ptool>svg{display:none}
+body.pt-text .ptool::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:transparent}
+body.pt-text .ptool:hover{background:var(--surface);color:var(--ink)}
+body.pt-text .ptool.cur{background:var(--surface);color:var(--ink)}
+body.pt-text .ptool.cur::before{background:var(--ink)}
+html.warm body.proposal.pt-text .ptool:hover{background:var(--navy-wash,#eef1f6);color:var(--ink)}
+html.warm body.proposal.pt-text:not(.prop-fold) .ptool.cur{background:var(--navy-wash,#eef1f6);color:var(--navy,#001E52)}
+html.warm body.proposal.pt-text:not(.prop-fold) .ptool.cur::before{background:var(--navy,#001E52)}
+body.pt-text.prop-fold .ptool.cur{background:none;color:var(--ink-2)}
+body.pt-text.prop-fold .ptool.cur::before{background:transparent}
+body.pt-text .ptool .pdot{position:static;margin-left:6px;width:8px;height:8px}
+body.pt-text .ptfold{margin-left:14px;margin-right:auto}
+@media (width < 768px){
+  body.pt-text .ptool{width:auto;padding:0 12px}
+  body.pt-text .ptool::before{left:12px;right:12px;top:auto;bottom:0;width:auto;height:3px}
+}

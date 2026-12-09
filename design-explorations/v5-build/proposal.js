@@ -43,6 +43,17 @@ function renderFacts(){
 
 /* ---------- the tool column: Search and Details ---------- */
 const tools=document.createElement("nav"); tools.className="ptools"; tools.setAttribute("aria-label","Quote tools");
+/* Text-only tool tabs, a scenario to test (Sam, Dec 9; an SC's written feedback asked for vertical tabs without icons, "like Outlook").
+   "Tool tabs · text only" in the Scenario menu (?scenario=texttabs) sets body.pt-text: the same three tools as a label-only vertical tab
+   list, the current one marked by a bar on its left edge. Not integrated: it's a scenario rather than a switch so it can be compared with the
+   icon strip in an SC session first; if it wins, it becomes the default and gets a Design Audit entry (vertical tabs). proposal.css */
+(function(){ const sel=q("#scenario"); if(!sel) return;
+  const o=document.createElement("option"); o.value="texttabs"; o.textContent="Tool tabs · text only (no icons)"; (sel.querySelector('option[value="tabdot"]')||sel.lastElementChild).after(o);
+  const sync=()=>document.body.classList.toggle("pt-text",sel.value==="texttabs");
+  sel.addEventListener("change",sync); q("#view")?.addEventListener("change",()=>setTimeout(sync,0)); /* setView resets the scenario without a change event */
+  /* the address as opened, not location: v2 rewrites ?scenario= on a setTimeout(0) that fires before this layer runs (the parser yields between scripts) */
+  try{ const u0=performance.getEntriesByType("navigation")[0]?.name||location.href; if(new URL(u0).searchParams.get("scenario")==="texttabs"&&sel.value!=="texttabs"){ sel.value="texttabs"; sel.dispatchEvent(new Event("change",{bubbles:true})); } }catch(e){}
+  sync(); })();
 /* Products, Details, then Rooms (Sam, Dec 3; Rooms was second) */
 tools.innerHTML=`<a href="#" class="ptab ptool" data-ptab="4">${IC.search}<span>Products</span></a><a href="#" class="ptab ptool" data-ptab="5" aria-describedby="pDotLbl">${IC.form}<span>Details</span><span class="pdot" id="pDot" hidden></span><span class="sr" id="pDotLbl"></span></a><a href="#" class="ptab ptool" data-ptab="6">${IC.rooms}<span>Rooms</span></a>`;
 q("#work").prepend(tools);
