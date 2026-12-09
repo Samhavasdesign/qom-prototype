@@ -5329,6 +5329,8 @@ const NC_MADE=[]; /* clients created in this visit, for Details after the form c
 const NC_FN=["Avery Cole","Jordan Pike","Morgan Shaw","Riley Hart","Casey Lund","Quinn Avery","Drew Patel","Taylor Ross"];
 function ncCustAt(c){ const n=+c.id, st=["Example Street","Market Street","Commerce Way","Harbor Road"][n%4], uk=c.wh.startsWith("UK");
   const a=[{n:"Main address",a1:`${n%900+12} ${st}`,a2:"",city:uk?`${c.city} EC1A 1AA`:`${c.city} ${({NY:"100",MA:"021",TX:"752",CT:"068",IL:"606",GA:"303",CO:"802",UT:"840",AZ:"852"}[c.city.slice(-2)]||"100")+String(n%100).padStart(2,"0")}`}];
+  /* the mock quote's customer keeps v2's two addresses on file, so New quote, Details and the cover sheet agree */
+  if(c.id==="10000418") a.splice(0,1,{n:"Main address",a1:"12 Sample Street",a2:"",city:"Anytown, MA 01000"},{n:"Warehouse",a1:"QUALITY FINISHES warehouse, 400 Example Avenue",a2:"",city:"Anytown, MA 01002"});
   if(c.wh.endsWith("C")) a.push({n:"Receiving dock",a1:`${n%700+200} Example Industrial Park`,a2:"Dock 4",city:a[0].city});
   const ct=[0,1].map(i=>{ const nm=NC_FN[(n+i*3)%NC_FN.length]; return {n:nm,r:i?"Accounts payable":"Purchasing",e:nm.toLowerCase().replace(" ",".")+"@example.com"}; });
   return {...c,addrs:a,ct,who:c.name}; }
