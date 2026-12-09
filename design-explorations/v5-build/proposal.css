@@ -202,6 +202,45 @@ html.warm .ncseg input:checked+span{background:var(--navy-wash);border-color:var
 .ncspin{width:14px;height:14px;border:2px solid rgb(255 255 255 / .35);border-top-color:#fff;border-radius:50%;animation:ncs .8s linear infinite}
 @keyframes ncs{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){ .ncspin{animation:none} }
+/* New quote in two parts (Sam, Dec 8, SC call): "Needed to create" then "Needed before you send", on one page. The card is 640px so
+   two-field rows have room; section headings are 16px medium sans (labels, not titles), the second part starts on a hairline */
+.nccard{width:min(640px,100%)}
+.ncsech{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+.ncsech h2{margin:0;font-family:var(--sans,inherit);font-size:16px;line-height:24px;font-weight:500;color:var(--ink)}
+.ncct{font-size:13px;color:var(--ink-2);white-space:nowrap}
+.ncsec{display:grid;gap:20px;padding-top:20px;border-top:1px solid var(--line,#e5e5e5)}
+.nccard .ncsub2{margin-top:-14px}
+.ncgrp{display:grid;gap:2px;margin-bottom:-8px}
+.ncgrp h3{margin:0;font-size:14px;line-height:20px;font-weight:500;color:var(--ink)}
+/* party slots: a quiet link under each, as production's picker offers "create client" */
+.nclink{justify-self:start;height:28px;margin-top:-2px;padding:0;border:0;background:none;font:inherit;font-size:13px;font-weight:500;color:var(--bronze,var(--brand));text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.nclink:hover{color:var(--brand-hover)}
+.nccust{display:grid;gap:6px}
+.nclist li.nccreate{border-top:1px solid var(--line,#e5e5e5);border-radius:0 0 var(--radius-sm,2.4px) var(--radius-sm,2.4px);margin-top:2px}
+.nclist li.nccreate b{color:var(--bronze,var(--brand))}
+/* delivery address: one radio per picked party's address, then "Not known yet" */
+.ncradios{display:grid;gap:8px}
+.ncradios label{display:flex;align-items:flex-start;gap:10px;padding:10px 12px;border:1px solid var(--line,#e5e5e5);border-radius:var(--radius,4px);cursor:pointer}
+.ncradios label:has(input:checked){border-color:var(--ink)}
+body.qlx-bronze .ncradios label:has(input:checked){border-color:var(--bronze);background:var(--bronze-tint)}
+html.warm .ncradios label:has(input:checked){border-color:var(--navy);background:var(--navy-wash)}
+.ncradios input{flex:none;margin:2px 0 0}
+.ncradios span{display:grid;gap:2px;font-size:14px}
+.ncradios b{font-weight:500;color:var(--ink)}
+.ncradios small{font-size:12px;line-height:16px;color:var(--ink-2)}
+.ncsel{position:relative}
+/* Create client: the audit's dialog (rounded-xl, left-aligned, buttons on the right) */
+.dlg.ncdlg{width:min(560px,100%);max-height:calc(100vh - 40px);overflow:auto;padding:24px;text-align:left;border-radius:12px}
+.ncdlg form{display:grid;gap:20px}
+.ncdlg h2{margin:0;font-family:var(--sans,inherit);font-size:18px;line-height:28px;font-weight:500}
+.ncdlg .ncsub{margin:-14px 0 0;font-size:14px;color:var(--ink-2)}
+.ncccg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px;align-items:start}
+.ncccg .wide,.ncccg .ncrow{grid-column:1/-1}
+.ncccg .pf{display:grid;gap:6px}
+.ncccg .pf-l label{display:inline}
+.ncccg .pf-box.bad{border-color:var(--destructive)}
+.ncccg .ncrow{gap:20px}
+@media (width < 640px){ .ncccg{grid-template-columns:1fr} }
 
 /* Page margins on every page (Sam, Nov 25): design.md "Breakpoints and grid": internal pages 16 / 24 / 32px, 48px from 2xl;
    16px above the content (35px under the top bar: 20, then 15px more, Sam, Nov 25). The footer bar's sides match. Not tied to the proposal switch. */
