@@ -211,7 +211,25 @@ html.warm .ncseg input:checked+span{background:var(--navy-wash);border-color:var
 .ncsec{display:grid;gap:20px}
 /* two steps (Sam, Dec 8): step 2 opens with what step 1 set, so the SC keeps their bearings; Back sits apart on the left */
 .ncsech h2:focus{outline:none}
-.ncrecap{margin-top:-8px}
+.ncrecap{margin-top:-4px}
+/* fold pass (Sam, Dec 8): title and step indicator share a row, tighter field rhythm, buttons stick to the window's bottom */
+.nchead{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.nccard .ncsub{margin-top:-14px}
+.ncsteps{display:flex;gap:8px;margin:0;padding:0;list-style:none;font-size:13px;color:var(--ink-2)}
+.ncsteps li{display:flex;align-items:center;gap:6px}
+.ncsteps li+li::before{content:"";width:20px;height:1px;background:var(--line,#e5e5e5);margin-right:2px}
+.ncsn{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;border:1px solid var(--line,#e5e5e5);font-size:12px;font-weight:500}
+.ncsteps li[aria-current="step"]{color:var(--ink);font-weight:500}
+.ncsteps li[aria-current="step"] .ncsn{background:var(--ink);border-color:var(--ink);color:#fff}
+html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-color:var(--navy)}
+.ncsteps li.done .ncsn{border-color:var(--ink-2)}
+.nccard{gap:16px}
+.nccard .pf{gap:6px}
+.ncsech .ncsub2{margin:0}
+.ncsro{align-items:center}
+.ncsro .ncchg{margin-left:auto;margin-right:-6px;height:20px}
+.ncrol{font-size:14px;font-weight:500;color:var(--ink)}
+.nccard>.ncacts{position:sticky;bottom:0;z-index:5;margin:0 -24px -24px;padding:12px 24px;background:var(--bg,#fff);border-top:1px solid var(--line,#e5e5e5);border-radius:0 0 12px 12px}
 .ncacts .ncgap{flex:1}
 .nccard .ncsub2{margin-top:-14px}
 .ncgrp{display:grid;gap:2px;margin-bottom:-8px}
