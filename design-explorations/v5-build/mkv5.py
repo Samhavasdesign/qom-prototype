@@ -51,5 +51,8 @@ s=s[:i]+'<style>'+open(D+'orderpage.css').read()+'</style>\n'+open(D+'orderpage.
 # Getting between the list and a quote (Sam, Dec 4): Back and Forward, Last opened, Enter in Quick view, the breadcrumb; last, so it sees every page change
 i=s.rindex('</body>')
 s=s[:i]+'<style>'+open(D+'wayback.css').read()+'</style>\n'+open(D+'wayback.js').read()+s[i:]
+# Kits and BIBs on quote lines (Sam, Dec 10): kit ATP from its parts, contents reachable with Show details off, part status badges, a BIB tag; last, so its renderQuote wrap paints after every other layer
+i=s.rindex('</body>')
+s=s[:i]+'<style>'+open(D+'kits.css').read()+'</style>\n'+open(D+'kits.js').read()+s[i:]
 open('qom-product-search-prototype-v5.html','w').write(s)
 print('ok',len(s))

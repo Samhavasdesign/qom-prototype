@@ -1,0 +1,8 @@
+/* Kits and BIBs (Sam, Dec 10): the compact line's contents toggle, the BIB tag, and each kit part's status as a badge (kits.js) */
+.line .pn .kitc{margin-left:6px;font-size:12px;font-weight:400;vertical-align:1px}
+.line .pn .bibtag{margin:0 0 0 6px;vertical-align:1px;font-weight:400;line-height:1.3}
+.line.compact>.kitbox{margin-top:8px;border-radius:var(--r-md,3.2px)}
+.kitbox .kitrow2 .ktag.kbadge{display:inline-flex;align-items:center;height:20px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:500;margin-left:8px;vertical-align:1px}
+.kbad .ktag.kbadge{background:var(--warn-bg,#fdecea);color:var(--warn,#c62828)}
+.krisk .ktag.kbadge{background:color-mix(in srgb,var(--amber,#a94e08) 10%,transparent);color:var(--amber,#a94e08)}
+.kunk .ktag.kbadge{background:var(--surface,#f3f3f3);color:var(--ink-2,#666)}
