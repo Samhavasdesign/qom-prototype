@@ -9435,7 +9435,8 @@ function openHome(){ if(document.body.classList.contains("page-home")){ q("#hmTi
 window.qomOpenHome=()=>openHome(); /* for ?page=home (quotes-list.js) */
 function leaveHome(){ if(!document.body.classList.contains("page-home")) return; document.body.classList.remove("page-home"); setCur(false); document.title=prevTitle;
   dispatchEvent(new Event("resize")); if(typeof fitPanes==="function") fitPanes(); if(typeof placeBar==="function") placeBar(); }
-document.addEventListener("click",ev=>{ const a=ev.target.closest("[data-nav='home']"); if(!a) return; ev.preventDefault(); ev.stopPropagation(); openHome(); },true);
+/* Home unlinked for now (Sam, Dec 10): Home and the wordmark act like Clients, a toast and nothing else. openHome() and ?page=home are kept for when it comes back */
+document.addEventListener("click",ev=>{ const a=ev.target.closest("[data-nav='home']"); if(!a) return; ev.preventDefault(); ev.stopPropagation(); showToast("Home isn't built in the prototype."); },true);
 page.addEventListener("click",ev=>{ const r=ev.target.closest("[data-hmq]");
   if(r){ if(r.dataset.hmq==="6000024967") setPage("quote"); else showToast("Only quote 6000024967 is built in the prototype."); return; }
   const b=ev.target.closest("[data-hm]"); if(!b) return;
