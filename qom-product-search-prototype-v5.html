@@ -8930,6 +8930,10 @@ html.tnav:not(.topnav) .protoshow{top:56px}
 .tnlinks > a{position:relative}
 .tnlinks > a[aria-current="page"]::after,.tnsplit:has(>a[aria-current])::after{content:"";position:absolute;left:var(--tn-pad);right:var(--tn-pad);bottom:-2px;/* -2px: an absolute box sits inside the link's 2px transparent bottom border, which left a 2px gap under the bar (Sam, Dec 4) */height:3px;border-radius:2px 2px 0 0;background:var(--rail-ink)}
 body.qlx-bronze .tnlinks > a[aria-current="page"]::after,body.qlx-bronze .tnsplit:has(>a[aria-current])::after{background:var(--brand,#8c704e)}
+/* Thicker and in one place (Sam, Dec 10): 4px (was 3px) so it's easier to see, and on the bar's bottom edge for every item. The plain links
+   keep bottom:-2px (their 2px transparent border); Quotes & orders' .tnsplit has no border, so -2px put its bar 2px below the black, onto the page */
+html body .tnlinks > a[aria-current="page"]::after,html body .tnsplit:has(>a[aria-current])::after{height:4px}
+html body .tnsplit:has(>a[aria-current])::after{bottom:0}
 
 /* sticky (Sam, Nov 25): the bar stays at the top of the window while the page scrolls, so search, New quote, notifications and
    the account menu are always in reach. Whatever else sticks to the top of the window sits under it: the Quotes list's table
