@@ -5293,6 +5293,10 @@ html body.proposal.pt-top #ptView:has(#ptForm > .pay){padding-top:12px !importan
 .proto .pbpanel{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .gsguard .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .gsguard .gdtw .pb-tip{right:0}
+
+/* the associations guideline under "Who's on this job" (Dec 16 UAT): a caption, 4px under the heading row */
+.ncsec .ncguide{margin:-4px 0 0}
+.ncsec>.nclink{margin-top:-8px}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
@@ -5473,7 +5477,7 @@ function missingKeys(){ return [...(SEND.addr?[]:["addr"]),...reqMissing().map(x
 PT_FORMS[5]=()=>{ const m=fieldMap(), miss=new Set(missingKeys().map(secOf));
   const nav=`<div class="pf wide dnav" role="navigation" aria-label="Details sections"><span class="dseg">${SECS.map(([id,t],i)=>`<button type="button" data-dsec="${id}"${i?"":' aria-current="true"'}>${t}${miss.has(id)?'<span class="sdot" aria-label="needs a field before sending"></span>':""}</button>`).join("")}</span></div>`;
   return (nav+SECS.map(([id,t,keys])=>`<div class="pf wide dsech" id="dsec-${id}"><h3>${t}</h3></div>`+keys.map(k=>m[k]||"").join("")
-    +(id==="cust"?(P.assoc||["p2","p3","p4"].some(k=>TF&&TF[k])?["p2","p3","p4","p5","p6"].map(k=>m[k]||"").join(""):`<div class="pf wide"><button type="button" class="dmore" data-dassoc>+ Add associated party</button></div>`):"")).join("")+`<div class="pf wide dspacer" aria-hidden="true"></div>`).replace(/Associated Party ([2-4])/g,(m,n)=>TF&&TF.roles&&TF.roles["p"+n]||m).replace('id="pf-po" data-tf="po"','id="pf-po" data-tf="po" maxlength="20"').replace(/(id="pf-exp" value=")[^"]*/,(m,a)=>TF?.fromNew&&TF.expNew?a+TF.expNew:m).replace('<div class="pf pf-addwrap">',(TF?.sc2?pf("sc2","Sales Consultant 2","clook",{ph:"Choose a Sales Consultant"}):"")+(TF?.sc3?pf("sc3","Sales Consultant 3","clook",{ph:"Choose a Sales Consultant"}):"")+'<div class="pf pf-addwrap">'); };
+    +(id==="cust"?(P.assoc||["p2","p3","p4","p5","p6"].some(k=>TF&&TF[k])?["p2","p3","p4","p5","p6"].map(k=>m[k]||"").join(""):`<div class="pf wide"><button type="button" class="dmore" data-dassoc>+ Add associated party</button></div>`):"")).join("")+`<div class="pf wide dspacer" aria-hidden="true"></div>`).replace(/Associated Party ([2-6])/g,(m,n)=>TF&&TF.roles&&TF.roles["p"+n]||m).replace('id="pf-po" data-tf="po"','id="pf-po" data-tf="po" maxlength="20"').replace(/(id="pf-exp" value=")[^"]*/,(m,a)=>TF?.fromNew&&TF.expNew?a+TF.expNew:m).replace('<div class="pf pf-addwrap">',(TF?.sc2?pf("sc2","Sales Consultant 2","clook",{ph:"Choose a Sales Consultant"}):"")+(TF?.sc3?pf("sc3","Sales Consultant 3","clook",{ph:"Choose a Sales Consultant"}):"")+'<div class="pf pf-addwrap">'); };
 PT_NAMES[5]="Quote details";
 /* Details matches production's fields 1:1 (Sam, Dec 9, after a check of sp-fe's four tabs: essential-quote, quote-header-information,
    quote-procesing-information, quote-associations). Added or changed here, on top of the fields built from v2's forms:
@@ -5783,18 +5787,31 @@ document.addEventListener("keydown",ev=>{
    sold increments, a required Essential Quote Info field empty), with Save's own tooltip, and focus starts on Stay instead; it leaves
    only once the save succeeds, and a failed save keeps the SC on the quote with the bar's "Save failed". Escape or a click outside is Stay.
    Closing the tab or reloading with unsaved changes gets the browser's own warning (prod has none today; browsers allow no custom wording). */
-function guard(then){ const n=typeof linesChanged==="function"?linesChanged():0, F=footState(), blocked=!!(F.bad||F.ess||F.run||SEND.saving);
+function guard(then,from){ const n=typeof linesChanged==="function"?linesChanged():0, F=footState(), blocked=!!(F.bad||F.ess||F.run||SEND.saving);
   const tip=blocked?($("#tipSave")?.textContent||""):"";
   const d=document.createElement("div"); d.className="dlgwrap gsguard";
   d.innerHTML=`<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="gdT" aria-describedby="gdD"><h2 id="gdT">Leave this quote?</h2><p id="gdD" class="dlgwhat" style="margin:0 0 24px">${n?n+" line"+(n>1?"s":"")+" changed":"Your changes"} on quote 6000024967 ${n===1?"isn't":"aren't"} saved.</p><div class="dlgbtns"><button type="button" class="btn ghost" data-gd="stay">Stay</button><button type="button" class="btn ghost" data-gd="discard">Discard and leave</button><span class="pb-tw gdtw"><button type="button" class="btn" data-gd="save"${blocked?' aria-disabled="true" aria-describedby="gdTip"':""}>Save and leave</button>${blocked?`<span class="pb-tip" id="gdTip" role="tooltip">${tip}</span>`:""}</span></div></div>`;
   document.body.append(d); d.querySelector(blocked?'[data-gd="stay"]':'[data-gd="save"]').focus();
-  const stay=()=>{ d.remove(); gs.focus(); };
+  const back=()=>(from&&from.isConnected&&from.offsetParent!==null?from:gs).focus(), stay=()=>{ d.remove(); back(); };
   d.addEventListener("click",ev=>{ if(d.dataset.saving) return; const b=ev.target.closest("[data-gd]"); if(!b&&ev.target!==d) return; const k=b?b.dataset.gd:"stay";
     if(k==="save"){ if(b.getAttribute("aria-disabled")==="true") return;
       d.dataset.saving="1"; b.textContent="Saving…"; d.querySelectorAll("button").forEach(x=>x.setAttribute("aria-disabled","true")); saveQuote();
-      const wait=()=>{ if(SEND.saving){ setTimeout(wait,100); return; } d.remove(); if(!S.dirty&&!SEND.failed) then(); else gs.focus(); }; wait(); }
+      const wait=()=>{ if(SEND.saving){ setTimeout(wait,100); return; } d.remove(); if(!S.dirty&&!SEND.failed) then(); else back(); }; wait(); }
     else if(k==="discard"){ d.remove(); discardChanges(); then(); } else stay(); });
   d.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!d.dataset.saving){ ev.stopPropagation(); stay(); } }); }
+/* every other way off the quote asks too (Sam, Dec 16, 2026, QOM-3563): the top bar's links and logo, New quote, Recently opened,
+   the breadcrumb and the old side rail. Caught on window in the capture phase, ahead of every layer's own handler (quotes-list.js
+   stops the event on document); once the SC saves or discards, the same click is sent again and goes through as usual.
+   Browser Back and Forward ask from wayback.js's popstate, through window.qomLeaveGuard. */
+const LEAVES='#tnBar .tnlinks a, #tnBar a.tnmark, #tnBar [data-tn="new"], #propNew, .rail a.rlink, .qcrumbs a[data-nav], a.qback, #qCrumb a, #tnRecent [data-rq]:not([aria-current])';
+const onQuoteNow=()=>!["page-quotes","page-home","page-create","page-order"].some(c=>document.body.classList.contains(c));
+const mustAsk=()=>P.on&&onQuoteNow()&&typeof S!=="undefined"&&!!S.dirty;
+addEventListener("click",ev=>{ const a=ev.target.closest?.(LEAVES); if(!a||!mustAsk()) return;
+  ev.preventDefault(); ev.stopImmediatePropagation();
+  const rec=q("#tnRecent"), from=rec&&rec.contains(a)?q("#tnRecentB"):a;
+  if(rec&&!rec.hidden){ rec.hidden=true; q("#tnRecentB")?.setAttribute("aria-expanded","false"); }
+  guard(()=>a.click(),from); },true);
+window.qomLeaveGuard={needed:mustAsk,ask:guard};
 addEventListener("beforeunload",ev=>{ const onQuote=!["page-quotes","page-home","page-create","page-order"].some(c=>document.body.classList.contains(c));
   if(P.on&&onQuote&&typeof S!=="undefined"&&S.dirty){ ev.preventDefault(); ev.returnValue=""; } });
 
@@ -5876,7 +5893,11 @@ function ncCustAt(c){ const n=+c.id, st=["Example Street","Market Street","Comme
   return {...c,addrs:a,ct,who:c.name}; }
 const NC_SLOTS=[["own","Homeowner",["Homeowner"],"Homeowner's address","The client whose home it is. An account makes the order easy to find later."],
   ["arch","Architect or designer",["Architect","Designer"],"Architect's or designer's office","Another architect or designer on the job, besides the specifier."],
-  ["gc","Contractor",["Contractor"],"Contractor's address","Who's building it. Often the one who buys."]];
+  ["gc","Contractor",["Contractor"],"Contractor's address","Who's building it. Often the one who buys."],
+  /* up to two more architects or designers (Aliza, Dec 16 UAT: often an architect and an interior designer, besides the specifier);
+     shown one at a time by "+ Add another architect or designer", saved as Associated Party 5 and 6, the last two slots */
+  ["arch2","Another architect or designer",["Architect","Designer"],"Architect's or designer's office","Another architect or designer on the job."],
+  ["arch3","Another architect or designer",["Architect","Designer"],"Architect's or designer's office","Another architect or designer on the job."]];
 const NC_SVC=["Standard Shipping (S01)","Expedited Shipping (S02)","White Glove Delivery (S05)"];
 const NC_PROJ=["Harbor house · PRJ-24102","Lakeside spa · PRJ-24117","Henry bar and club house · PRJ-23988"]; /* M3 projects, made up */
 const ncType=c=>c.wh.endsWith("C")?"Commercial":"Residential", ncCountry=c=>c.wh.startsWith("US")?"US":"UK";
@@ -6074,16 +6095,22 @@ function ncSpecRO(){ const s=NC.spec;
   return `<div class="pf nccust">${ncLabRow("nc-sro","Specifier")}
     <div class="pf-box ncpicked"><input id="nc-sro" value="${s?e_(s.name+" · "+s.firm):""}" placeholder="None yet" readonly aria-readonly="true"${s?' aria-describedby="nc-sro-sum"':""}><button type="button" class="ncchg" data-ncspec>${s?"Change":"Add"}</button></div>
     ${s?`<span class="pf-hint ncone" id="nc-sro-sum">${e_(s.city)} · from step 1</span>`:""}</div>`; }
+/* Customer PO beside the project name / quote description on step 1 (Aliza, Dec 16 UAT: description, project name and PO are three
+   ways an SC names the same job, so they belong together; it was on step 2 under Delivery and billing). Optional, still starts as the
+   description, 20 characters (M3's CUOR). m3-services' create writes it to M3 with the rest of the header (ChgOrderRef). */
+function ncPoHtml(){ return `<div class="pf">${ncLabRow("nc-po","Customer PO number")}<div class="pf-box"><input id="nc-po" maxlength="20" autocomplete="off" value="${e_((NC.poSet?NC.po:NC.desc).slice(0,20))}" title="Starts as the quote description. Up to 20 characters."${!NC.poSet&&NC.desc.trim().length>20?' aria-describedby="nc-po-warn"':""}></div>${!NC.poSet&&NC.desc.trim().length>20?`<span class="ncwarn" id="nc-po-warn">${NC_WSVG}Cut to 20 characters, M3's limit.</span>`:""}</div>`; }
 function ncSec2Html(){ const c=NC.cust, com=c&&ncType(c)==="Commercial";
   return `<section class="ncsec" aria-label="Needed before you send">
   <div class="ncgrp nchrow"><h3>Who's on this job</h3><span class="ncct${ncSendCount()[0]===ncSendCount()[1]?" done":""}" role="status" aria-live="polite">${ncLeft()}</span></div>
+  <p class="pf-hint ncguide">Add at least three people when you know them: they're how other showrooms find this job. You can add them later.</p>
   <div class="ncrow">${ncSpecRO()}${ncPartyHtml(NC_SLOTS[0])}</div>
   <div class="ncrow">${ncPartyHtml(NC_SLOTS[1])}${ncPartyHtml(NC_SLOTS[2])}</div>
+  ${NC.more?`<div class="ncrow">${ncPartyHtml(NC_SLOTS[3])}${NC.more>1?ncPartyHtml(NC_SLOTS[4]):""}</div>`:""}
+  ${NC.more<2?`<button type="button" class="nclink" data-ncmore>+ Add another architect or designer</button>`:""}
   <div class="ncgrp"><h3>Delivery and billing</h3></div>
   <div class="ncrow">${ncAddrHtml()}${ncSelG("nc-shipto","Delivery contact","shipto",ncCtGroups(c),"","Choose",NC_NEED)}</div>
   <div class="ncrow">${ncPayerHtml()}${ncSelG("nc-billto","Payer contact","billto",ncCtGroups(ncPayer()),"","Choose",NC_NEED)}</div>
-  <div class="ncrow">${ncSelHtml("nc-svc","Service level","svc",NC_SVC.map(x=>[x,x]),"","Choose",NC_NEED)}<div class="pf">${ncLabRow("nc-po","Customer PO number")}<div class="pf-box"><input id="nc-po" maxlength="20" autocomplete="off" value="${e_((NC.poSet?NC.po:NC.desc).slice(0,20))}" title="Starts as the quote description. Up to 20 characters."${!NC.poSet&&NC.desc.trim().length>20?' aria-describedby="nc-po-warn"':""}></div>${!NC.poSet&&NC.desc.trim().length>20?`<span class="ncwarn" id="nc-po-warn">${NC_WSVG}Cut to 20 characters, M3's limit.</span>`:""}</div></div>
-  <div class="ncrow">${ncSelHtml("nc-proj","Project","proj",NC_PROJ.map(x=>[x,x]),"",com?"Choose":"None","")}</div>
+  <div class="ncrow">${ncSelHtml("nc-svc","Service level","svc",NC_SVC.map(x=>[x,x]),"","Choose",NC_NEED)}${ncSelHtml("nc-proj","Project","proj",NC_PROJ.map(x=>[x,x]),"",com?"Choose":"None","")}</div>
   </section>`; }
 /* party combobox: the customer's pattern, with "Create client" as the list's last option */
 function ncPList(k){ const inp=q("#nc-p-"+k), ul=q("#nc-p-"+k+"-list"); if(!ul) return; const s=NC.pt[k], t=s.q.trim(), m=ncPMatches(k,t); s.res=m;
@@ -6157,7 +6184,7 @@ function renderNc(busy){ ncTidy(); const e=ncErrors(), n=Object.keys(e).length;
   <div class="pf nccust" id="ncCust">${ncCustHtml(e)}</div>
   <div class="ncrow"><div id="ncSubW">${ncSubHtml(e)}</div>${ncStatHtml()}</div>
   <div class="pf nccust" id="ncSpec">${ncSpecHtml(e)}</div>
-  ${ncDescHtml(e)}
+  <div class="ncrow">${ncDescHtml(e)}${ncPoHtml()}</div>
   <div class="ncrow">${ncDateHtml("conv","Est. Conv. Date","On or before the Requested Delivery Date.",ncD(new Date()),NC.rdd?ncD(NC.rdd+"T00:00"):null,e)}${ncDateHtml("rdd","Requested Delivery Date",ncAfterCutoff()?"Earliest "+ncLong(ncMinRdd())+": after 3pm ET it can't be today.":"Today is the earliest until 3pm ET.",ncMinRdd(),ncMaxRdd(),e)}</div>
   <div class="ncacts"><span class="nclive" role="status" aria-live="polite">${NC.tried&&n?n===1?"1 field needs attention":n+" fields need attention":""}</span><button type="button" class="btn ghost" id="ncDiscard">Cancel</button><button type="submit" class="btn" id="ncCreate">Continue</button></div></form>`}`;
   if(busy) nc.querySelectorAll("input,select,button:not(#ncCreate)").forEach(x=>x.disabled=true); }
@@ -6200,7 +6227,8 @@ nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-nci]"); i
 nc.addEventListener("focusout",ev=>{ if(ev.target.id==="nc-cust") setTimeout(()=>{ const ul=q("#ncList"); if(ul&&document.activeElement?.id!=="nc-cust"){ ul.hidden=true; q("#nc-cust")?.setAttribute("aria-expanded","false"); } },0); });
 nc.addEventListener("focusin",ev=>{ if(ev.target.id==="nc-cust"&&!NC.cust&&NC.query) ncList(); });
 nc.addEventListener("input",ev=>{ const t=ev.target, k=t.dataset?.ncp; if(k){ NC.pt[k].q=t.value; NC.pt[k].act=0; ncPList(k); return; }
-  if(t.id==="nc-po"){ NC.po=t.value; NC.poSet=true; q("#nc-po-warn")?.remove(); t.removeAttribute("aria-describedby"); } else if(t.id==="nc-desc"&&!NC.poSet){ const po=q("#nc-po"); if(po) po.value=t.value; } });
+  if(t.id==="nc-po"){ NC.po=t.value; NC.poSet=true; q("#nc-po-warn")?.remove(); t.removeAttribute("aria-describedby"); } else if(t.id==="nc-desc"&&!NC.poSet){ const po=q("#nc-po"); if(po){ po.value=t.value.slice(0,20); /* PO sits beside the description on step 1 now, so its cut warning shows as you type */
+    const long=t.value.trim().length>20, w=q("#nc-po-warn"); if(long&&!w){ po.setAttribute("aria-describedby","nc-po-warn"); po.closest(".pf").insertAdjacentHTML("beforeend",`<span class="ncwarn" id="nc-po-warn">${NC_WSVG}Cut to 20 characters, M3's limit.</span>`); } else if(!long&&w){ w.remove(); po.removeAttribute("aria-describedby"); } } } });
 nc.addEventListener("keydown",ev=>{ const k=ev.target.dataset?.ncp; if(!k) return; const s=NC.pt[k], ul=q("#nc-p-"+k+"-list"), open=ul&&!ul.hidden, n=(s.res||[]).length+1;
   if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ ev.preventDefault(); if(!open){ ncPList(k); return; } s.act=(s.act+(ev.key==="ArrowDown"?1:-1)+n)%n; ncPList(k); }
   else if(ev.key==="Enter"){ if(open){ ev.preventDefault(); ncPPick(k,s.act); } }
@@ -6213,11 +6241,12 @@ nc.addEventListener("click",ev=>{ if(ev.target.closest("[data-ncscadd]")){ NC.sc
 nc.addEventListener("change",ev=>{ const t=ev.target; if(t.id==="nc-scadd"&&t.value){ NC.scs.push(t.value); NC.scPick=false; ncRefresh(NC.scs.length>=2?`[data-ncscrm="${t.value}"]`:"[data-ncscadd]"); } });
 nc.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&ev.target.id==="nc-scadd"){ ev.stopPropagation(); NC.scPick=false; ncRefresh("[data-ncscadd]"); } },true);
 nc.addEventListener("click",ev=>{ const ch=ev.target.closest("[data-ncpchg]"); if(ch){ const k=ch.dataset.ncpchg; NC.pt[k].v=null; NC.pt[k].q=""; ncRefresh("#nc-p-"+k); return; }
-  const cr=ev.target.closest("[data-nccreate]"); if(cr) ncCCOpen(cr.dataset.nccreate,NC.pt[cr.dataset.nccreate].q.trim()); });
+  const cr=ev.target.closest("[data-nccreate]"); if(cr){ ncCCOpen(cr.dataset.nccreate,NC.pt[cr.dataset.nccreate].q.trim()); return; }
+  if(ev.target.closest("[data-ncmore]")){ NC.more=Math.min(2,(NC.more||0)+1); ncRefresh("#nc-p-arch"+(NC.more+1)); } });
 nc.addEventListener("change",ev=>{ const t=ev.target; if(t.name==="ncaddr"){ NC.addr=t.value; ncRefresh(`input[name="ncaddr"][value="${NC.addr}"]`); }
   else if(t.dataset?.ncf){ NC[t.dataset.ncf]=t.value; if(t.dataset.ncf==="addr"||t.dataset.ncf==="payer") ncPrefill(); ncRefresh("#"+t.id); } });
 function openCreate(){ NC={cust:null,query:"",act:0,res:[],sub:"",rdd:"",conv:"",spec:null,squery:"",sact:0,sres:[],desc:"",stat:NC_STAT[0],tried:false,scs:[],scPick:false,
-  pt:{own:{v:null,q:"",act:0,res:[]},arch:{v:null,q:"",act:0,res:[]},gc:{v:null,q:"",act:0,res:[]}},made:[],addr:"",shipto:"",billto:"",payer:"cust",svc:"",proj:"",po:"",poSet:false,cc:null,step:1}; renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
+  pt:{own:{v:null,q:"",act:0,res:[]},arch:{v:null,q:"",act:0,res:[]},gc:{v:null,q:"",act:0,res:[]},arch2:{v:null,q:"",act:0,res:[]},arch3:{v:null,q:"",act:0,res:[]}},more:0,made:[],addr:"",shipto:"",billto:"",payer:"cust",svc:"",proj:"",po:"",poSet:false,cc:null,step:1}; renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
 function leaveCreate(){ document.body.classList.remove("page-create"); }
 nc.addEventListener("click",ev=>{ if(ev.target.closest("#ncDiscard")){ leaveCreate(); setPage("quotes"); return; }
   if(ev.target.closest("#ncChg")){ NC.query=""; NC.cust=null; ncRefresh("#nc-cust"); }
@@ -6230,7 +6259,7 @@ nc.addEventListener("submit",ev=>{ ev.preventDefault(); if(q("#ncCreate").getAtt
   const c=NC.cust, type=ncType(c), sp=NC.spec, desc=NC.desc.trim(), stat=NC.stat, pts=NC_SLOTS.map(([k])=>NC.pt[k].v);
   const py=ncPayer(), xd=ncExpiry(c), expNew=String(xd.getMonth()+1).padStart(2,"0")+"/"+String(xd.getDate()).padStart(2,"0")+"/"+xd.getFullYear();
   const s2={expNew,sc2:NC.scs[0]||"",sc3:NC.scs[1]||"",addr:ncAddrText(NC.addr),payer:py.id+" - "+py.name,shipto:NC.shipto,billto:NC.billto,svc:NC.svc,proj:NC.proj,po:(NC.poSet?NC.po:desc).slice(0,20).trim(),
-    p2:pts[0]?ncPLabel(pts[0]):"",p3:pts[1]?ncPLabel(pts[1]):"",p4:pts[2]?ncPLabel(pts[2]):"",roles:{p2:"Homeowner",p3:"Architect or designer",p4:"Contractor"},fromNew:type};
+    p2:pts[0]?ncPLabel(pts[0]):"",p3:pts[1]?ncPLabel(pts[1]):"",p4:pts[2]?ncPLabel(pts[2]):"",p5:pts[3]?ncPLabel(pts[3]):"",p6:pts[4]?ncPLabel(pts[4]):"",roles:{p2:"Homeowner",p3:"Architect or designer",p4:"Contractor",p5:"Architect or designer",p6:"Architect or designer"},fromNew:type};
   renderNc(true);
   setTimeout(()=>{ leaveCreate(); const vw=q("#view"), want=type.toLowerCase(); if(vw&&vw.value!==want){ vw.value=want; vw.dispatchEvent(new Event("change",{bubbles:true})); }
     const sc=q("#scenario"); sc.value="fresh"; sc.dispatchEvent(new Event("change",{bubbles:true}));
@@ -10276,6 +10305,10 @@ function changed(){ if(!ready) return; const s=cur(), k=key(s), full=JSON.string
 let tm=0; new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(changed,0); }).observe(B,{attributes:true,attributeFilter:["class"]});
 
 addEventListener("popstate",ev=>{ const s=ev.state&&ev.state.qomNav; if(!s) return;
+  /* leaving a quote with unsaved changes asks first (QOM-3563): put the quote's entry back after the one Back or Forward went to,
+     so the page doesn't move; once the SC saves or discards, history.back() lands on that entry and comes here again */
+  const G=window.qomLeaveGuard;
+  if(G&&s.p!=="quote"&&cur().p==="quote"&&G.needed()){ const here=cur(); try{ history.pushState({qomNav:here},"",addr(here)); }catch(e){} G.ask(()=>history.back()); return; }
   if(q(".qlxqv:not([hidden])")) q(".qlxqv [data-qvclose]")?.click();
   restoring=true;
   if(s.p==="quote"){ if(window.qlxOpenQuote) window.qlxOpenQuote(qid()); else setPage("quote"); }

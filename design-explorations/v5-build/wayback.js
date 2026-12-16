@@ -45,6 +45,10 @@ function changed(){ if(!ready) return; const s=cur(), k=key(s), full=JSON.string
 let tm=0; new MutationObserver(()=>{ clearTimeout(tm); tm=setTimeout(changed,0); }).observe(B,{attributes:true,attributeFilter:["class"]});
 
 addEventListener("popstate",ev=>{ const s=ev.state&&ev.state.qomNav; if(!s) return;
+  /* leaving a quote with unsaved changes asks first (QOM-3563): put the quote's entry back after the one Back or Forward went to,
+     so the page doesn't move; once the SC saves or discards, history.back() lands on that entry and comes here again */
+  const G=window.qomLeaveGuard;
+  if(G&&s.p!=="quote"&&cur().p==="quote"&&G.needed()){ const here=cur(); try{ history.pushState({qomNav:here},"",addr(here)); }catch(e){} G.ask(()=>history.back()); return; }
   if(q(".qlxqv:not([hidden])")) q(".qlxqv [data-qvclose]")?.click();
   restoring=true;
   if(s.p==="quote"){ if(window.qlxOpenQuote) window.qlxOpenQuote(qid()); else setPage("quote"); }
