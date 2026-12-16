@@ -89,13 +89,26 @@ body.proposal.prop-fold :is(#searchPane,#ptView,#gutter){display:none !important
 .dmore{align-self:flex-start;border:0;background:none;padding:0;font:inherit;font-size:14px;font-weight:500;color:var(--ink);cursor:pointer;text-underline-offset:4px}
 .dmore:hover{text-decoration:underline}
 
-/* PDF preview: a button that opens the PDF over the page and closes back to where you were */
-.pdfdlg{position:fixed;inset:0;z-index:230;background:rgb(0 0 0 / .5);display:flex;align-items:center;justify-content:center;padding:20px}
+/* PDF preview: a button that opens the PDF over the page and closes back to where you were.
+   Spartan's xl dialog (Sam, Dec 16, QOM-3557: larger than the 760px it was): 1100px wide and the window's height less 16px each side.
+   The header carries today's Generated On and Regenerate preview from the PDF Preview tab, then Download and close. */
+.pdfdlg{position:fixed;inset:0;z-index:230;background:rgb(0 0 0 / .5);display:flex;align-items:center;justify-content:center;padding:16px}
 .pdfdlg[hidden]{display:none}
-.pdfcard{background:var(--bg);width:min(760px,100%);height:min(94vh,1000px);display:grid;grid-template-rows:auto minmax(0,1fr);border-radius:calc(var(--radius)*1.4);box-shadow:0 0 0 1px rgb(18 18 18 / .1),0 10px 15px -3px rgb(0 0 0 / .1);overflow:hidden}
+.pdfcard{background:var(--bg);width:min(1100px,100%);height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);border-radius:calc(var(--radius)*1.4);box-shadow:0 0 0 1px rgb(18 18 18 / .1),0 10px 15px -3px rgb(0 0 0 / .1);overflow:hidden}
 .pdfhd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 20px;border-bottom:1px solid var(--line)}
-.pdfhd h2{margin:0;font-family:var(--sans);font-size:15px;font-weight:500}
-.pdfbody{overflow:auto;background:var(--surface);padding:16px}
+.pdfhd h2{margin:0;font-family:var(--sans);font-size:15px;font-weight:500;white-space:nowrap}
+.pdfacts{display:flex;align-items:center;gap:8px;min-width:0}
+.pdfgen{font-size:13px;color:var(--muted-foreground);white-space:nowrap;margin-right:4px;font-variant-numeric:tabular-nums}
+html .pdfacts .btn{height:32px;padding:0 12px;font-size:13px;letter-spacing:0;text-transform:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+html .pdfacts .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.pdfbody{overflow:auto;background:var(--surface);padding:16px;position:relative}
+/* the PDF reads like the viewer zoomed to fit: the mock page keeps the width it had at 760px and is scaled up, so its 10px text grows */
+@media (min-width:1150px){ .pdfdlg .pdfwrap{max-width:720px;margin:0 auto;zoom:1.4} }
+/* today's loading state while the PDF is made, which can take a while: the page's loader with "Generating..." over the PDF area */
+.pdfload{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgb(255 255 255 / .85);font-size:14px;color:var(--ink)}
+.pdfspin{width:32px;height:32px;border:3px solid var(--line);border-top-color:var(--ink);border-radius:50%;animation:ncs .8s linear infinite}
+@media (prefers-reduced-motion:reduce){ .pdfspin{animation:none} }
+body.pdfopen .toast{z-index:240}
 .xbtn{border:0;background:none;width:32px;height:32px;display:grid;place-items:center;border-radius:var(--r-md);color:var(--ink);cursor:pointer}
 .xbtn:hover{background:var(--surface)}
 

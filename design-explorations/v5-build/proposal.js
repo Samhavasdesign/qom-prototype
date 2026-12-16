@@ -325,7 +325,12 @@ function goField(k){ setPTab(5); const el=q("#pf-"+k); if(el){ el.scrollIntoView
 
 /* ---------- PDF preview: opens over the page ---------- */
 const pdf=document.createElement("div"); pdf.className="pdfdlg"; pdf.hidden=true;
-pdf.innerHTML=`<div class="pdfcard" role="dialog" aria-modal="true" aria-labelledby="pdfT"><div class="pdfhd"><h2 id="pdfT">Sales quote PDF · preview</h2><button type="button" class="xbtn" id="pdfX" aria-label="Close preview">${IC.x}</button></div><div class="pdfbody" id="pdfBody"></div></div>`;
+/* Generated on, Regenerate preview and the loading state come from today's PDF Preview tab (Sam, Dec 16, QOM-3557). Generated on is
+   when the PDF on screen was made; Regenerate preview waits for a save (today's tooltip) and rests for a few moments after each run;
+   while a PDF is made (it can take a while) the PDF area shows today's loader with "Generating...". Then Download and close. */
+const PDF_RW='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>'; /* Lucide refresh-cw */
+const PDF_DL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>'; /* Lucide download */
+pdf.innerHTML=`<div class="pdfcard" role="dialog" aria-modal="true" aria-labelledby="pdfT"><div class="pdfhd"><h2 id="pdfT">Sales quote PDF · preview</h2><div class="pdfacts"><span class="pdfgen" id="pdfGen"></span><button type="button" class="btn ghost" id="pdfRegen">Regenerate preview${PDF_RW}</button><button type="button" class="xbtn" id="pdfDl" aria-label="Download PDF" title="Download PDF">${PDF_DL}</button><button type="button" class="xbtn" id="pdfX" aria-label="Close preview">${IC.x}</button></div></div><div class="pdfbody" id="pdfBody"></div></div>`;
 document.body.append(pdf);
 /* the cover sheet lists everyone on the job with their account number (SC call, Dec 8: in JDE the account number showed there, so a
    homeowner with no phone or email yet still reads as someone; v2's block was empty) */
@@ -346,9 +351,26 @@ function pdfFill(h){ if(!TF?.fromNew) return h; const c=dCust(), ca=c?.addrs[0],
     .replace(`<b>SOLD TO CONTACT:</b><br><br><b>DELIVERY CONTACT:</b>`,`<b>SOLD TO CONTACT:</b><br>${dash(TF.billto)}<br><br><b>DELIVERY CONTACT:</b><br>${dash(TF.shipto)}`)
     .replace(`<b>CUSTOMER PO:</b>`,`<b>CUSTOMER PO:</b> ${e_(TF.po||"")}`).replace(`<b>PROJECT NUMBER:</b>`,`<b>PROJECT NUMBER:</b> ${e_(pn||"")}`)
     .replace(`<b>SHIPPING METHOD:</b> Standard Shipping`,`<b>SHIPPING METHOD:</b> ${dash(TF.svc)}`); }
-function openPdf(){ q("#pdfBody").innerHTML=pdfFill(pdfHtml()); q("#pdfBody .pdfsec.tall")?.insertAdjacentHTML("beforeend",pdfParties()); pdf.hidden=false; q("#pdfX").focus(); }
-function closePdf(){ pdf.hidden=true; q("#pPdfBtn").focus(); }
-pdf.addEventListener("click",ev=>{ if(ev.target===pdf||ev.target.closest("#pdfX")) closePdf(); });
+const PDFX={gen:null,busy:false,rest:0};
+const pdfWhen=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
+function pdfPaint(){ const b=q("#pdfRegen");
+  q("#pdfGen").textContent=PDFX.gen&&!PDFX.busy?"Generated on "+pdfWhen(PDFX.gen):"";
+  const why=PDFX.busy?"Generating...":S.dirty?"You must save the quote before regenerating the preview":PDFX.rest>Date.now()?"Regenerate will be available again in a few moments":"";
+  b.setAttribute("aria-disabled",why?"true":"false"); if(why) b.title=why; else b.removeAttribute("title"); }
+function pdfFillBody(){ q("#pdfBody").innerHTML=pdfFill(pdfHtml()); q("#pdfBody .pdfsec.tall")?.insertAdjacentHTML("beforeend",pdfParties()); }
+function pdfMake(done){ PDFX.busy=true; pdfPaint();
+  q("#pdfBody").insertAdjacentHTML("afterbegin",`<div class="pdfload" role="status"><span class="pdfspin" aria-hidden="true"></span>Generating...</div>`);
+  setTimeout(()=>{ PDFX.busy=false; PDFX.gen=new Date(); pdfFillBody(); done?.(); pdfPaint(); },1800); }
+/* the first open makes the PDF, as today's tab does when there's none yet; later opens show the one already made, at once */
+function openPdf(){ pdf.hidden=false; document.body.classList.add("pdfopen"); q("#pdfX").focus();
+  if(PDFX.busy){ pdfPaint(); return; }
+  if(PDFX.gen){ pdfFillBody(); pdfPaint(); } else { q("#pdfBody").innerHTML=""; pdfMake(); } }
+function closePdf(){ pdf.hidden=true; document.body.classList.remove("pdfopen"); q("#pPdfBtn").focus(); }
+function pdfRegen(){ if(q("#pdfRegen").getAttribute("aria-disabled")==="true") return;
+  pdfMake(()=>{ PDFX.rest=Date.now()+30000; setTimeout(()=>{ if(!pdf.hidden) pdfPaint(); },30050); }); }
+pdf.addEventListener("click",ev=>{ if(ev.target===pdf||ev.target.closest("#pdfX")) closePdf();
+  else if(ev.target.closest("#pdfRegen")) pdfRegen();
+  else if(ev.target.closest("#pdfDl")) showToast("✓ PDF downloaded","ok"); });
 
 /* ---------- global search ---------- */
 const gs=document.createElement("button"); gs.type="button"; gs.className="gsbtn"; gs.id="gsBtn"; gs.setAttribute("aria-haspopup","dialog");
