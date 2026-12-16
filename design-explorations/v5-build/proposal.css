@@ -111,7 +111,9 @@ html .pdfacts .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .pdfseg button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 .pdfacts .xbtn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .pdfacts .xbtn[aria-disabled="true"]:hover{background:none}
-.pdfnote{grid-row:2;padding:8px 20px;font-size:13px;color:var(--ink);background:var(--surface);border-bottom:1px solid var(--line)}
+.pdfnotes{grid-row:2}
+.pdfnote{padding:8px 20px;font-size:13px;color:var(--ink);background:var(--surface);border-bottom:1px solid var(--line)}
+.pdfnote b{font-weight:600}
 .pdfnote[hidden]{display:none}
 .pdfask{max-width:420px;margin:12vh auto 0;padding:24px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
 .pdfask h3{margin:0 0 4px;font-family:var(--sans);font-size:16px;font-weight:600}

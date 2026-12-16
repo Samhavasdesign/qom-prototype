@@ -327,10 +327,12 @@ function goField(k){ setPTab(5); const el=q("#pf-"+k); if(el){ el.scrollIntoView
 const pdf=document.createElement("div"); pdf.className="pdfdlg"; pdf.hidden=true;
 /* Generated on, Regenerate preview and the loading state come from today's PDF Preview tab (Sam, Dec 16, QOM-3557). Generated on is
    when the PDF on screen was made; Regenerate preview waits for a save (today's tooltip) and rests for a few moments after each run;
-   while a PDF is made (it can take a while) the PDF area shows today's loader with "Generating...". Then Download and close. */
+   while a PDF is made (it can take a while) the PDF area shows today's loader with "Generating...". Then Download, Open in new tab
+   (today's bottom bar has both; SCs found it hard to use at their sizes and zoom) and close. */
+const PDF_NT='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>'; /* Lucide external-link */
 const PDF_RW='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>'; /* Lucide refresh-cw */
 const PDF_DL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>'; /* Lucide download */
-pdf.innerHTML=`<div class="pdfcard" role="dialog" aria-modal="true" aria-labelledby="pdfT"><div class="pdfhd"><div class="pdfhl"><h2 id="pdfT">Sales quote PDF · preview</h2><div class="pdfseg" id="pdfSeg" role="group" aria-label="PDF version" hidden><button type="button" data-pdfmode="trade" aria-pressed="true">Trade</button><button type="button" data-pdfmode="list" aria-pressed="false">List price</button></div></div><div class="pdfacts"><span class="pdfgen" id="pdfGen"></span><button type="button" class="btn ghost" id="pdfRegen">Regenerate preview${PDF_RW}</button><button type="button" class="xbtn" id="pdfDl" aria-label="Download PDF" title="Download PDF">${PDF_DL}</button><button type="button" class="xbtn" id="pdfX" aria-label="Close preview">${IC.x}</button></div></div><div class="pdfnote" id="pdfNote" hidden>Showing the last saved version. Save to include your changes.</div><div class="pdfbody" id="pdfBody"></div></div>`;
+pdf.innerHTML=`<div class="pdfcard" role="dialog" aria-modal="true" aria-labelledby="pdfT"><div class="pdfhd"><div class="pdfhl"><h2 id="pdfT">Sales quote PDF · preview</h2><div class="pdfseg" id="pdfSeg" role="group" aria-label="PDF version" hidden><button type="button" data-pdfmode="trade" aria-pressed="true">Customer price</button><button type="button" data-pdfmode="list" aria-pressed="false">List price</button></div></div><div class="pdfacts"><span class="pdfgen" id="pdfGen"></span><button type="button" class="btn ghost" id="pdfRegen">Regenerate preview${PDF_RW}</button><button type="button" class="xbtn" id="pdfDl" aria-label="Download PDF" title="Download PDF">${PDF_DL}</button><button type="button" class="xbtn" id="pdfNt" aria-label="Open PDF in new tab" title="Open in new tab">${PDF_NT}</button><button type="button" class="xbtn" id="pdfX" aria-label="Close preview">${IC.x}</button></div></div><div class="pdfnotes"><div class="pdfnote pdfnote--list" id="pdfListNote" hidden><b>List price version:</b> list prices, with no discount shown.</div><div class="pdfnote" id="pdfNote" hidden>Showing the last saved version. Save to include your changes.</div></div><div class="pdfbody" id="pdfBody"></div></div>`;
 document.body.append(pdf);
 /* the cover sheet lists everyone on the job with their account number (SC call, Dec 8: in JDE the account number showed there, so a
    homeowner with no phone or email yet still reads as someone; v2's block was empty) */
@@ -351,12 +353,16 @@ function pdfFill(h){ if(!TF?.fromNew) return h; const c=dCust(), ca=c?.addrs[0],
     .replace(`<b>SOLD TO CONTACT:</b><br><br><b>DELIVERY CONTACT:</b>`,`<b>SOLD TO CONTACT:</b><br>${dash(TF.billto)}<br><br><b>DELIVERY CONTACT:</b><br>${dash(TF.shipto)}`)
     .replace(`<b>CUSTOMER PO:</b>`,`<b>CUSTOMER PO:</b> ${e_(TF.po||"")}`).replace(`<b>PROJECT NUMBER:</b>`,`<b>PROJECT NUMBER:</b> ${e_(pn||"")}`)
     .replace(`<b>SHIPPING METHOD:</b> Standard Shipping`,`<b>SHIPPING METHOD:</b> ${dash(TF.svc)}`); }
-/* Trade / List price switch (Sam, Nov 24 and Dec 16, QOM-3557): on the quotes today's List Price Preview tab shows for, a payer with a
-   trade discount (any category but List; Commercial payers come through as Trade), with list-price-pdf on. Here: Pricing › Trade in the
-   demo bar, or the Commercial view, with the flag taken as on. Each version is its own PDF, made and timed on its own, as today's cache
-   keeps one per quote and mode. Mock list prices are 25% over the quote's, so the two read differently. */
+/* Customer price / List price switch (Sam, Nov 24 and Dec 16, QOM-3557; Kelli's spec, SP 1709015041, offered "a toggle or second tab",
+   and this is the toggle): on the quotes today's List Price Preview tab shows for, a customer priced at any level but List (Trade,
+   Boutique Partner, Employee, Wholesale, Exclusive Builder; Commercial customers come through as Trade), with list-price-pdf on. Not
+   "Trade": for a boutique or employee customer that's the wrong word. Here: Pricing › Trade in the demo bar, or the Commercial view,
+   with the flag taken as on. Each version is its own PDF, made and timed on its own, as today's cache keeps one per quote and mode.
+   Mock list prices are 25% over the quote's, so the two read differently. The list version says so at the top of the dialog and in its
+   file name (today's, kept: "No Discount" in a file name would tell the homeowner there is a discount). */
 const pdfHasList=()=>window.qomOrd?.mode==="trade"||S.view==="commercial";
-const PDFX={mode:"trade",gen:{},base:{},busy:{},rest:0};
+const pdfFile=()=>PDFX.mode==="list"?"6000024967_Quotation_List_Price.pdf":"quote-6000024967.pdf";
+const PDFX={mode:"trade",gen:{},base:{},busy:{},txt:{},rest:0};
 const pdfWhen=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
 const pdfAsking=()=>!!q("#pdfBody .pdfask");
 const pdfOff=b=>b?.getAttribute("aria-disabled")==="true";
@@ -364,7 +370,9 @@ function pdfDis(b,why,tip){ b.setAttribute("aria-disabled",why?"true":"false"); 
 function pdfPaint(){ const m=PDFX.mode, busy=PDFX.busy[m], ask=pdfAsking();
   q("#pdfGen").textContent=PDFX.gen[m]&&!busy&&!ask?"Generated on "+pdfWhen(PDFX.gen[m]):"";
   pdfDis(q("#pdfRegen"),busy?"Generating...":S.dirty?"You must save the quote before regenerating the preview":PDFX.rest>Date.now()?"Regenerate will be available again in a few moments":"");
-  pdfDis(q("#pdfDl"),busy||ask?"Download unlocks when the PDF shows":"","Download PDF");
+  pdfDis(q("#pdfDl"),busy||ask?"Download unlocks when the PDF shows":"","Download "+pdfFile());
+  pdfDis(q("#pdfNt"),busy||ask?"Open in new tab unlocks when the PDF shows":"","Open in new tab");
+  q("#pdfListNote").hidden=m!=="list"||ask;
   q("#pdfNote").hidden=!S.dirty||ask; }
 function pdfSegPaint(){ const on=pdfHasList(); q("#pdfSeg").hidden=!on; if(!on) PDFX.mode="trade";
   q("#pdfSeg").querySelectorAll("[data-pdfmode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pdfmode===PDFX.mode?"true":"false")); }
@@ -377,33 +385,40 @@ function pdfFillBody(){ const live=S.quote, liveTF=TF;
     if(PDFX.mode==="list") h=h.replace(/(<div class="pdftitle">)(Sales Quote|Quote Detail)(<\/div>)/g,"$1$2 · List Price$3");
     q("#pdfBody").innerHTML=h; q("#pdfBody .pdfsec.tall")?.insertAdjacentHTML("beforeend",pdfParties()); }
   finally{ S.quote=live; TF=liveTF; } }
-function pdfLoading(){ if(!q("#pdfBody .pdfload")) q("#pdfBody").insertAdjacentHTML("afterbegin",`<div class="pdfload" role="status"><span class="pdfspin" aria-hidden="true"></span>Generating...</div>`); }
+/* "Generating..." is today's loader; after Save and preview it reads "Updating PDF…" (the brief, Dec 16) */
+function pdfLoading(txt){ if(!q("#pdfBody .pdfload")) q("#pdfBody").insertAdjacentHTML("afterbegin",`<div class="pdfload" role="status"><span class="pdfspin" aria-hidden="true"></span>${txt||PDFX.txt[PDFX.mode]||"Generating..."}</div>`); }
 /* making a PDF takes a while: 1.8 s here, and 4 s for List Price, which is slow on staging (over a minute on Dec 16) */
-function pdfMake(done){ const m=PDFX.mode, base=S.base; PDFX.busy[m]=true; pdfLoading(); pdfPaint();
+function pdfMake(done,txt){ const m=PDFX.mode, base=S.base; PDFX.busy[m]=true; PDFX.txt[m]=txt; pdfLoading(txt); pdfPaint();
   setTimeout(()=>{ PDFX.busy[m]=false; PDFX.gen[m]=new Date(); PDFX.base[m]=base;
     if(!pdf.hidden&&PDFX.mode===m&&!pdfAsking()) pdfFillBody(); done?.(); if(!pdf.hidden) pdfPaint(); },m==="list"?4000:1800); }
 /* a version made before the latest save is made again (a save clears today's cache); otherwise it shows at once */
-function pdfShow(){ const m=PDFX.mode;
+function pdfShow(txt){ const m=PDFX.mode;
   if(PDFX.busy[m]){ q("#pdfBody").innerHTML=""; pdfLoading(); pdfPaint(); return; }
-  if(PDFX.gen[m]&&PDFX.base[m]===S.base){ pdfFillBody(); pdfPaint(); } else { q("#pdfBody").innerHTML=""; pdfMake(); } }
+  if(PDFX.gen[m]&&PDFX.base[m]===S.base){ pdfFillBody(); pdfPaint(); } else { q("#pdfBody").innerHTML=""; pdfMake(undefined,txt); } }
 /* with unsaved changes the dialog asks first (Sam, Dec 16, from the SC interviews: a PDF older than the quote, with no warning, was a
-   complaint). Save and preview runs the bar's Save, greyed with Save's reason when Save is; Preview last save shows the saved PDF. */
+   complaint). Save and preview runs the bar's Save, greyed with Save's reason when Save is; Preview saved version shows the saved PDF (copy: Sam, Dec 16). */
 function pdfSaveWhy(){ const F=footState(); return SEND.saving?"Saving to M3…":F.run?"Save unlocks when freight is done":F.bad?"Fix the quantities marked in the quote to save":F.ess||""; }
-function pdfAsk(){ q("#pdfBody").innerHTML=`<div class="pdfask" role="group" aria-labelledby="pdfAskT"><h3 id="pdfAskT">You have unsaved changes</h3><p>The PDF shows your last save.</p><div class="pdfaskb"><button type="button" class="btn" id="pdfSave">Save and preview</button><button type="button" class="btn ghost" id="pdfLast">Preview last save</button></div></div>`;
+function pdfAsk(){ q("#pdfBody").innerHTML=`<div class="pdfask" role="group" aria-labelledby="pdfAskT"><h3 id="pdfAskT">Unsaved changes</h3><p>Save your changes to include them in the PDF, or preview the last saved version.</p><div class="pdfaskb"><button type="button" class="btn" id="pdfSave">Save and preview</button><button type="button" class="btn ghost" id="pdfLast">Preview saved version</button></div></div>`;
   pdfDis(q("#pdfSave"),pdfSaveWhy()); pdfPaint(); }
 function pdfSaveAndPreview(){ const b=q("#pdfSave"); if(pdfOff(b)) return;
   saveQuote(); b.textContent="Saving…"; pdfDis(b,"Saving to M3…"); pdfDis(q("#pdfLast"),"Saving to M3…");
-  const wait=()=>{ if(pdf.hidden) return; if(SEND.saving){ setTimeout(wait,100); return; } if(S.dirty) pdfAsk(); else pdfShow(); };
+  const wait=()=>{ if(pdf.hidden) return; if(SEND.saving){ setTimeout(wait,100); return; } if(S.dirty) pdfAsk(); else pdfShow("Updating PDF…"); };
   setTimeout(wait,100); }
 function openPdf(){ pdf.hidden=false; document.body.classList.add("pdfopen"); pdfSegPaint(); q("#pdfX").focus();
   if(S.dirty&&!SEND.saving) pdfAsk(); else pdfShow(); }
 function closePdf(){ pdf.hidden=true; document.body.classList.remove("pdfopen"); q("#pPdfBtn").focus(); }
+/* Open in new tab shows the version on screen on its own page, named as its download */
+function pdfOpenTab(){ if(pdfOff(q("#pdfNt"))) return; const w=window.open("","_blank"); if(!w){ showToast("The browser blocked the new tab."); return; }
+  const css=[...document.querySelectorAll('style,link[rel="stylesheet"]')].map(s=>s.outerHTML).join("");
+  w.document.write(`<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>${pdfFile()}</title>${css}</head><body style="margin:0"><div class="pdfbody" style="overflow:visible;min-height:100vh">${q("#pdfBody").innerHTML}</div></body></html>`);
+  w.document.close(); }
 function pdfRegen(){ if(pdfOff(q("#pdfRegen"))) return;
   pdfMake(()=>{ PDFX.rest=Date.now()+30000; setTimeout(()=>{ if(!pdf.hidden) pdfPaint(); },30050); }); }
 pdf.addEventListener("click",ev=>{ const t=ev.target, s=t.closest("[data-pdfmode]");
   if(t===pdf||t.closest("#pdfX")) closePdf();
   else if(t.closest("#pdfRegen")) pdfRegen();
-  else if(t.closest("#pdfDl")){ if(!pdfOff(q("#pdfDl"))) showToast(PDFX.mode==="list"?"✓ List price PDF downloaded":"✓ PDF downloaded","ok"); }
+  else if(t.closest("#pdfDl")){ if(!pdfOff(q("#pdfDl"))) showToast("✓ Downloaded "+pdfFile(),"ok"); }
+  else if(t.closest("#pdfNt")) pdfOpenTab();
   else if(t.closest("#pdfSave")) pdfSaveAndPreview();
   else if(t.closest("#pdfLast")){ if(!pdfOff(q("#pdfLast"))) pdfShow(); }
   else if(s&&s.dataset.pdfmode!==PDFX.mode){ PDFX.mode=s.dataset.pdfmode; pdfSegPaint(); if(pdfAsking()) pdfPaint(); else pdfShow(); } });
