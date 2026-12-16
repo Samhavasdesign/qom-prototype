@@ -850,3 +850,7 @@ html body.proposal.pt-top #ptView:has(#ptForm > .pay){padding-top:12px !importan
 .proto .pbpanel{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
 .gsguard .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .gsguard .gdtw .pb-tip{right:0}
+
+/* the associations guideline under "Who's on this job" (Dec 16 UAT): a caption, 4px under the heading row */
+.ncsec .ncguide{margin:-4px 0 0}
+.ncsec>.nclink{margin-top:-8px}
