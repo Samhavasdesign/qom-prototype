@@ -5291,6 +5291,8 @@ html body.proposal.pt-top #ptView:has(#ptForm > .pay){padding-top:12px !importan
 .proto .pbrow select{max-width:260px}
 .proto .pbpanel select{max-width:220px}
 .proto .pbpanel{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.gsguard .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.gsguard .gdtw .pb-tip{right:0}
 </style>
 <script>
 /* ==== v5 (Nov 23): the Quote Page Proposal and global search, layered on v4 ====
@@ -5776,14 +5778,25 @@ document.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"&&!pdf.hidden){ ev.preventDefault(); ev.stopPropagation(); closePdf(); }
 },true);
 
-/* leaving a quote with unsaved changes: Save, Discard or Stay */
-function guard(then){ const n=typeof linesChanged==="function"?linesChanged():0;
+/* leaving a quote with unsaved changes: Save, Discard or Stay (QOM-3563)
+   Sam, Dec 16, 2026, checked against prod: Save and leave is greyed whenever the bar's Save is (freight running, quantities not in
+   sold increments, a required Essential Quote Info field empty), with Save's own tooltip, and focus starts on Stay instead; it leaves
+   only once the save succeeds, and a failed save keeps the SC on the quote with the bar's "Save failed". Escape or a click outside is Stay.
+   Closing the tab or reloading with unsaved changes gets the browser's own warning (prod has none today; browsers allow no custom wording). */
+function guard(then){ const n=typeof linesChanged==="function"?linesChanged():0, F=footState(), blocked=!!(F.bad||F.ess||F.run||SEND.saving);
+  const tip=blocked?($("#tipSave")?.textContent||""):"";
   const d=document.createElement("div"); d.className="dlgwrap gsguard";
-  d.innerHTML=`<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="gdT" aria-describedby="gdD"><h2 id="gdT">Leave this quote?</h2><p id="gdD" class="dlgwhat" style="margin:0 0 24px">${n?n+" line"+(n>1?"s":"")+" changed":"Your changes"} on quote 6000024967 ${n===1?"isn't":"aren't"} saved.</p><div class="dlgbtns"><button type="button" class="btn ghost" data-gd="stay">Stay</button><button type="button" class="btn ghost" data-gd="discard">Discard and leave</button><button type="button" class="btn" data-gd="save">Save and leave</button></div></div>`;
-  document.body.append(d); d.querySelector('[data-gd="save"]').focus();
-  d.addEventListener("click",ev=>{ const b=ev.target.closest("[data-gd]"); if(!b&&ev.target!==d) return; const k=b?b.dataset.gd:"stay"; d.remove();
-    if(k==="save"){ saveQuote(); then(); } else if(k==="discard"){ discardChanges(); then(); } else gs.focus(); });
-  d.addEventListener("keydown",ev=>{ if(ev.key==="Escape"){ ev.stopPropagation(); d.remove(); gs.focus(); } }); }
+  d.innerHTML=`<div class="dlg" role="alertdialog" aria-modal="true" aria-labelledby="gdT" aria-describedby="gdD"><h2 id="gdT">Leave this quote?</h2><p id="gdD" class="dlgwhat" style="margin:0 0 24px">${n?n+" line"+(n>1?"s":"")+" changed":"Your changes"} on quote 6000024967 ${n===1?"isn't":"aren't"} saved.</p><div class="dlgbtns"><button type="button" class="btn ghost" data-gd="stay">Stay</button><button type="button" class="btn ghost" data-gd="discard">Discard and leave</button><span class="pb-tw gdtw"><button type="button" class="btn" data-gd="save"${blocked?' aria-disabled="true" aria-describedby="gdTip"':""}>Save and leave</button>${blocked?`<span class="pb-tip" id="gdTip" role="tooltip">${tip}</span>`:""}</span></div></div>`;
+  document.body.append(d); d.querySelector(blocked?'[data-gd="stay"]':'[data-gd="save"]').focus();
+  const stay=()=>{ d.remove(); gs.focus(); };
+  d.addEventListener("click",ev=>{ if(d.dataset.saving) return; const b=ev.target.closest("[data-gd]"); if(!b&&ev.target!==d) return; const k=b?b.dataset.gd:"stay";
+    if(k==="save"){ if(b.getAttribute("aria-disabled")==="true") return;
+      d.dataset.saving="1"; b.textContent="Saving…"; d.querySelectorAll("button").forEach(x=>x.setAttribute("aria-disabled","true")); saveQuote();
+      const wait=()=>{ if(SEND.saving){ setTimeout(wait,100); return; } d.remove(); if(!S.dirty&&!SEND.failed) then(); else gs.focus(); }; wait(); }
+    else if(k==="discard"){ d.remove(); discardChanges(); then(); } else stay(); });
+  d.addEventListener("keydown",ev=>{ if(ev.key==="Escape"&&!d.dataset.saving){ ev.stopPropagation(); stay(); } }); }
+addEventListener("beforeunload",ev=>{ const onQuote=!["page-quotes","page-home","page-create","page-order"].some(c=>document.body.classList.contains(c));
+  if(P.on&&onQuote&&typeof S!=="undefined"&&S.dirty){ ev.preventDefault(); ev.returnValue=""; } });
 
 /* ---------- new quote: one short step (Quotes list → Create new) ---------- */
 const nc=document.createElement("section"); nc.id="ncPage"; nc.setAttribute("aria-labelledby","ncT"); q("#quotesPage").after(nc);

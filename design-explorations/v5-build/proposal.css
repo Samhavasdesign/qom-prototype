@@ -848,3 +848,5 @@ html body.proposal.pt-top #ptView:has(#ptForm > .pay){padding-top:12px !importan
 .proto .pbrow select{max-width:260px}
 .proto .pbpanel select{max-width:220px}
 .proto .pbpanel{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.gsguard .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.gsguard .gdtw .pb-tip{right:0}
