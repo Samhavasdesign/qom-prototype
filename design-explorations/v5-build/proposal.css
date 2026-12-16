@@ -94,14 +94,32 @@ body.proposal.prop-fold :is(#searchPane,#ptView,#gutter){display:none !important
    The header carries today's Generated On and Regenerate preview from the PDF Preview tab, then Download and close. */
 .pdfdlg{position:fixed;inset:0;z-index:230;background:rgb(0 0 0 / .5);display:flex;align-items:center;justify-content:center;padding:16px}
 .pdfdlg[hidden]{display:none}
-.pdfcard{background:var(--bg);width:min(1100px,100%);height:100%;display:grid;grid-template-rows:auto minmax(0,1fr);border-radius:calc(var(--radius)*1.4);box-shadow:0 0 0 1px rgb(18 18 18 / .1),0 10px 15px -3px rgb(0 0 0 / .1);overflow:hidden}
+.pdfcard{background:var(--bg);width:min(1100px,100%);height:100%;display:grid;grid-template-rows:auto auto minmax(0,1fr);border-radius:calc(var(--radius)*1.4);box-shadow:0 0 0 1px rgb(18 18 18 / .1),0 10px 15px -3px rgb(0 0 0 / .1);overflow:hidden}
 .pdfhd{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 20px;border-bottom:1px solid var(--line)}
 .pdfhd h2{margin:0;font-family:var(--sans);font-size:15px;font-weight:500;white-space:nowrap}
 .pdfacts{display:flex;align-items:center;gap:8px;min-width:0}
 .pdfgen{font-size:13px;color:var(--muted-foreground);white-space:nowrap;margin-right:4px;font-variant-numeric:tabular-nums}
 html .pdfacts .btn{height:32px;padding:0 12px;font-size:13px;letter-spacing:0;text-transform:none;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
 html .pdfacts .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
-.pdfbody{overflow:auto;background:var(--surface);padding:16px;position:relative}
+.pdfhd{grid-row:1;flex-wrap:wrap;row-gap:8px}
+.pdfhl{display:flex;align-items:center;gap:16px;min-width:0}
+.pdfseg{display:inline-flex;gap:2px;height:32px;padding:3px;border-radius:var(--r-md);background:var(--surface)}
+.pdfseg[hidden]{display:none}
+.pdfseg button{height:100%;padding:0 10px;border:0;border-radius:var(--r-sm);background:none;font:inherit;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.pdfseg button:hover{color:var(--ink)}
+.pdfseg button[aria-pressed="true"]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px rgb(0 0 0 / .12),0 0 0 1px rgb(0 0 0 / .04)}
+.pdfseg button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.pdfacts .xbtn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.pdfacts .xbtn[aria-disabled="true"]:hover{background:none}
+.pdfnote{grid-row:2;padding:8px 20px;font-size:13px;color:var(--ink);background:var(--surface);border-bottom:1px solid var(--line)}
+.pdfnote[hidden]{display:none}
+.pdfask{max-width:420px;margin:12vh auto 0;padding:24px;background:var(--bg);border:1px solid var(--line);border-radius:var(--r-md)}
+.pdfask h3{margin:0 0 4px;font-family:var(--sans);font-size:16px;font-weight:600}
+.pdfask p{margin:0 0 16px;font-size:14px;color:var(--muted-foreground)}
+.pdfaskb{display:flex;flex-wrap:wrap;gap:8px}
+html .pdfask .btn{height:36px;padding:0 16px;font-size:14px;letter-spacing:0;text-transform:none}
+html .pdfask .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.pdfbody{grid-row:3;overflow:auto;background:var(--surface);padding:16px;position:relative}
 /* the PDF reads like the viewer zoomed to fit: the mock page keeps the width it had at 760px and is scaled up, so its 10px text grows */
 @media (min-width:1150px){ .pdfdlg .pdfwrap{max-width:720px;margin:0 auto;zoom:1.4} }
 /* today's loading state while the PDF is made, which can take a while: the page's loader with "Generating..." over the PDF area */
