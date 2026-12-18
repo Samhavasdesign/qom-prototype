@@ -332,7 +332,7 @@ const pdf=document.createElement("div"); pdf.className="pdfdlg"; pdf.hidden=true
 const PDF_NT='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg>'; /* Lucide external-link */
 const PDF_RW='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>'; /* Lucide refresh-cw */
 const PDF_DL='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg>'; /* Lucide download */
-pdf.innerHTML=`<div class="pdfcard" role="dialog" aria-modal="true" aria-labelledby="pdfT"><div class="pdfhd"><div class="pdfhl"><h2 id="pdfT">Sales quote PDF · preview</h2><div class="pdfseg" id="pdfSeg" role="group" aria-label="PDF version" hidden><button type="button" data-pdfmode="trade" aria-pressed="true">Customer price</button><button type="button" data-pdfmode="list" aria-pressed="false">List price</button></div></div><div class="pdfacts"><span class="pdfgen" id="pdfGen"></span><button type="button" class="btn ghost" id="pdfRegen">Regenerate preview${PDF_RW}</button><button type="button" class="xbtn" id="pdfDl" aria-label="Download PDF" title="Download PDF">${PDF_DL}</button><button type="button" class="xbtn" id="pdfNt" aria-label="Open PDF in new tab" title="Open in new tab">${PDF_NT}</button><button type="button" class="xbtn" id="pdfX" aria-label="Close preview">${IC.x}</button></div></div><div class="pdfnotes"><div class="pdfnote pdfnote--list" id="pdfListNote" hidden><b>List price version:</b> list prices, with no discount shown.</div><div class="pdfnote" id="pdfNote" hidden>Showing the last saved version. Save to include your changes.</div></div><div class="pdfbody" id="pdfBody"></div></div>`;
+pdf.innerHTML=`<div class="pdfcard" role="dialog" aria-modal="true" aria-labelledby="pdfT"><div class="pdfhd"><div class="pdfhl"><h2 id="pdfT">Sales quote PDF · preview</h2><div class="pdfseg" id="pdfSeg" role="group" aria-label="PDF version" hidden><button type="button" data-pdfmode="trade" aria-pressed="true">Customer price</button><button type="button" data-pdfmode="list" aria-pressed="false">List price</button></div></div><div class="pdfacts"><span class="pdfgen" id="pdfGen"></span><button type="button" class="btn ghost" id="pdfRegen">Regenerate preview${PDF_RW}</button><button type="button" class="xbtn" id="pdfDl" aria-label="Download PDF" title="Download PDF">${PDF_DL}</button><button type="button" class="xbtn" id="pdfNt" aria-label="Open PDF in new tab" title="Open in new tab">${PDF_NT}</button><button type="button" class="xbtn" id="pdfX" aria-label="Close preview">${IC.x}</button></div></div><div class="pdfnotes"><div class="pdfnote pdfnote--list" id="pdfListNote" hidden><b>List price version:</b> list prices, with no discount shown.</div><div class="pdfnote" id="pdfNote" hidden>Showing the last saved version. Save to include your changes.</div><div class="pdfnote" id="pdfFrNote" hidden>Freight isn't in this PDF yet. Calculate it before you send the quote.</div></div><div class="pdfbody" id="pdfBody"></div></div>`;
 document.body.append(pdf);
 /* the cover sheet lists everyone on the job with their account number (SC call, Dec 8: in JDE the account number showed there, so a
    homeowner with no phone or email yet still reads as someone; v2's block was empty) */
@@ -365,6 +365,12 @@ const pdfFile=()=>PDFX.mode==="list"?"6000024967_Quotation_List_Price.pdf":"quot
 const PDFX={mode:"trade",gen:{},base:{},busy:{},txt:{},rest:0};
 const pdfWhen=d=>d.toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric"})+", "+d.toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit"});
 const pdfAsking=()=>!!q("#pdfBody .pdfask");
+/* "Freight isn't in this PDF yet" (QOM-3557; Kelley and Sam, Dec 17): QOM's Save sets freight and tax to 0, so the PDF of a save leaves
+   freight out until M3 runs it again. PDF_FR holds the saved copies (S.base) M3 has run freight on; a save makes a new copy, without it.
+   It follows the saved quote, so Preview saved version keeps a saved quote's freight. No line at no charge (no freight needed) or with no products.
+   The mock PDF itself always prints FREIGHT $0.00. */
+const PDF_FR=new WeakSet();
+const pdfNoFreight=()=>{ const o=window.qomOrd; return !(o&&!["std","trade"].includes(o.mode))&&!!S.base&&!PDF_FR.has(S.base)&&S.base.rooms.some(r=>r.lines.length); };
 const pdfOff=b=>b?.getAttribute("aria-disabled")==="true";
 function pdfDis(b,why,tip){ b.setAttribute("aria-disabled",why?"true":"false"); if(why) b.title=why; else if(tip) b.title=tip; else b.removeAttribute("title"); }
 function pdfPaint(){ const m=PDFX.mode, busy=PDFX.busy[m], ask=pdfAsking();
@@ -373,7 +379,8 @@ function pdfPaint(){ const m=PDFX.mode, busy=PDFX.busy[m], ask=pdfAsking();
   pdfDis(q("#pdfDl"),busy||ask?"Download unlocks when the PDF shows":"","Download "+pdfFile());
   pdfDis(q("#pdfNt"),busy||ask?"Open in new tab unlocks when the PDF shows":"","Open in new tab");
   q("#pdfListNote").hidden=m!=="list"||ask;
-  q("#pdfNote").hidden=!S.dirty||ask; }
+  q("#pdfNote").hidden=!S.dirty||ask;
+  q("#pdfFrNote").hidden=ask||!pdfNoFreight(); }
 function pdfSegPaint(){ const on=pdfHasList(); q("#pdfSeg").hidden=!on; if(!on) PDFX.mode="trade";
   q("#pdfSeg").querySelectorAll("[data-pdfmode]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.pdfmode===PDFX.mode?"true":"false")); }
 /* the PDF is of the last save, so with unsaved changes the mock page is drawn from the saved copy (S.base, TF_BASE) */
@@ -398,12 +405,20 @@ function pdfShow(txt){ const m=PDFX.mode;
 /* with unsaved changes the dialog asks first (Sam, Dec 16, from the SC interviews: a PDF older than the quote, with no warning, was a
    complaint). Save and preview runs the bar's Save, greyed with Save's reason when Save is; Preview saved version shows the saved PDF (copy: Sam, Dec 16). */
 function pdfSaveWhy(){ const F=footState(); return SEND.saving?"Saving to M3…":F.run?"Save unlocks when freight is done":F.bad?"Fix the quantities marked in the quote to save":F.ess||""; }
-function pdfAsk(){ q("#pdfBody").innerHTML=`<div class="pdfask" role="group" aria-labelledby="pdfAskT"><h3 id="pdfAskT">Unsaved changes</h3><p>Save your changes to include them in the PDF, or preview the last saved version.</p><div class="pdfaskb"><button type="button" class="btn" id="pdfSave">Save and preview</button><button type="button" class="btn ghost" id="pdfLast">Preview saved version</button></div></div>`;
-  pdfDis(q("#pdfSave"),pdfSaveWhy()); pdfPaint(); }
+function pdfAsk(){ q("#pdfBody").innerHTML=`<div class="pdfask" role="group" aria-labelledby="pdfAskT"><h3 id="pdfAskT">Unsaved changes</h3><p>Save your changes to include them in the PDF, or preview the last saved version.</p><div class="pdfaskb"><button type="button" class="btn" id="pdfSave" aria-describedby="pdfAskWhy">Save and preview</button><button type="button" class="btn ghost" id="pdfLast">Preview saved version</button></div><p class="pdfaskwhy" id="pdfAskWhy" hidden></p></div>`;
+  pdfAskPaint(); pdfPaint(); }
+/* when Save is blocked, its reason shows under the buttons as well as in the tooltip, which the keyboard and touch can't reach on a
+   disabled button (Kelley and Sam, Dec 17). Not while saving: the button itself reads "Saving…" then. */
+function pdfAskPaint(){ const why=pdfSaveWhy(), w=q("#pdfAskWhy"); pdfDis(q("#pdfSave"),why); if(!w) return; w.textContent=SEND.saving?"":why; w.hidden=SEND.saving||!why; }
 function pdfSaveAndPreview(){ const b=q("#pdfSave"); if(pdfOff(b)) return;
   saveQuote(); b.textContent="Saving…"; pdfDis(b,"Saving to M3…"); pdfDis(q("#pdfLast"),"Saving to M3…");
   const wait=()=>{ if(pdf.hidden) return; if(SEND.saving){ setTimeout(wait,100); return; } if(S.dirty) pdfAsk(); else pdfShow("Updating PDF…"); };
   setTimeout(wait,100); }
+/* freight still "done" here means M3 ran it on the saved copy and no edit has cleared it yet (renderSend clears it on the first edit) */
+if(typeof renderSend==="function"){ const oRS=renderSend; renderSend=function(){ if(SEND.freight==="done"&&S.base) PDF_FR.add(S.base); const r=oRS.apply(this,arguments);
+  if(SEND.freight==="done"&&!S.dirty&&S.base) PDF_FR.add(S.base);
+  if(!pdf.hidden){ if(pdfAsking()&&!SEND.saving&&S.dirty) pdfAskPaint(); pdfPaint(); }
+  return r; }; }
 function openPdf(){ pdf.hidden=false; document.body.classList.add("pdfopen"); pdfSegPaint(); q("#pdfX").focus();
   if(S.dirty&&!SEND.saving) pdfAsk(); else pdfShow(); }
 function closePdf(){ pdf.hidden=true; document.body.classList.remove("pdfopen"); q("#pPdfBtn").focus(); }

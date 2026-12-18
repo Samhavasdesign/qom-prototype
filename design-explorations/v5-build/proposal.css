@@ -121,6 +121,8 @@ html .pdfacts .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
 .pdfaskb{display:flex;flex-wrap:wrap;gap:8px}
 html .pdfask .btn{height:36px;padding:0 16px;font-size:14px;letter-spacing:0;text-transform:none}
 html .pdfask .btn[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+.pdfask .pdfaskwhy{margin:12px 0 0;font-size:13px;color:var(--muted-foreground)}
+.pdfask .pdfaskwhy[hidden]{display:none}
 .pdfbody{grid-row:3;overflow:auto;background:var(--surface);padding:16px;position:relative}
 /* the PDF reads like the viewer zoomed to fit: the mock page keeps the width it had at 760px and is scaled up, so its 10px text grows */
 @media (min-width:1150px){ .pdfdlg .pdfwrap{max-width:720px;margin:0 auto;zoom:1.4} }
