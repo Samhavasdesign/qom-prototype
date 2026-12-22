@@ -4161,7 +4161,7 @@ function pf(k,label,kind,o={}){
   return `<div class="pf${o.wide?" wide":""}">${lbl}${box}${o.after||""}</div>`;
 }
 const PT_FORMS={
-  0:()=>pf("cust","Customer","clook",{req:1,info:1})+pf("spec","Primary Specifier Contact","lookup",{req:1,ph:"Search by client, then contact"})
+  0:()=>pf("cust","Customer","clook",{req:1,info:1})+pf("spec","Primary Specifier Contact","lookup",{req:1,ph:"Name or account number"})
     +pf("otype","Order Type","select",{req:1,opts:["Residential","Commercial"],ph:"Select an Order Type"})+pf("osub","Order Subtype","select",{req:1,opts:["US Domestic","International"],ph:"Select an Order Subtype"})
     +pf("rdd","Requested Delivery Date","date",{req:1,ph:"MM/DD/YYYY"})+pf("conv","Est. Conv. Date","date",{req:1,ph:"MM/DD/YYYY"}),
   1:()=>pf("sc","Sales Consultant","clook",{req:1,ph:"Choose a Sales Consultant"})
@@ -4176,7 +4176,7 @@ const PT_FORMS={
     +pf("cost","Cost Center","select",{req:1,opts:[QI.cost,"Sample Trade Showroom"],ph:"Select a Cost Center"})
     +pf("acc","Accessorial Terms","select",{opts:["Liftgate","Inside delivery","Appointment required"],ph:"Select accessorial terms"}),
   3:()=>[["shipto",'Delivery Contact ("Ship To")',1],["billto",'Payer Contact ("Bill To")',1],["aspec","Primary Specifier Contact",1],["p2","Associated Party 2"],["p3","Associated Party 3"],["p4","Associated Party 4"],["p5","Associated Party 5"],["p6","Associated Party 6"]]
-    .map(([k,l,r])=>pf(k,l,"lookup",{req:r,ph:"Search by name or email"})).join("")
+    .map(([k,l,r])=>pf(k,l,"lookup",{req:r,ph:"Name or account number"})).join("")
 };
 const PT_NAMES=["Essential Quote Info","Header Information","Shipping Information","Associations"];
 S.ptab=4; // 4 is Product Selection
@@ -5502,7 +5502,7 @@ function missingKeys(){ return [...(SEND.addr?[]:["addr"]),...reqMissing().map(x
 PT_FORMS[5]=()=>{ const m=fieldMap(), miss=new Set(missingKeys().map(secOf));
   const nav=`<div class="pf wide dnav" role="navigation" aria-label="Details sections"><span class="dseg">${SECS.map(([id,t],i)=>`<button type="button" data-dsec="${id}"${i?"":' aria-current="true"'}>${t}${miss.has(id)?'<span class="sdot" aria-label="needs a field before sending"></span>':""}</button>`).join("")}</span></div>`;
   return (nav+SECS.map(([id,t,keys])=>`<div class="pf wide dsech" id="dsec-${id}"><h3>${t}</h3></div>`+keys.map(k=>m[k]||"").join("")
-    +(id==="cust"?(P.assoc||["p2","p3","p4","p5","p6"].some(k=>TF&&TF[k])?["p2","p3","p4","p5","p6"].map(k=>m[k]||"").join(""):`<div class="pf wide"><button type="button" class="dmore" data-dassoc>+ Add associated party</button></div>`):"")).join("")+`<div class="pf wide dspacer" aria-hidden="true"></div>`).replace(/Associated Party ([2-6])/g,(m,n)=>TF&&TF.roles&&TF.roles["p"+n]||m).replace('id="pf-po" data-tf="po"','id="pf-po" data-tf="po" maxlength="20"').replace(/(id="pf-exp" value=")[^"]*/,(m,a)=>TF?.fromNew&&TF.expNew?a+TF.expNew:m).replace('<div class="pf pf-addwrap">',(TF?.sc2?pf("sc2","Sales Consultant 2","clook",{ph:"Choose a Sales Consultant"}):"")+(TF?.sc3?pf("sc3","Sales Consultant 3","clook",{ph:"Choose a Sales Consultant"}):"")+'<div class="pf pf-addwrap">'); };
+    +(id==="cust"?(P.assoc||["p2","p3","p4","p5","p6"].some(k=>TF&&TF[k])?["p2","p3","p4","p5","p6"].map(k=>m[k]||"").join(""):`<div class="pf wide"><button type="button" class="dmore" data-dassoc>+ Add another client</button><span class="pf-hint">A quote can hold up to 5 clients, M3's limit.</span></div>`):"")).join("")+`<div class="pf wide dspacer" aria-hidden="true"></div>`).replace(/Associated Party ([2-6])/g,(m,n)=>TF&&TF.roles&&TF.roles["p"+n]||m).replace('id="pf-po" data-tf="po"','id="pf-po" data-tf="po" maxlength="20"').replace(/(id="pf-exp" value=")[^"]*/,(m,a)=>TF?.fromNew&&TF.expNew?a+TF.expNew:m).replace('<div class="pf pf-addwrap">',(TF?.sc2?pf("sc2","Sales Consultant 2","clook",{ph:"Choose a Sales Consultant"}):"")+(TF?.sc3?pf("sc3","Sales Consultant 3","clook",{ph:"Choose a Sales Consultant"}):"")+'<div class="pf pf-addwrap">'); };
 PT_NAMES[5]="Quote details";
 /* Details matches production's fields 1:1 (Sam, Dec 9, after a check of sp-fe's four tabs: essential-quote, quote-header-information,
    quote-procesing-information, quote-associations). Added or changed here, on top of the fields built from v2's forms:
