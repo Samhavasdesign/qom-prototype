@@ -4738,6 +4738,22 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .nccard .ncinfo:hover .dtip,.nccard .ncinfo .dinfo:focus-visible+.dtip{display:flex}
 .ncsec .ncrow{gap:12px 32px}
 .ncsec{gap:20px} /* rows 20px apart on step 2 (Sam, Dec 9; 12 before) */
+/* one-form mock (Sam, Dec 22): the optional section is one row that opens; its fields sit straight on the card, no box in a box */
+.ncmore{display:flex;align-items:center;gap:12px;width:calc(100% + 24px);margin:0 -12px;padding:12px;border:0;border-radius:var(--radius);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.ncmore:hover{background:var(--navy-wash,#eef1f6)}
+.ncmore .ncmt{display:grid;gap:2px;flex:1;min-width:0}
+.ncmore b{font-size:16px;line-height:24px;font-weight:500}
+.ncmore .ncmo{font-weight:400;color:var(--ink-2)}
+.ncmore .ncmn{font-size:13px;line-height:20px;color:var(--ink-2)}
+.ncmore .ncma{font-size:13px;font-weight:500;white-space:nowrap}
+.ncmore svg{flex:none;transition:transform .15s}
+.ncmore[aria-expanded="true"] svg{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.ncmore svg{transition:none}}
+.ncmore{scroll-margin-top:72px}
+#ncMoreB .ncdef1{white-space:normal}
+.ncmorew{border-top:1px solid var(--line,#e5e5e5);padding-top:12px}
+.ncsame{margin-top:2px;font-size:13px}
+.ncopt{font-weight:400;color:var(--ink-2)}
 .ncgrp{margin:8px 0 -4px} /* a section heading a size up from the 14px labels, 16/24 medium like the old step headings, with 20px above it and 8px to its first label row (Sam, Dec 9: at 14px it didn't stand out) */
 .ncpicked input::placeholder{color:var(--ink-2);font-weight:400}
 .nccard>.ncacts{position:sticky;bottom:0;z-index:5;margin:0 -24px -24px;padding:12px 24px;background:var(--bg,#fff);border-top:1px solid var(--line,#e5e5e5);border-radius:0 0 12px 12px}
@@ -6116,6 +6132,39 @@ function ncSpecRO(){ const s=NC.spec;
    ways an SC names the same job, so they belong together; it was on step 2 under Delivery and billing). Optional, still starts as the
    description, 20 characters (M3's CUOR). m3-services' create writes it to M3 with the rest of the header (ChgOrderRef). */
 function ncPoHtml(){ return `<div class="pf">${ncLabRow("nc-po","Customer PO number")}<div class="pf-box"><input id="nc-po" maxlength="20" autocomplete="off" value="${e_((NC.poSet?NC.po:NC.desc).slice(0,20))}" title="Starts as the quote description. Up to 20 characters."${!NC.poSet&&NC.desc.trim().length>20?' aria-describedby="nc-po-warn"':""}></div>${!NC.poSet&&NC.desc.trim().length>20?`<span class="ncwarn" id="nc-po-warn">${NC_WSVG}Cut to 20 characters, M3's limit.</span>`:""}</div>`; }
+/* One-form mock (Sam, Dec 22, after Kelli asked to take step 2 out of creating a quote): `?newquote=one` opens New quote as one form, with
+   step 2's fields in a closed "Add more details (optional)" section and Create quote always there. Wording as on QOM-4019: "client", not
+   "people"; the section says optional once, not on each field. Without the address, New quote is the two steps, unchanged. */
+const NC_ONE=(()=>{ try{ return new URLSearchParams(location.search).get("newquote")==="one"; }catch(e){ return false; } })();
+const NC_OPT=' <span class="ncopt">(optional)</span>';
+const ncAdded=()=>[NC.spec,...NC_SLOTS.map(([k])=>NC.pt[k].v),NC.addr,NC.shipto,NC.billto,NC.svc,NC.proj,...NC.scs].filter(Boolean).length;
+/* "Same as customer" on Specifier and Homeowner (Kelli, Dec 22): unchecked to start, fills in only when checked, Change clears it */
+const ncSame=k=>`<label class="pf-chk ncsame"><input type="checkbox" id="nc-same-${k}" data-ncsame="${k}"${NC.cust?"":" disabled"}${(k==="spec"?NC.spec:NC.pt.own.v)?.same?" checked":""}>Same as customer</label>`;
+nc.addEventListener("change",ev=>{ const k=ev.target.dataset?.ncsame; if(!k) return; const c=ncCustAt(NC.cust), on=ev.target.checked;
+  if(k==="spec"){ NC.spec=on?{firm:c.name,name:c.ct?.[0]?.n||c.who||c.name,city:c.city,same:true}:null; NC.squery=""; } else { NC.pt.own.v=on?{...c,same:true}:null; NC.pt.own.q=""; }
+  ncRefresh("#nc-same-"+k); });
+function ncMoreHtml(e){ const c=NC.cust, n=ncAdded(), open=!!NC.open, row=(...a)=>`<div class="ncrow">${a.join("")}</div>`;
+  return `<div class="ncmorew"><button type="button" class="ncmore" id="ncMoreT" aria-expanded="${open}" aria-controls="ncMoreB"><span class="ncmt"><b>Add more details <span class="ncmo">(optional)</span></b><span class="ncmn">Specifier, delivery and billing. You can add these later in Details.</span></span>${n?`<span class="ncma">${n} added</span>`:""}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+  <section class="ncsec" id="ncMoreB" aria-labelledby="ncMoreT"${open?"":" hidden style=\"display:none\""}>
+  <div class="ncgrp"><h3>Who's on this job</h3></div>
+  <p class="pf-hint ncguide">Add at least three clients if you know them, so other showrooms can find this job.</p>
+  ${row(`<div class="pf nccust" id="ncSpec">${ncSpecHtml(e)}${ncSame("spec")}</div>`,ncPartyHtml(NC_SLOTS[0]).replace(/<\/div>$/,ncSame("own")+"</div>"))}
+  ${row(ncPartyHtml(NC_SLOTS[1]),ncPartyHtml(NC_SLOTS[2]))}
+  ${NC.more?row(ncPartyHtml(NC_SLOTS[3]),NC.more>1?ncPartyHtml(NC_SLOTS[4]):""):""}
+  ${NC.more<2?`<button type="button" class="nclink" data-ncmore>+ Add another client</button>`:""}
+  <div class="ncgrp"><h3>Delivery and billing</h3></div>
+  ${row(ncSelG("nc-addr","Delivery address","addr",ncAddrGroups(),NC.addr?ncAddrHint(NC.addr):"Addresses come from the clients on this quote.","Not known yet",""),ncSelG("nc-shipto","Delivery contact","shipto",ncCtGroups(c),"","Choose",""))}
+  ${row(c?ncPayerHtml():ncPayerHtml().replace(/(<select id="nc-payer"[^>]*>)/,"$1<option>Same as customer</option>"),ncSelG("nc-billto","Payer contact","billto",ncCtGroups(ncPayer()),"","Choose",""))}
+  ${row(ncSelHtml("nc-svc","Service level","svc",NC_SVC.map(x=>[x,x]),"","Choose",""),ncSelHtml("nc-proj","Project","proj",NC_PROJ.map(x=>[x,x]),"","Choose",""))}
+  <div class="ncdef ncdef1">${ncDefLine()}</div>
+  </section>`; }
+function ncOneHtml(e,n,busy){ return `<form class="nccard" id="ncForm" aria-labelledby="ncT" novalidate><div class="nchead"><h1 id="ncT" tabindex="-1">New quote</h1></div><p class="ncsub">Fields marked * are needed to create the quote.</p>
+  <div class="pf nccust" id="ncCust">${ncCustHtml(e)}</div>
+  <div class="ncrow"><div id="ncSubW">${ncSubHtml(e)}</div>${ncStatHtml()}</div>
+  <div class="ncrow">${ncDescHtml(e).replace("Project name / quote description","Quote Description")}${ncPoHtml().replace("Customer PO number</label>","Customer PO number"+NC_OPT+"</label>").replace("Starts as the quote description. Up","Up")}</div>
+  <div class="ncrow">${ncDateHtml("conv","Est. Conv. Date","On or before the Requested Delivery Date.",ncD(new Date()),NC.rdd?ncD(NC.rdd+"T00:00"):null,e)}${ncDateHtml("rdd","Requested Delivery Date",ncAfterCutoff()?"Earliest "+ncLong(ncMinRdd())+": after 3pm ET it can't be today.":"Today is the earliest until 3pm ET.",ncMinRdd(),ncMaxRdd(),e)}</div>
+  ${ncMoreHtml(e)}
+  <div class="ncacts"><span class="nclive" role="status" aria-live="polite">${NC.tried&&n?n===1?"1 field needs attention":n+" fields need attention":""}</span><button type="button" class="btn ghost" id="ncDiscard">Cancel</button><button type="submit" class="btn" id="ncCreate"${busy?' aria-disabled="true"':""}>${busy?'<span class="ncspin" aria-hidden="true"></span>Creating the quote in M3…':"Create quote"}</button></div></form>`; }
 function ncSec2Html(){ const c=NC.cust, com=c&&ncType(c)==="Commercial";
   return `<section class="ncsec" aria-label="Needed before you send">
   <div class="ncgrp nchrow"><h3>Who's on this job</h3><span class="ncct${ncSendCount()[0]===ncSendCount()[1]?" done":""}" role="status" aria-live="polite">${ncLeft()}</span></div>
@@ -6195,7 +6244,7 @@ ncCC.addEventListener("submit",ev=>{ ev.preventDefault(); const c=NC.cc; if(!c||
 /* the two steps as a small indicator beside the title (Sam, Dec 8: one line in place of the intro and each step's own heading row) */
 const ncSteps=()=>`<ol class="ncsteps" aria-label="Steps">${["Needed to create","Before you send"].map((t,i)=>`<li${NC.step===i+1?' aria-current="step"':""}${NC.step>i+1?' class="done"':""}><span class="ncsn" aria-hidden="true">${i+1}</span>${t}<span class="sr">${NC.step===i+1?", current step":NC.step>i+1?", done":""}</span></li>`).join("")}</ol>`;
 function renderNc(busy){ ncTidy(); const e=ncErrors(), n=Object.keys(e).length;
-  nc.innerHTML=`<form class="nccard" id="ncForm" aria-labelledby="ncT" novalidate><div class="nchead"><h1 id="ncT" tabindex="-1">New quote</h1>${ncSteps()}</div>${NC.step===2?`${ncSec2Html()}
+  nc.innerHTML=NC_ONE?ncOneHtml(e,n,busy):`<form class="nccard" id="ncForm" aria-labelledby="ncT" novalidate><div class="nchead"><h1 id="ncT" tabindex="-1">New quote</h1>${ncSteps()}</div>${NC.step===2?`${ncSec2Html()}
   <div class="ncdef ncdef1">${ncDefLine()}</div>
   <div class="ncacts"><button type="button" class="btn ghost" id="ncBack"${busy?" disabled":""}>Back</button><span class="ncgap"></span><button type="button" class="btn ghost" id="ncDiscard"${busy?" disabled":""}>Cancel</button><button type="submit" class="btn" id="ncCreate" title="Creates the quote now. Anything still needed shows in Before you send."${busy?' aria-disabled="true"':""}>${busy?'<span class="ncspin" aria-hidden="true"></span>Creating the quote in M3…':"Create quote"}</button></div></form>`:`<p class="ncsub">Fields marked * are needed to create the quote in M3.</p>
   <div class="pf nccust" id="ncCust">${ncCustHtml(e)}</div>
@@ -6213,7 +6262,7 @@ function ncList(){ const inp=q("#nc-cust"), ul=q("#ncList"); if(!ul) return; con
   ul.innerHTML=m.length?m.map((c,i)=>`<li role="option" id="ncO${i}" data-nci="${i}" aria-selected="${i===NC.act}"><b>${e_(c.name)}</b><span>${c.id} · ${c.wh} · ${e_(c.city)} · ${ncType(c)}</span></li>`).join(""):`<li class="ncnone" role="option" aria-disabled="true">No customer matches “${e_(t)}”. Try the number or another spelling.</li>`;
   ul.hidden=false; inp.setAttribute("aria-expanded","true"); if(m.length) inp.setAttribute("aria-activedescendant","ncO"+NC.act); else inp.removeAttribute("aria-activedescendant");
   q("#ncO"+NC.act)?.scrollIntoView({block:"nearest"}); }
-function ncPick(c){ const keep=NC.cust&&ncCountry(NC.cust)===ncCountry(c); NC.cust=c; NC.query=""; if(!keep) NC.sub=""; ncRefresh(NC.sub?(NC.spec?"#nc-desc":"#nc-spec"):'input[name="ncsub"]'); }
+function ncPick(c){ const keep=NC.cust&&ncCountry(NC.cust)===ncCountry(c); NC.cust=c; NC.query=""; if(!keep) NC.sub=""; ncRefresh(NC.sub?(NC.spec||NC_ONE?"#nc-desc":"#nc-spec"):'input[name="ncsub"]'); }
 /* specifier combobox: the same pattern as the customer's */
 function ncSList(){ const inp=q("#nc-spec"), ul=q("#ncSList"); if(!ul) return; const t=NC.squery.trim(), m=ncSMatches(t); NC.sres=m;
   if(!t){ ul.hidden=true; inp.setAttribute("aria-expanded","false"); inp.removeAttribute("aria-activedescendant"); return; }
@@ -6221,7 +6270,7 @@ function ncSList(){ const inp=q("#nc-spec"), ul=q("#ncSList"); if(!ul) return; c
   ul.innerHTML=m.length?m.map((s,i)=>`<li role="option" id="ncS${i}" data-ncs="${i}" aria-selected="${i===NC.sact}"><b>${e_(s.firm)}</b><span>${e_(s.name)} · ${e_(s.city)}</span></li>`).join(""):`<li class="ncnone" role="option" aria-disabled="true">No specifier matches “${e_(t)}”. Try the contact's name or the city.</li>`;
   ul.hidden=false; inp.setAttribute("aria-expanded","true"); if(m.length) inp.setAttribute("aria-activedescendant","ncS"+NC.sact); else inp.removeAttribute("aria-activedescendant");
   q("#ncS"+NC.sact)?.scrollIntoView({block:"nearest"}); }
-function ncSPick(s){ NC.spec=s; NC.squery=""; ncRefresh("#nc-desc"); }
+function ncSPick(s){ NC.spec=s; NC.squery=""; ncRefresh(NC_ONE?"#ncSChg":"#nc-desc"); }
 nc.addEventListener("input",ev=>{ const t=ev.target;
   if(t.id==="nc-cust"){ NC.query=t.value; NC.act=0; ncList(); }
   else if(t.id==="nc-spec"){ NC.squery=t.value; NC.sact=0; ncSList(); }
@@ -6263,16 +6312,18 @@ nc.addEventListener("click",ev=>{ const ch=ev.target.closest("[data-ncpchg]"); i
 nc.addEventListener("change",ev=>{ const t=ev.target; if(t.name==="ncaddr"){ NC.addr=t.value; ncRefresh(`input[name="ncaddr"][value="${NC.addr}"]`); }
   else if(t.dataset?.ncf){ NC[t.dataset.ncf]=t.value; if(t.dataset.ncf==="addr"||t.dataset.ncf==="payer") ncPrefill(); ncRefresh("#"+t.id); } });
 function openCreate(){ NC={cust:null,query:"",act:0,res:[],sub:"",rdd:"",conv:"",spec:null,squery:"",sact:0,sres:[],desc:"",stat:NC_STAT[0],tried:false,scs:[],scPick:false,
-  pt:{own:{v:null,q:"",act:0,res:[]},arch:{v:null,q:"",act:0,res:[]},gc:{v:null,q:"",act:0,res:[]},arch2:{v:null,q:"",act:0,res:[]},arch3:{v:null,q:"",act:0,res:[]}},more:0,made:[],addr:"",shipto:"",billto:"",payer:"cust",svc:"",proj:"",po:"",poSet:false,cc:null,step:1}; renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
+  pt:{own:{v:null,q:"",act:0,res:[]},arch:{v:null,q:"",act:0,res:[]},gc:{v:null,q:"",act:0,res:[]},arch2:{v:null,q:"",act:0,res:[]},arch3:{v:null,q:"",act:0,res:[]}},more:0,made:[],addr:"",shipto:"",billto:"",payer:"cust",svc:"",proj:"",po:"",poSet:false,cc:null,step:1}; if(NC_ONE) NC.poSet=true; renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
+if(NC_ONE) addEventListener("load",()=>setTimeout(openCreate,0)); /* the mock's link opens on the form */
 function leaveCreate(){ document.body.classList.remove("page-create"); }
-nc.addEventListener("click",ev=>{ if(ev.target.closest("#ncDiscard")){ leaveCreate(); setPage("quotes"); return; }
-  if(ev.target.closest("#ncChg")){ NC.query=""; NC.cust=null; ncRefresh("#nc-cust"); }
+nc.addEventListener("click",ev=>{ if(ev.target.closest("#ncMoreT")){ NC.open=!NC.open; ncRefresh("#ncMoreT"); if(NC.open) q("#ncMoreT").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); return; }
+  if(ev.target.closest("#ncDiscard")){ leaveCreate(); setPage("quotes"); return; }
+  if(ev.target.closest("#ncChg")){ NC.query=""; NC.cust=null; if(NC.spec?.same) NC.spec=null; if(NC.pt.own.v?.same) NC.pt.own.v=null; ncRefresh("#nc-cust"); }
   if(ev.target.closest("#ncBack")){ NC.step=1; renderNc(false); scrollTo(0,0); q("#ncT")?.focus(); return; }
   if(ev.target.closest("[data-ncspec]")){ NC.step=1; renderNc(false); const f=q(NC.spec?"#ncSChg":"#nc-spec"); f?.scrollIntoView({block:"center"}); f?.focus(); return; }
   if(ev.target.closest("#ncSChg")){ NC.squery=""; NC.spec=null; ncRefresh("#nc-spec"); } });
 nc.addEventListener("submit",ev=>{ ev.preventDefault(); if(q("#ncCreate").getAttribute("aria-disabled")==="true") return;
-  const e=ncErrors(); if(Object.keys(e).length){ NC.step=1; NC.tried=true; ncRefresh({cust:"#nc-cust",sub:'input[name="ncsub"]',spec:"#nc-spec",desc:"#nc-desc",rdd:"#nc-rdd",conv:"#nc-conv"}[Object.keys(e)[0]]); return; }
-  if(NC.step!==2){ NC.step=2; renderNc(false); scrollTo(0,0); q("#ncT")?.focus(); return; }
+  const e=ncErrors(); if(Object.keys(e).length){ NC.step=1; NC.tried=true; if(e.spec) NC.open=true; ncRefresh({cust:"#nc-cust",sub:'input[name="ncsub"]',spec:"#nc-spec",desc:"#nc-desc",rdd:"#nc-rdd",conv:"#nc-conv"}[Object.keys(e)[0]]); return; }
+  if(NC.step!==2&&!NC_ONE){ NC.step=2; renderNc(false); scrollTo(0,0); q("#ncT")?.focus(); return; }
   const c=NC.cust, type=ncType(c), sp=NC.spec, desc=NC.desc.trim(), stat=NC.stat, pts=NC_SLOTS.map(([k])=>NC.pt[k].v);
   const py=ncPayer(), xd=ncExpiry(c), expNew=String(xd.getMonth()+1).padStart(2,"0")+"/"+String(xd.getDate()).padStart(2,"0")+"/"+xd.getFullYear();
   const s2={expNew,sc2:NC.scs[0]||"",sc3:NC.scs[1]||"",addr:ncAddrText(NC.addr),payer:py.id+" - "+py.name,shipto:NC.shipto,billto:NC.billto,svc:NC.svc,proj:NC.proj,po:(NC.poSet?NC.po:desc).slice(0,20).trim(),
