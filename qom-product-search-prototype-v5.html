@@ -6214,7 +6214,7 @@ if(NC_ONE){
 function ncMoreHtml(e){ const c=NC.cust, n=ncAdded(), open=!!NC.open, row=(...a)=>`<div class="ncrow">${a.join("")}</div>`;
   return `<div class="ncmorew"><button type="button" class="ncmore" id="ncMoreT" aria-expanded="${open}" aria-controls="ncMoreB"><span class="ncmt"><b>Add more details <span class="ncmo">(optional to create, some needed to send)</span></b><span class="ncmn">Add associations, delivery and billing details now if you have them, or later in Details. Fields marked “needed to send” must be filled in before you send the quote.</span></span>${n?`<span class="ncma">${n} added</span>`:""}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <section class="ncsec" id="ncMoreB" aria-labelledby="ncMoreT"${open?"":" hidden style=\"display:none\""}>
-  <div class="ncgrp"><h3>Who's on this job</h3></div>
+  <div class="ncgrp"><h3>Associations</h3></div>
   <p class="pf-hint ncguide">Add at least three clients if you know them, so other showrooms can find this job.</p>
   ${row(ncBoxHtml("spec","Specifier",e,{same:1,need:1}),ncBoxHtml("own","Homeowner",e,{same:1,opt:1}))}
   ${row(ncBoxHtml("arch","Architect or designer",e,{opt:1}),ncBoxHtml("gc","Contractor",e,{opt:1}))}
