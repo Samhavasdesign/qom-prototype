@@ -4739,14 +4739,14 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .ncsec .ncrow{gap:12px 32px}
 .ncsec{gap:20px} /* rows 20px apart on step 2 (Sam, Dec 9; 12 before) */
 /* one-form mock (Sam, Dec 22): the optional section is one row that opens; its fields sit straight on the card, no box in a box */
-.ncmore{display:flex;align-items:center;gap:12px;width:calc(100% + 24px);margin:0 -12px;padding:12px;border:0;border-radius:var(--radius);background:none;font:inherit;color:var(--ink);text-align:left;cursor:pointer}
-.ncmore:hover{background:var(--navy-wash,#eef1f6)}
+.ncmore{display:flex;align-items:center;gap:12px;width:100%;margin:0;padding:16px;border:1px solid #c3cbdb;border-radius:var(--radius);background:var(--navy-wash,#eef1f6);font:inherit;color:var(--ink);text-align:left;cursor:pointer}
+.ncmore:hover{border-color:var(--navy,#001e52)}
 .ncmore .ncmt{display:grid;gap:2px;flex:1;min-width:0}
-.ncmore b{font-size:16px;line-height:24px;font-weight:500}
+.ncmore b{font-size:16px;line-height:24px;font-weight:600}
 .ncmore .ncmo{font-weight:400;color:var(--ink-2)}
 .ncmore .ncmn{font-size:13px;line-height:20px;color:var(--ink-2)}
 .ncmore .ncma{font-size:13px;font-weight:500;white-space:nowrap}
-.ncmore svg{flex:none;transition:transform .15s}
+.ncmore svg{flex:none;width:20px;height:20px;color:var(--navy,#001e52);transition:transform .15s}
 .ncmore[aria-expanded="true"] svg{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){.ncmore svg{transition:none}}
 .ncmore{scroll-margin-top:72px}
@@ -4758,7 +4758,7 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .nc1 .ncseg{display:flex;justify-self:stretch}
 .nc1 .ncseg label{flex:1}
 .nc1 .ncseg span{flex:1;justify-content:center}
-.ncmorew{border-top:1px solid var(--line,#e5e5e5);padding-top:12px}
+.ncmorew{padding-top:4px}
 .ncsame{margin-top:2px;font-size:13px}
 .ncopt{font-weight:400;color:var(--ink-2)}
 .ncgrp{margin:8px 0 -4px} /* a section heading a size up from the 14px labels, 16/24 medium like the old step headings, with 20px above it and 8px to its first label row (Sam, Dec 9: at 14px it didn't stand out) */
