@@ -6183,14 +6183,17 @@ function ncOnePayer(){ const seen=new Set([NC.cust?.id]), o=NC_SLOTS.map(([k])=>
   return `<div class="pf">${ncLabRow("nc-payer","Payer")}<div class="pf-box ncsel"><select id="nc-payer" data-ncf="payer"><option value="cust">Same as customer${NC.cust?" · "+e_(NC.cust.name):""}</option>${o.map(([k,p])=>`<option value="${k}"${NC.payer===k?" selected":""}>${e_(ncOneSlots().find(x=>x[0]===k)[1])} · ${e_(p.name)}</option>`).join("")}</select><span class="pf-caret" aria-hidden="true"></span></div></div>`; }
 /* "+ Add a consultant" is a search box: the full list shows when it opens, and narrows by name or email */
 const ncMail=n=>n.toLowerCase().replace(" ",".")+"@example.com";
-const ncScOpts=()=>NC_SCS.filter(n=>!NC.scs.includes(n)&&`${n} ${ncMail(n)}`.toLowerCase().includes((NC.scq||"").trim().toLowerCase()));
+/* QOM-4008: M3 puts the customer's own consultant on the quote, so the band names them, "(you)" only when that is you, and the list
+   leaves them out and offers you */
+const NC_ME="Samantha Havas";
+const ncScOpts=()=>[NC_ME,...NC_SCS].filter(n=>n!==NC.cust?.sc&&!NC.scs.includes(n)&&`${n} ${ncMail(n)}`.toLowerCase().includes((NC.scq||"").trim().toLowerCase()));
 function ncScList(){ const ul=q("#nb-sc-list"), inp=q("#nb-sc"); if(!ul) return; const m=ncScOpts(); NC.scact=Math.min(Math.max(NC.scact||0,0),Math.max(m.length-1,0));
   ul.innerHTML=m.length?m.map((n,i)=>`<li role="option" id="nb-sc-o${i}" data-nbsc="${e_(n)}" aria-selected="${i===NC.scact}"><b>${e_(n)}</b><span>${ncMail(n)}</span></li>`).join(""):`<li class="ncnone" role="option" aria-disabled="true">No consultant matches “${e_(NC.scq.trim())}”.</li>`;
   ul.hidden=false; inp.setAttribute("aria-expanded","true"); if(m.length) inp.setAttribute("aria-activedescendant","nb-sc-o"+NC.scact); else inp.removeAttribute("aria-activedescendant"); q("#nb-sc-o"+NC.scact)?.scrollIntoView({block:"nearest"}); }
 function ncScAdd(n){ NC.scs.push(n); NC.scPick=false; NC.scq=""; ncRefresh(NC.scs.length>=2?`[data-ncscrm="${n}"]`:"[data-ncscadd]"); }
 function ncOneBand(){ const c=NC.cust;
-  return `<div class="ncdef ncdef1"><div title="Cost Center comes from your showroom once the quote is created. You can change these later in Details, and the expiry can be extended."><b>Filled in for you:</b> Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days"}</b> · Cost Center from your showroom</div>
-  <div class="ncscrow">Sales consultant <b>Samantha Havas (you)</b>${NC.scs.map(n=>` · <b>${e_(n)}</b><button type="button" class="ncscrm" data-ncscrm="${e_(n)}" aria-label="Remove ${e_(n)}">×</button>`).join("")}${NC.scs.length>=2||NC.scPick?"":` · <button type="button" class="nclink" data-ncscadd>+ Add a consultant</button>`}</div>
+  return `<div class="ncdef ncdef1"><div title="M3 sets the Cost Center once the quote is created. You can change these later in Details, and the expiry can be extended."><b>Filled in for you:</b> Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days"}</b> · Cost Center set by M3</div>
+  <div class="ncscrow">${c?.sc?`Sales consultant <b>${e_(c.sc)}${c.sc===NC_ME?" (you)":""}</b>`:c?"Sales consultant: not set yet":"Sales consultant comes from the customer"}${NC.scs.map(n=>` · <b>${e_(n)}</b><button type="button" class="ncscrm" data-ncscrm="${e_(n)}" aria-label="Remove ${e_(n)}">×</button>`).join("")}${NC.scs.length>=2||NC.scPick?"":` · <button type="button" class="nclink" data-ncscadd>+ Add a consultant</button>`}</div>
   ${NC.scPick&&NC.scs.length<2?`<div class="ncwrap ncscw"><div class="pf-box nccombo">${IC.search}<input id="nb-sc" role="combobox" aria-label="Add a consultant" aria-autocomplete="list" aria-expanded="false" aria-controls="nb-sc-list" autocomplete="off" placeholder="Search by name or email" value="${e_(NC.scq||"")}"></div><ul class="nclist" id="nb-sc-list" role="listbox" aria-label="Consultants" hidden></ul></div>`:""}</div>`; }
 if(NC_ONE){
   nc.addEventListener("input",ev=>{ const t=ev.target, k=t.dataset?.nb; if(k){ NC.pt[k].q=t.value; NC.pt[k].act=0; ncBList(k); } else if(t.id==="nb-sc"){ NC.scq=t.value; NC.scact=0; ncScList(); } });
@@ -6330,7 +6333,7 @@ function ncList(){ const inp=q("#nc-cust"), ul=q("#ncList"); if(!ul) return; con
   ul.innerHTML=m.length?m.map((c,i)=>`<li role="option" id="ncO${i}" data-nci="${i}" aria-selected="${i===NC.act}"><b>${e_(c.name)}</b><span>${c.id} · ${c.wh} · ${e_(c.city)} · ${ncType(c)}</span></li>`).join(""):`<li class="ncnone" role="option" aria-disabled="true">No customer matches “${e_(t)}”. Try the number or another spelling.</li>`;
   ul.hidden=false; inp.setAttribute("aria-expanded","true"); if(m.length) inp.setAttribute("aria-activedescendant","ncO"+NC.act); else inp.removeAttribute("aria-activedescendant");
   q("#ncO"+NC.act)?.scrollIntoView({block:"nearest"}); }
-function ncPick(c){ const keep=NC.cust&&ncCountry(NC.cust)===ncCountry(c); NC.cust=c; NC.query=""; if(!keep) NC.sub=""; ncRefresh(NC.sub?(NC.spec||NC_ONE?"#nc-desc":"#nc-spec"):'input[name="ncsub"]'); }
+function ncPick(c){ const keep=NC.cust&&ncCountry(NC.cust)===ncCountry(c); NC.cust=c; NC.query=""; if(NC_ONE) NC.scs=NC.scs.filter(n=>n!==c.sc); if(!keep) NC.sub=""; ncRefresh(NC.sub?(NC.spec||NC_ONE?"#nc-desc":"#nc-spec"):'input[name="ncsub"]'); }
 /* specifier combobox: the same pattern as the customer's */
 function ncSList(){ const inp=q("#nc-spec"), ul=q("#ncSList"); if(!ul) return; const t=NC.squery.trim(), m=ncSMatches(t); NC.sres=m;
   if(!t){ ul.hidden=true; inp.setAttribute("aria-expanded","false"); inp.removeAttribute("aria-activedescendant"); return; }
