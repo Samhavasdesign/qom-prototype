@@ -4750,7 +4750,14 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .ncmore[aria-expanded="true"] svg{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){.ncmore svg{transition:none}}
 .ncmore{scroll-margin-top:72px}
-#ncMoreB .ncdef1{white-space:normal}
+#ncMoreB .ncdef1{white-space:normal;overflow:visible}
+.ncagain{height:auto;margin:0;font-size:12px}
+.ncaddw{display:grid;gap:4px;justify-items:start}
+.ncscw{max-width:300px;margin-top:4px}
+.ncscw .nclist{top:auto;bottom:calc(100% + 4px);max-height:240px} /* opens up: the pinned buttons are just below */
+.nc1 .ncseg{display:flex;justify-self:stretch}
+.nc1 .ncseg label{flex:1}
+.nc1 .ncseg span{flex:1;justify-content:center}
 .ncmorew{border-top:1px solid var(--line,#e5e5e5);padding-top:12px}
 .ncsame{margin-top:2px;font-size:13px}
 .ncopt{font-weight:400;color:var(--ink-2)}
@@ -5865,6 +5872,7 @@ const nc=document.createElement("section"); nc.id="ncPage"; nc.setAttribute("ari
    Specifier, description and status right after create (a question for Pauline). Customer and Order Subtype stay: M3 needs both.
    Specifier is optional (Sam, Dec 3, from a code check): the code only needs it before Send to client or Convert, it must already be a
    contact on that firm in M3, and a walk-in may have no designer. Left empty, Before you send asks for the Primary Specifier Contact. */
+const NC_ONE=(()=>{ try{ return new URLSearchParams(location.search).get("newquote")==="one"; }catch(e){ return false; } })();
 const NC_CUST=[
   {id:"10000418",name:"QUALITY FINISHES",wh:"USR",city:"New York, NY",sc:"Samantha Havas"},
   {id:"10000389",name:"QUALITY BUILDERS CO",wh:"USR",city:"Dallas, TX",sc:"Jordan Lee"},
@@ -5895,7 +5903,9 @@ const NC_SPEC=[
   {firm:"Okafor Mills Studio",name:"Ada Okafor",city:"Washington, DC"},
   {firm:"Greystone Design Group",name:"Victor Hale",city:"Denver, CO"},
   {firm:"Linden & Rowe",name:"Sasha Rowe",city:"London"}];
-const NC_STAT=["Predictable (>95%)","Feasible (75% - 95%)","Possible (<75%)","Lead","On Hold"]; /* sp-fe PROJECT_STATUS, less Duplicate and the Lost reasons, which don't fit a new quote */
+const NC_STAT=["Predictable (>95%)","Feasible (75% - 95%)","Possible (<75%)","Lead","On Hold",
+  /* the one-form mock offers all 15, in the built form's order */
+  ...(NC_ONE?["Duplicate Quote",...["for Other Reasons","due to Inventory Availability","due to Lead Time","due to Product Pricing","due to Product Assortment","due to Freight Pricing","due to Non-Responsive Client","due to Specification"].map(x=>"Lost "+x),"Crossover Order"]:[])]; /* sp-fe PROJECT_STATUS, less Duplicate and the Lost reasons, which don't fit a new quote */
 /* Associated parties (SC call, Dec 8): the SC wants the homeowner, a second architect or designer and the contractor captured while
    setting up the quote, each with an M3 client account (so a homeowner can be found years later by account, not by a common name or
    a building's address), and the delivery address and contacts picked from them rather than typed again. Made-up accounts; address
@@ -5953,13 +5963,14 @@ function ncErrors(){ const e={}, c=NC.cust, today=ncD(new Date());
   if(!c) e.cust="Pick a customer";
   if(!NC.sub) e.sub=c?"Choose "+ncCountry(c)+" Domestic or "+ncCountry(c)+" Export":"Pick a customer first, then choose Domestic or Export";
   if(!NC.spec&&(NC.squery||"").trim()) e.spec="Pick a specifier from the list, or clear the box"; /* optional, but typed text that matches nothing picked isn't dropped silently */
-  if(!NC.desc.trim()) e.desc="Add a project name or quote description";
+  if(!NC.desc.trim()) e.desc=NC_ONE?"Add a quote description":"Add a project name or quote description";
   const r=NC.rdd?ncD(NC.rdd+"T00:00"):null, v=NC.conv?ncD(NC.conv+"T00:00"):null;
   if(!v) e.conv="Add an estimated conversion date"; else if(v<today) e.conv="Pick today or later"; else if(r&&v>r) e.conv="Pick a date on or before the Requested Delivery Date ("+ncLong(r)+")";
   if(!r) e.rdd="Add a requested delivery date"; else if(r<ncMinRdd()) e.rdd=ncAfterCutoff()?"Pick "+ncLong(ncMinRdd())+" or later: orders entered after 3pm ET can't be requested for today":"Pick today or later"; else if(r>ncMaxRdd()) e.rdd="Pick a date within 5 years";
+  if(NC_ONE) ncOneErrs(e);
   return e; }
 /* required mark, as v2's quote-tab forms (" *" after the label); screen readers get aria-required instead */
-const NC_REQ='<span aria-hidden="true"> *</span>';
+const NC_REQ=NC_ONE?"":'<span aria-hidden="true"> *</span>';
 const ncErr=(k,e)=>NC.tried&&e[k]?`<span class="ncerr" id="nc-${k}-err"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>${e[k]}</span>`:"";
 const ncDesc=(k,e,hint)=>[hint?`nc-${k}-hint`:"",NC.tried&&e[k]?`nc-${k}-err`:""].filter(Boolean).join(" ");
 /* step 1's hints are an info icon beside the label, not a caption under the field (Sam, Dec 9: a caption and a red error stacked
@@ -5971,7 +5982,7 @@ const ncLab=(k,l,req,hint,lid)=>`<div class="pf-l${hint?" nchl":""}"><label for=
 /* the sold-to is fixed once the quote exists (Annie, Dec 1: you often don't know who's buying when you quote), so say so before Create,
    in amber with an icon (a risk, never colour alone; Sam, Dec 3), in both states, since Change still works until then */
 const NC_WSVG=`<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/></svg>`;
-const NC_CWARN=`<span class="ncwarn" id="nc-cust-warn">${NC_WSVG}Pick who's buying: the customer can't be changed once the quote is created.</span>`;
+const NC_CWARN=`<span class="ncwarn" id="nc-cust-warn">${NC_WSVG}${NC_ONE?"The":"Pick who's buying: the"} customer can't be changed once the quote is created.</span>`;
 function ncCustHtml(e){ const c=NC.cust, bad=NC.tried&&e.cust;
   if(c) return `<div class="pf-l"><label for="nc-cust">Customer${NC_REQ}</label></div>
     <div class="pf-box ncpicked"><input id="nc-cust" value="${e_(c.id+" – "+c.name)}" readonly aria-readonly="true" aria-describedby="nc-sum nc-cust-warn"><button type="button" class="ncchg" id="ncChg">Change</button></div>
@@ -6004,7 +6015,7 @@ function ncDescHtml(e){ const bad=NC.tried&&e.desc;
    document's capture phase, so Quick view's own arrows (next quote) and Esc (close the panel) don't fire while the list is in use. */
 const PIPE_DOT={Predictable:"pr",Feasible:"fe",Possible:"po",Lead:"le","On Hold":"oh",Duplicate:"du",Lost:"lo","Crossover Order":"xo"};
 const PIPE_LIK={Predictable:">95%",Feasible:"75–95%",Possible:"<75%"}; /* as the Quotes list writes them */
-const ppLabel=v=>`<span class="qlxpipe ${PIPE_DOT[v]||""}"><i aria-hidden="true"></i>${e_(v)}</span>${PIPE_LIK[v]?`<small>${e_(PIPE_LIK[v])}</small>`:""}`;
+const ppLabel=v=>`<span class="qlxpipe ${PIPE_DOT[v]||(/^Lost /.test(v)?"lo":/^Duplicate /.test(v)?"du":"")}"><i aria-hidden="true"></i>${e_(v)}</span>${PIPE_LIK[v]?`<small>${e_(PIPE_LIK[v])}</small>`:""}`;
 const PP_CHECK='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const PP={}; /* button id -> {opts: status names, cur, act, pick(name)} */
 /* the button (opts are status names; pick runs only when the status changes) and its list, which goes in the same positioned box */
@@ -6071,8 +6082,8 @@ function ncPMatches(k,t){ const w=t.toLowerCase().split(/\s+/).filter(Boolean); 
   const kk=ncSlot(k)[2]; return [...all.filter(p=>kk.includes(p.kind)),...all.filter(p=>!kk.includes(p.kind))].slice(0,6); }
 /* the accounts on the job: the customer, then each picked party ([key, heading, account]) */
 function ncAccts(){ const o=[]; if(NC.cust) o.push(["cust","Customer",ncCustAt(NC.cust)]);
-  NC_SLOTS.forEach(([k,l])=>{ const p=NC.pt[k].v; if(p) o.push([k,l,p]); }); return o; }
-const ncPayer=()=>{ const a=ncAccts().find(x=>x[0]===NC.payer); return a?a[2]:NC.cust?ncCustAt(NC.cust):null; };
+  (NC_ONE?ncOneSlots():NC_SLOTS).forEach(([k,l])=>{ const p=NC.pt[k].v; if(p&&!(NC_ONE&&o.some(x=>x[2].id===p.id))) o.push([k,l,p]); }); return o; }
+const ncPayer=()=>{ if(NC_ONE&&NC.payer!=="cust"&&NC.pt[NC.payer]?.v) return NC.pt[NC.payer].v; const a=ncAccts().find(x=>x[0]===NC.payer); return a?a[2]:NC.cust?ncCustAt(NC.cust):null; };
 /* delivery addresses, as production lists them: the customer's, then each party's (one per party here), the payer's among them */
 function ncAddrGroups(){ return ncAccts().map(([k,l,p])=>[`${l} · ${p.who===p.name?p.name:p.who+" · "+p.name} · #${p.id}`,
   k==="cust"?p.addrs.map((a,i)=>["c"+i,`${a.n} · ${a.a1}`]):[[k,[p.a1,p.a2].filter(Boolean).join(", ")]]]); }
@@ -6135,36 +6146,93 @@ function ncPoHtml(){ return `<div class="pf">${ncLabRow("nc-po","Customer PO num
 /* One-form mock (Sam, Dec 22, after Kelli asked to take step 2 out of creating a quote): `?newquote=one` opens New quote as one form, with
    step 2's fields in a closed "Add more details (optional)" section and Create quote always there. Wording as on QOM-4019: "client", not
    "people"; the section says optional once, not on each field. Without the address, New quote is the two steps, unchanged. */
-const NC_ONE=(()=>{ try{ return new URLSearchParams(location.search).get("newquote")==="one"; }catch(e){ return false; } })();
 const NC_OPT=' <span class="ncopt">(optional)</span>';
 const ncAdded=()=>[NC.spec,...NC_SLOTS.map(([k])=>NC.pt[k].v),NC.addr,NC.shipto,NC.billto,NC.svc,NC.proj,...NC.scs].filter(Boolean).length;
-/* "Same as customer" on Specifier and Homeowner (Kelli, Dec 22): unchecked to start, fills in only when checked, Change clears it */
-const ncSame=k=>`<label class="pf-chk ncsame"><input type="checkbox" id="nc-same-${k}" data-ncsame="${k}"${NC.cust?"":" disabled"}${(k==="spec"?NC.spec:NC.pt.own.v)?.same?" checked":""}>Same as customer</label>`;
-nc.addEventListener("change",ev=>{ const k=ev.target.dataset?.ncsame; if(!k) return; const c=ncCustAt(NC.cust), on=ev.target.checked;
-  if(k==="spec"){ NC.spec=on?{firm:c.name,name:c.ct?.[0]?.n||c.who||c.name,city:c.city,same:true}:null; NC.squery=""; } else { NC.pt.own.v=on?{...c,same:true}:null; NC.pt.own.q=""; }
-  ncRefresh("#nc-same-"+k); });
+/* The mock's client boxes (QOM-4019, Dec 22): a client is searched by name, city or account number, or by a contact's name; one with
+   several contacts then asks which ("Pick a contact at ..."). Picked, the client shows first, then the contact and account number.
+   "Same as customer" (Specifier, Homeowner; Kelli, Dec 22) starts unchecked, fills in only when checked, and asks for the contact too. */
+const ncOneSlots=()=>[["spec","Specifier",["Architect","Designer"]],...NC_SLOTS.map(([k,l,kk])=>[k,/^arch[23]$/.test(k)?"Another client":l,kk])];
+const ncOneAcct=c=>{ const a=ncCustAt(c); return {...a,kind:"Client",a1:a.addrs[0].a1,a2:"",city:a.addrs[0].city}; };
+const NC_DIR=[...NC_PARTY,...NC_SPEC.filter(s=>!NC_PARTY.some(p=>p.name===s.firm.toUpperCase()&&p.who===s.name)).map((s,i)=>({id:String(10001610+i*17),name:s.firm.toUpperCase(),kind:/Architect/.test(s.firm)?"Architect":"Designer",
+  a1:`${i*37+14} Example Street`,a2:"",city:s.city,who:s.name,ct:[{n:s.name,r:"Principal",e:"studio@example.com"},...(i%2?[]:[{n:NC_FN[i%NC_FN.length],r:"Project manager",e:""}])]})),...NC_CUST.map(ncOneAcct)];
+const ncHas=(s,t)=>{ const w=t.toLowerCase().replace(/#/g,"").split(/\s+/).filter(Boolean), a=s.toLowerCase().split(/[\s,&]+/); return w.every(x=>a.some(y=>y.startsWith(x))); };
+function ncBOpts(k){ const s=NC.pt[k], t=s.q.trim(); if(s.firm) return s.firm.ct.filter(c=>!t||ncHas(c.n,t)).map(c=>({p:s.firm,c}));
+  if(!t) return []; const kk=ncOneSlots().find(x=>x[0]===k)[2], o=[];
+  NC_DIR.forEach(p=>{ if(ncHas(`${p.id} ${p.name} ${p.city}`,t)) o.push({p}); else p.ct.filter(c=>ncHas(c.n+" "+p.name,t)).forEach(c=>o.push({p,c})); });
+  return [...o.filter(x=>kk.includes(x.p.kind)),...o.filter(x=>!kk.includes(x.p.kind))].slice(0,8); }
+function ncBList(k){ const inp=q("#nb-"+k), ul=q("#nb-"+k+"-list"); if(!ul) return; const s=NC.pt[k], t=s.q.trim(), m=s.res=ncBOpts(k);
+  if(!t&&!s.firm){ ncBClose(k); return; } s.act=Math.min(Math.max(s.act,0),Math.max(m.length-1,0));
+  ul.innerHTML=m.length?m.map((o,i)=>`<li role="option" id="nb-${k}-o${i}" data-nbo="${k}|${i}" aria-selected="${i===s.act}">${s.firm?`<b>${e_(o.c.n)}</b><span>${e_(o.c.r)}</span>`:`<b>${e_(o.p.name)}</b><span>${o.c?e_(o.c.n)+" · ":""}#${o.p.id} · ${e_(o.p.city)}</span>`}</li>`).join("")
+    :`<li class="ncnone" role="option" aria-disabled="true">${s.firm?`No contact at ${e_(s.firm.name)} matches`:"No client matches"} “${e_(t)}”.${s.firm?"":" Try the account number, a contact's name or the city."}</li>`;
+  ul.hidden=false; inp.setAttribute("aria-expanded","true"); if(m.length) inp.setAttribute("aria-activedescendant",`nb-${k}-o${s.act}`); else inp.removeAttribute("aria-activedescendant"); q(`#nb-${k}-o${s.act}`)?.scrollIntoView({block:"nearest"}); }
+function ncBClose(k){ const ul=q("#nb-"+k+"-list"), inp=q("#nb-"+k); if(ul) ul.hidden=true; inp?.setAttribute("aria-expanded","false"); inp?.removeAttribute("aria-activedescendant"); }
+function ncBPick(k,o){ const s=NC.pt[k]; s.q=""; s.act=0; const c=o.c||(o.p.ct.length===1?o.p.ct[0]:null);
+  if(!c){ s.firm=o.p; ncRefresh("#nb-"+k); ncBList(k); return; }
+  s.v={...o.p,who:c.n}; s.firm=null; if(k==="own"&&!NC.addr) NC.addr=o.p.id===NC.cust?.id?"c0":"own"; ncPrefill(); ncRefresh("#nb-"+k); }
+function ncBClear(k){ Object.assign(NC.pt[k],{v:null,q:"",act:0,firm:null,same:false}); }
+function ncBoxHtml(k,l,e,o={}){ const s=NC.pt[k], v=s.v, err=NC.tried&&e["nb-"+k], own=v&&v.who.toUpperCase()===v.name, rm=o.rm?`<button type="button" class="ncscrm" data-nbrm="${k}" aria-label="Remove this client" title="Remove this client">×</button>`:"";
+  const same=o.same?`<label class="pf-chk ncsame"><input type="checkbox" id="nc-same-${k}" data-ncsame="${k}"${NC.cust?"":" disabled"}${s.same?" checked":""}>Same as customer</label>`:"";
+  if(v) return `<div class="pf nccust">${ncLabRow("nb-"+k,l,rm)}<div class="pf-box ncpicked"><input id="nb-${k}" value="${e_(own?v.who:v.name)}" title="${e_(own?v.who:v.name)}" readonly aria-readonly="true" aria-describedby="nb-${k}-sum"><button type="button" class="ncchg" data-nbchg="${k}" aria-label="Change ${e_(l.toLowerCase())}">Change</button></div>
+    <span class="pf-hint" id="nb-${k}-sum">${own?"":e_(v.who)+" · "}#${v.id} · ${e_(v.city.replace(/ \d{5}$/,""))}</span>${same}</div>`;
+  return `<div class="pf nccust">${ncLabRow("nb-"+k,l,rm)}<div class="ncwrap"><div class="pf-box nccombo${err?" bad":""}">${IC.search}<input id="nb-${k}" data-nb="${k}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nb-${k}-list" autocomplete="off" placeholder="${s.firm?"Pick a contact":"Name or account number"}" value="${e_(s.q)}" aria-invalid="${!!err}" aria-describedby="nb-${k}-hint${err?` nb-${k}-err`:""}"></div><ul class="nclist" id="nb-${k}-list" role="listbox" aria-labelledby="nb-${k}-l" hidden></ul></div>
+    ${s.firm?`<span class="pf-hint" id="nb-${k}-hint">Contacts at ${e_(s.firm.name)}. <button type="button" class="nclink ncagain" data-nbagain="${k}">Search again</button></span>`:o.hint?`<span class="pf-hint" id="nb-${k}-hint">${o.hint}</span>`:""}${err?`<span class="ncerr" id="nb-${k}-err">${err}</span>`:""}${same}</div>`; }
+function ncOneErrs(e){ ncOneSlots().forEach(([k,l])=>{ const s=NC.pt[k]; if(s.v) return; if(s.firm) e["nb-"+k]=`Pick a contact at ${e_(s.firm.name)}`; else if(s.q.trim()) e["nb-"+k]=`Pick ${k==="spec"?"a specifier":"a client"} from the list, or clear the box`; });
+  if(NC.cust&&ncType(NC.cust)==="Commercial"&&NC.proj&&!NC.elem) e["nc-elem"]="The project element is mandatory when you have selected a project."; }
+const NC_ELEM=["Sampling","Development","Model Room","Customer Order Activity","Bulk Orders","Part Kit","Service","Service Parts"];
+function ncOnePayer(){ const seen=new Set([NC.cust?.id]), o=NC_SLOTS.map(([k])=>[k,NC.pt[k].v]).filter(([,p])=>p&&!seen.has(p.id)&&seen.add(p.id));
+  return `<div class="pf">${ncLabRow("nc-payer","Payer")}<div class="pf-box ncsel"><select id="nc-payer" data-ncf="payer"><option value="cust">Same as customer${NC.cust?" · "+e_(NC.cust.name):""}</option>${o.map(([k,p])=>`<option value="${k}"${NC.payer===k?" selected":""}>${e_(ncOneSlots().find(x=>x[0]===k)[1])} · ${e_(p.name)}</option>`).join("")}</select><span class="pf-caret" aria-hidden="true"></span></div></div>`; }
+/* "+ Add a consultant" is a search box: the full list shows when it opens, and narrows by name or email */
+const ncMail=n=>n.toLowerCase().replace(" ",".")+"@example.com";
+const ncScOpts=()=>NC_SCS.filter(n=>!NC.scs.includes(n)&&`${n} ${ncMail(n)}`.toLowerCase().includes((NC.scq||"").trim().toLowerCase()));
+function ncScList(){ const ul=q("#nb-sc-list"), inp=q("#nb-sc"); if(!ul) return; const m=ncScOpts(); NC.scact=Math.min(Math.max(NC.scact||0,0),Math.max(m.length-1,0));
+  ul.innerHTML=m.length?m.map((n,i)=>`<li role="option" id="nb-sc-o${i}" data-nbsc="${e_(n)}" aria-selected="${i===NC.scact}"><b>${e_(n)}</b><span>${ncMail(n)}</span></li>`).join(""):`<li class="ncnone" role="option" aria-disabled="true">No consultant matches “${e_(NC.scq.trim())}”.</li>`;
+  ul.hidden=false; inp.setAttribute("aria-expanded","true"); if(m.length) inp.setAttribute("aria-activedescendant","nb-sc-o"+NC.scact); else inp.removeAttribute("aria-activedescendant"); q("#nb-sc-o"+NC.scact)?.scrollIntoView({block:"nearest"}); }
+function ncScAdd(n){ NC.scs.push(n); NC.scPick=false; NC.scq=""; ncRefresh(NC.scs.length>=2?`[data-ncscrm="${n}"]`:"[data-ncscadd]"); }
+function ncOneBand(){ const c=NC.cust;
+  return `<div class="ncdef ncdef1"><div title="Cost Center comes from your showroom once the quote is created. You can change these later in Details, and the expiry can be extended."><b>Filled in for you:</b> Expires <b>${c?ncLong(ncExpiry(c)):"in 30 days"}</b> · Cost Center from your showroom</div>
+  <div class="ncscrow">Sales consultant <b>Samantha Havas (you)</b>${NC.scs.map(n=>` · <b>${e_(n)}</b><button type="button" class="ncscrm" data-ncscrm="${e_(n)}" aria-label="Remove ${e_(n)}">×</button>`).join("")}${NC.scs.length>=2||NC.scPick?"":` · <button type="button" class="nclink" data-ncscadd>+ Add a consultant</button>`}</div>
+  ${NC.scPick&&NC.scs.length<2?`<div class="ncwrap ncscw"><div class="pf-box nccombo">${IC.search}<input id="nb-sc" role="combobox" aria-label="Add a consultant" aria-autocomplete="list" aria-expanded="false" aria-controls="nb-sc-list" autocomplete="off" placeholder="Search by name or email" value="${e_(NC.scq||"")}"></div><ul class="nclist" id="nb-sc-list" role="listbox" aria-label="Consultants" hidden></ul></div>`:""}</div>`; }
+if(NC_ONE){
+  nc.addEventListener("input",ev=>{ const t=ev.target, k=t.dataset?.nb; if(k){ NC.pt[k].q=t.value; NC.pt[k].act=0; ncBList(k); } else if(t.id==="nb-sc"){ NC.scq=t.value; NC.scact=0; ncScList(); } });
+  nc.addEventListener("focusin",ev=>{ const k=ev.target.dataset?.nb; if(k) ncBList(k); else if(ev.target.id==="nb-sc") ncScList(); });
+  nc.addEventListener("focusout",ev=>{ const k=ev.target.dataset?.nb, sc=ev.target.id==="nb-sc"; if(k||sc) setTimeout(()=>{ if(k&&document.activeElement?.id!=="nb-"+k) ncBClose(k); if(sc&&document.activeElement?.id!=="nb-sc"&&q("#nb-sc-list")) q("#nb-sc-list").hidden=true; },0); });
+  nc.addEventListener("keydown",ev=>{ const k=ev.target.dataset?.nb, sc=ev.target.id==="nb-sc"; if(!k&&!sc) return; const ul=q(sc?"#nb-sc-list":`#nb-${k}-list`), open=ul&&!ul.hidden, m=sc?ncScOpts():NC.pt[k].res||[], list=()=>sc?ncScList():ncBList(k);
+    if(ev.key==="ArrowDown"||ev.key==="ArrowUp"){ ev.preventDefault(); if(open&&m.length){ const d=ev.key==="ArrowDown"?1:-1; if(sc) NC.scact=(NC.scact+d+m.length)%m.length; else NC.pt[k].act=(NC.pt[k].act+d+m.length)%m.length; } list(); }
+    else if(ev.key==="Enter"&&(open||sc)){ ev.preventDefault(); if(open&&m.length){ if(sc) ncScAdd(m[NC.scact]); else ncBPick(k,m[NC.pt[k].act]); } }
+    else if(ev.key==="Escape"){ if(sc){ ev.preventDefault(); ev.stopPropagation(); NC.scPick=false; NC.scq=""; ncRefresh("[data-ncscadd]"); } else if(open){ ev.preventDefault(); ev.stopPropagation(); ncBClose(k); } } });
+  nc.addEventListener("mousedown",ev=>{ const o=ev.target.closest("[data-nbo]"), s=ev.target.closest("[data-nbsc]"); if(o){ ev.preventDefault(); const [k,i]=o.dataset.nbo.split("|"); ncBPick(k,NC.pt[k].res[+i]); } else if(s){ ev.preventDefault(); ncScAdd(s.dataset.nbsc); } });
+  nc.addEventListener("click",ev=>{ const x=ev.target.closest("[data-nbchg],[data-nbagain]"), rm=ev.target.closest("[data-nbrm]");
+    if(x){ const k=x.dataset.nbchg||x.dataset.nbagain; ncBClear(k); ncRefresh("#nb-"+k); }
+    else if(rm){ if(rm.dataset.nbrm==="arch2"&&NC.more>1) NC.pt.arch2=NC.pt.arch3; const last=NC.more>1?"arch3":"arch2"; NC.pt[last]={v:null,q:"",act:0,res:[]}; NC.more--; ncRefresh("[data-ncmore]"); }
+    else if(ev.target.closest("[data-ncmore]")) setTimeout(()=>q("#nb-arch"+(NC.more+1))?.focus(),0); /* after the box is drawn */
+    else if(ev.target.closest("[data-ncscadd]")) setTimeout(()=>q("#nb-sc")?.focus(),0); });
+  nc.addEventListener("change",ev=>{ const k=ev.target.dataset?.ncsame; if(!k) return; const on=ev.target.checked; ncBClear(k); if(on){ NC.pt[k].same=true; ncBPick(k,{p:ncOneAcct(NC.cust)}); } else ncRefresh("#nc-same-"+k); });
+}
 function ncMoreHtml(e){ const c=NC.cust, n=ncAdded(), open=!!NC.open, row=(...a)=>`<div class="ncrow">${a.join("")}</div>`;
   return `<div class="ncmorew"><button type="button" class="ncmore" id="ncMoreT" aria-expanded="${open}" aria-controls="ncMoreB"><span class="ncmt"><b>Add more details <span class="ncmo">(optional)</span></b><span class="ncmn">Specifier, delivery and billing. You can add these later in Details.</span></span>${n?`<span class="ncma">${n} added</span>`:""}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <section class="ncsec" id="ncMoreB" aria-labelledby="ncMoreT"${open?"":" hidden style=\"display:none\""}>
   <div class="ncgrp"><h3>Who's on this job</h3></div>
   <p class="pf-hint ncguide">Add at least three clients if you know them, so other showrooms can find this job.</p>
-  ${row(`<div class="pf nccust" id="ncSpec">${ncSpecHtml(e)}${ncSame("spec")}</div>`,ncPartyHtml(NC_SLOTS[0]).replace(/<\/div>$/,ncSame("own")+"</div>"))}
-  ${row(ncPartyHtml(NC_SLOTS[1]),ncPartyHtml(NC_SLOTS[2]))}
-  ${NC.more?row(ncPartyHtml(NC_SLOTS[3]),NC.more>1?ncPartyHtml(NC_SLOTS[4]):""):""}
-  ${NC.more<2?`<button type="button" class="nclink" data-ncmore>+ Add another client</button>`:""}
+  ${row(ncBoxHtml("spec","Specifier",e,{same:1}),ncBoxHtml("own","Homeowner",e,{same:1}))}
+  ${row(ncBoxHtml("arch","Architect or designer",e),ncBoxHtml("gc","Contractor",e))}
+  ${NC.more?row(ncBoxHtml("arch2","Another client",e,{rm:1}),NC.more>1?ncBoxHtml("arch3","Another client",e,{rm:1}):""):""}
+  <div class="ncaddw">${NC.more<2?`<button type="button" class="nclink" data-ncmore>+ Add another client</button>`:""}<span class="pf-hint">A quote can hold up to 5 clients, M3's limit.</span></div>
   <div class="ncgrp"><h3>Delivery and billing</h3></div>
   ${row(ncSelG("nc-addr","Delivery address","addr",ncAddrGroups(),NC.addr?ncAddrHint(NC.addr):"Addresses come from the clients on this quote.","Not known yet",""),ncSelG("nc-shipto","Delivery contact","shipto",ncCtGroups(c),"","Choose",""))}
-  ${row(c?ncPayerHtml():ncPayerHtml().replace(/(<select id="nc-payer"[^>]*>)/,"$1<option>Same as customer</option>"),ncSelG("nc-billto","Payer contact","billto",ncCtGroups(ncPayer()),"","Choose",""))}
-  ${row(ncSelHtml("nc-svc","Service level","svc",NC_SVC.map(x=>[x,x]),"","Choose",""),ncSelHtml("nc-proj","Project","proj",NC_PROJ.map(x=>[x,x]),"","Choose",""))}
-  <div class="ncdef ncdef1">${ncDefLine()}</div>
+  ${row(ncOnePayer(),ncSelG("nc-billto","Payer contact","billto",ncCtGroups(ncPayer()),"","Choose",""))}
+  ${row(ncSelHtml("nc-svc","Service level","svc",NC_SVC.map(x=>[x,x]),"","Choose",""),ncSelHtml("nc-proj","Project","proj",NC_PROJ.map(x=>[x,x]),"",c&&ncType(c)==="Commercial"?"Choose":"None",""))}
+  ${c&&ncType(c)==="Commercial"&&NC.proj?row(ncSelHtml("nc-elem","Project Element","elem",NC_ELEM.map(x=>[x,x]),"","Choose","").replace(/<\/div>$/,NC.tried&&e["nc-elem"]?`<span class="ncerr">${e["nc-elem"]}</span></div>`:"</div>")):""}
+  ${ncOneBand()}
   </section>`; }
-function ncOneHtml(e,n,busy){ return `<form class="nccard" id="ncForm" aria-labelledby="ncT" novalidate><div class="nchead"><h1 id="ncT" tabindex="-1">New quote</h1></div><p class="ncsub">Fields marked * are needed to create the quote.</p>
+/* hints sit under the fields, as built (v5's two steps keep them behind info icons) */
+const ncCap=h=>{ const m=h.match(/<span class="dtip" id="([^"]*)"[^>]*>([^]*?)<\/span>/); return m?h.replace(/<span class="dtw ncinfo">[^]*?<\/span><\/span>/,"").replace(/(<div class="pf-box[^]*?<\/div>)/,`$1<span class="pf-hint" id="${m[1]}">${m[2]}</span>`):h; };
+function ncOneHtml(e,n,busy){ return `<form class="nccard nc1" id="ncForm" aria-labelledby="ncT" novalidate><div class="nchead"><h1 id="ncT" tabindex="-1">New quote</h1></div>
   <div class="pf nccust" id="ncCust">${ncCustHtml(e)}</div>
   <div class="ncrow"><div id="ncSubW">${ncSubHtml(e)}</div>${ncStatHtml()}</div>
-  <div class="ncrow">${ncDescHtml(e).replace("Project name / quote description","Quote Description")}${ncPoHtml().replace("Customer PO number</label>","Customer PO number"+NC_OPT+"</label>").replace("Starts as the quote description. Up","Up")}</div>
-  <div class="ncrow">${ncDateHtml("conv","Est. Conv. Date","On or before the Requested Delivery Date.",ncD(new Date()),NC.rdd?ncD(NC.rdd+"T00:00"):null,e)}${ncDateHtml("rdd","Requested Delivery Date",ncAfterCutoff()?"Earliest "+ncLong(ncMinRdd())+": after 3pm ET it can't be today.":"Today is the earliest until 3pm ET.",ncMinRdd(),ncMaxRdd(),e)}</div>
+  <div class="ncrow">${ncCap(ncDescHtml(e).replaceAll("Project name / quote description","Quote Description").replace("How you'll find it in","The quote's title, and how you'll find it in").replace(" or 1240 Lakeshore Drive",""))}${ncPoHtml().replace("Customer PO number</label>","Customer PO number"+NC_OPT+"</label>").replace(/ title="[^"]*"/,' aria-describedby="nc-po-hint"').replace(/<\/div><\/div>$/,`</div><span class="pf-hint" id="nc-po-hint">The customer's PO, if they have one. Up to 20 characters.</span></div>`)}</div>
+  <div class="ncrow">${ncCap(ncDateHtml("conv","Est. Conv. Date","On or before the Requested Delivery Date.",ncD(new Date()),NC.rdd?ncD(NC.rdd+"T00:00"):null,e))}${ncCap(ncDateHtml("rdd","Requested Delivery Date",ncAfterCutoff()?"Earliest "+ncLong(ncMinRdd())+": after 3pm ET it can't be today.":"Today is the earliest until 3pm ET.",ncMinRdd(),ncMaxRdd(),e))}</div>
   ${ncMoreHtml(e)}
-  <div class="ncacts"><span class="nclive" role="status" aria-live="polite">${NC.tried&&n?n===1?"1 field needs attention":n+" fields need attention":""}</span><button type="button" class="btn ghost" id="ncDiscard">Cancel</button><button type="submit" class="btn" id="ncCreate"${busy?' aria-disabled="true"':""}>${busy?'<span class="ncspin" aria-hidden="true"></span>Creating the quote in M3…':"Create quote"}</button></div></form>`; }
+  <div class="ncacts"><span class="nclive" role="status" aria-live="polite"></span><button type="button" class="btn ghost" id="ncDiscard">Cancel</button><button type="submit" class="btn" id="ncCreate"${busy?' aria-disabled="true"':""}>${busy?'<span class="ncspin" aria-hidden="true"></span>Creating the quote in M3…':"Create quote"}</button></div></form>`; }
 function ncSec2Html(){ const c=NC.cust, com=c&&ncType(c)==="Commercial";
   return `<section class="ncsec" aria-label="Needed before you send">
   <div class="ncgrp nchrow"><h3>Who's on this job</h3><span class="ncct${ncSendCount()[0]===ncSendCount()[1]?" done":""}" role="status" aria-live="polite">${ncLeft()}</span></div>
@@ -6312,17 +6380,17 @@ nc.addEventListener("click",ev=>{ const ch=ev.target.closest("[data-ncpchg]"); i
 nc.addEventListener("change",ev=>{ const t=ev.target; if(t.name==="ncaddr"){ NC.addr=t.value; ncRefresh(`input[name="ncaddr"][value="${NC.addr}"]`); }
   else if(t.dataset?.ncf){ NC[t.dataset.ncf]=t.value; if(t.dataset.ncf==="addr"||t.dataset.ncf==="payer") ncPrefill(); ncRefresh("#"+t.id); } });
 function openCreate(){ NC={cust:null,query:"",act:0,res:[],sub:"",rdd:"",conv:"",spec:null,squery:"",sact:0,sres:[],desc:"",stat:NC_STAT[0],tried:false,scs:[],scPick:false,
-  pt:{own:{v:null,q:"",act:0,res:[]},arch:{v:null,q:"",act:0,res:[]},gc:{v:null,q:"",act:0,res:[]},arch2:{v:null,q:"",act:0,res:[]},arch3:{v:null,q:"",act:0,res:[]}},more:0,made:[],addr:"",shipto:"",billto:"",payer:"cust",svc:"",proj:"",po:"",poSet:false,cc:null,step:1}; if(NC_ONE) NC.poSet=true; renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
+  pt:{own:{v:null,q:"",act:0,res:[]},arch:{v:null,q:"",act:0,res:[]},gc:{v:null,q:"",act:0,res:[]},arch2:{v:null,q:"",act:0,res:[]},arch3:{v:null,q:"",act:0,res:[]}},more:0,made:[],addr:"",shipto:"",billto:"",payer:"cust",svc:"",proj:"",po:"",poSet:false,cc:null,step:1}; if(NC_ONE){ NC.poSet=true; NC.elem=""; NC.pt.spec={v:null,q:"",act:0,res:[]}; Object.defineProperty(NC,"spec",{get(){ const v=this.pt.spec.v; return v?{firm:v.name,name:v.who,city:v.city}:null; }}); } renderNc(false); document.body.classList.add("page-create"); scrollTo(0,0); q("#ncT").focus(); }
 if(NC_ONE) addEventListener("load",()=>setTimeout(openCreate,0)); /* the mock's link opens on the form */
 function leaveCreate(){ document.body.classList.remove("page-create"); }
 nc.addEventListener("click",ev=>{ if(ev.target.closest("#ncMoreT")){ NC.open=!NC.open; ncRefresh("#ncMoreT"); if(NC.open) q("#ncMoreT").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"}); return; }
   if(ev.target.closest("#ncDiscard")){ leaveCreate(); setPage("quotes"); return; }
-  if(ev.target.closest("#ncChg")){ NC.query=""; NC.cust=null; if(NC.spec?.same) NC.spec=null; if(NC.pt.own.v?.same) NC.pt.own.v=null; ncRefresh("#nc-cust"); }
+  if(ev.target.closest("#ncChg")){ NC.query=""; NC.cust=null; if(NC_ONE) ["spec","own"].forEach(k=>{ if(NC.pt[k].same) ncBClear(k); }); ncRefresh("#nc-cust"); }
   if(ev.target.closest("#ncBack")){ NC.step=1; renderNc(false); scrollTo(0,0); q("#ncT")?.focus(); return; }
   if(ev.target.closest("[data-ncspec]")){ NC.step=1; renderNc(false); const f=q(NC.spec?"#ncSChg":"#nc-spec"); f?.scrollIntoView({block:"center"}); f?.focus(); return; }
   if(ev.target.closest("#ncSChg")){ NC.squery=""; NC.spec=null; ncRefresh("#nc-spec"); } });
 nc.addEventListener("submit",ev=>{ ev.preventDefault(); if(q("#ncCreate").getAttribute("aria-disabled")==="true") return;
-  const e=ncErrors(); if(Object.keys(e).length){ NC.step=1; NC.tried=true; if(e.spec) NC.open=true; ncRefresh({cust:"#nc-cust",sub:'input[name="ncsub"]',spec:"#nc-spec",desc:"#nc-desc",rdd:"#nc-rdd",conv:"#nc-conv"}[Object.keys(e)[0]]); return; }
+  const e=ncErrors(); if(Object.keys(e).length){ NC.step=1; NC.tried=true; if(NC_ONE&&Object.keys(e).some(k=>/^nb-|elem/.test(k))) NC.open=true; ncRefresh({cust:"#nc-cust",sub:'input[name="ncsub"]',spec:"#nc-spec",desc:"#nc-desc",rdd:"#nc-rdd",conv:"#nc-conv"}[Object.keys(e)[0]]||"#"+Object.keys(e)[0]); return; }
   if(NC.step!==2&&!NC_ONE){ NC.step=2; renderNc(false); scrollTo(0,0); q("#ncT")?.focus(); return; }
   const c=NC.cust, type=ncType(c), sp=NC.spec, desc=NC.desc.trim(), stat=NC.stat, pts=NC_SLOTS.map(([k])=>NC.pt[k].v);
   const py=ncPayer(), xd=ncExpiry(c), expNew=String(xd.getMonth()+1).padStart(2,"0")+"/"+String(xd.getDate()).padStart(2,"0")+"/"+xd.getFullYear();
@@ -6338,7 +6406,7 @@ nc.addEventListener("submit",ev=>{ ev.preventDefault(); if(q("#ncCreate").getAtt
     /* Contacts (Annie, Dec 8): the new quote's Delivery and Payer contacts are what the SC picked in section 2, or empty, never the Payer
        contact copied into the Delivery contact (the mock used to keep one made-up person in both). Before you send asks for what's empty. */
     setPage("quote"); setPTab(4); q("#q")?.focus();
-    barToast("Quote 6000024967 created",`${c.name} · ${type}. Add a room, then products. Details marks what's needed before you send.`); },1400); }); // M3 confirms over a websocket a moment after Create
+    barToast("Quote 6000024967 created",`${c.name} · ${type}. Add a room, then products.${NC_ONE?"":" Details marks what's needed before you send."}`); },1400); }); // M3 confirms over a websocket a moment after Create
 /* Before you send: a residential quote made in New quote with no homeowner gets a To check item, not a blocker (Sam, Dec 8; the SC said
    SCs won't go back unless prompted). Required or not is Kelli's call. Only quotes made in this visit, so the scenarios don't change. */
 if(typeof renderSend==="function"){ const oRS=renderSend; renderSend=function(){ const r=oRS.apply(this,arguments);
