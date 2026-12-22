@@ -6212,7 +6212,7 @@ if(NC_ONE){
   nc.addEventListener("change",ev=>{ const k=ev.target.dataset?.ncsame; if(!k) return; const on=ev.target.checked; ncBClear(k); if(on){ NC.pt[k].same=true; ncBPick(k,{p:ncOneAcct(NC.cust)}); } else ncRefresh("#nc-same-"+k); });
 }
 function ncMoreHtml(e){ const c=NC.cust, n=ncAdded(), open=!!NC.open, row=(...a)=>`<div class="ncrow">${a.join("")}</div>`;
-  return `<div class="ncmorew"><button type="button" class="ncmore" id="ncMoreT" aria-expanded="${open}" aria-controls="ncMoreB"><span class="ncmt"><b>Add more details <span class="ncmo">(optional)</span></b><span class="ncmn">Specifier, homeowner, designer, contractor, delivery, billing and project. Add what you know now, or do it later in Details. You'll need the specifier, delivery and payer before you send the quote.</span></span>${n?`<span class="ncma">${n} added</span>`:""}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+  return `<div class="ncmorew"><button type="button" class="ncmore" id="ncMoreT" aria-expanded="${open}" aria-controls="ncMoreB"><span class="ncmt"><b>Add more details <span class="ncmo">(optional)</span></b><span class="ncmn">Add associations, delivery and billing details if you have them. You can also do this later in Details, before you send the quote.</span></span>${n?`<span class="ncma">${n} added</span>`:""}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <section class="ncsec" id="ncMoreB" aria-labelledby="ncMoreT"${open?"":" hidden style=\"display:none\""}>
   <div class="ncgrp"><h3>Who's on this job</h3></div>
   <p class="pf-hint ncguide">Add at least three clients if you know them, so other showrooms can find this job.</p>
@@ -6230,7 +6230,7 @@ function ncMoreHtml(e){ const c=NC.cust, n=ncAdded(), open=!!NC.open, row=(...a)
 /* hints sit under the fields, as built (v5's two steps keep them behind info icons) */
 const ncCap=h=>{ const m=h.match(/<span class="dtip" id="([^"]*)"[^>]*>([^]*?)<\/span>/); return m?h.replace(/<span class="dtw ncinfo">[^]*?<\/span><\/span>/,"").replace(/(<div class="pf-box[^]*?<\/div>)/,`$1<span class="pf-hint" id="${m[1]}">${m[2]}</span>`):h; };
 function ncOneHtml(e,n,busy){ return `<form class="nccard nc1" id="ncForm" aria-labelledby="ncT" novalidate><div class="nchead"><h1 id="ncT" tabindex="-1">New quote</h1></div>
-  <p class="ncsub">Fill in the fields marked * to create a quote. Everything else can wait.</p>
+  <p class="ncsub">Fill in the fields marked * to create a quote. Everything else can wait until you send the quote.</p>
   <div class="pf nccust" id="ncCust">${ncCustHtml(e)}</div>
   <div class="ncrow"><div id="ncSubW">${ncSubHtml(e)}</div>${ncStatHtml()}</div>
   <div class="ncrow">${ncCap(ncDescHtml(e).replaceAll("Project name / quote description","Quote Description").replace("How you'll find it in","The quote's title, and how you'll find it in").replace(" or 1240 Lakeshore Drive",""))}${ncPoHtml().replace("Customer PO number</label>","Customer PO number"+NC_OPT+"</label>").replace(/ title="[^"]*"/,' aria-describedby="nc-po-hint"').replace(/<\/div><\/div>$/,`</div><span class="pf-hint" id="nc-po-hint">The customer's PO, if they have one. Up to 20 characters.</span></div>`)}</div>
