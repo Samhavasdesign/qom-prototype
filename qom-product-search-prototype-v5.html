@@ -5540,6 +5540,10 @@ PT_FORMS[5]=()=>{ const t=document.createElement("template"); t.innerHTML=DORIG5
   /* Send email updates, once the association has a contact */
   ["shipto","billto","aspec","p2","p3","p4","p5","p6"].forEach(k=>{ if(!TF?.[k]) return; const l=box(k)?.querySelector(".pf-l"); if(!l||l.querySelector("[data-dmail]")) return;
     put(l,`<label class="pf-chk dmail"><input type="checkbox" data-dmail="${k}"${TF["mail_"+k]?" checked":""}>Send email updates</label>`,"beforeend"); });
+  /* client first, contact below, as New quote's boxes show them (QOM-4019) */
+  ["shipto","billto","aspec","p2","p3","p4","p5","p6"].forEach(k=>{ if(P.dchg===k) return; const w=dWho(TF?.[k]), b=box(k)?.querySelector(".pf-box"); if(!w||!b) return;
+    const l=b.closest(".pf").querySelector(".pf-l label")?.textContent.replace(/ \*$/,"")||"contact";
+    put(b,`<div class="pf-box ncpicked"><input id="pf-${k}" value="${e_(w.t)}" title="${e_(w.t)}" readonly aria-readonly="true" aria-describedby="pf-${k}-sum"><button type="button" class="ncchg" data-dchg="${k}" aria-label="Change ${e_(l)}">Change</button></div><span class="pf-hint" id="pf-${k}-sum">${e_(w.s)}</span>`); b.remove(); });
   const d=document.createElement("div"); d.append(c); return d.innerHTML; };
 document.addEventListener("click",ev=>{ if(!P.on||S.ptab!==5) return;
   const a=ev.target.closest('#ptForm [data-tfadd="sc"]'); if(a){ ev.stopPropagation(); P.scN=Math.min(2,(P.scN||0)+1); renderPTab(); q("#pf-sc"+(P.scN+1))?.focus(); return; }
@@ -5554,6 +5558,18 @@ q("#scenario")?.addEventListener("change",()=>{ P.scN=0; });
 const PT_ADDR0=[...PT_ADDRS];
 const dAll=()=>[...NC_MADE,...NC_PARTY];
 const dIdOf=v=>(String(v||"").match(/#(\d+)/)||[])[1];
+/* Which client a contact belongs to (Allie, Dec 22: Associations showed people and no accounts; Kelli, Dec 22: an associated party is
+   always a contact in M3, which ties it to its client, so QOM can show both). t is the client, s the contact, account number and email or
+   city. A homeowner is their own client, so their name shows once. Text that matches no client keeps the plain search box. */
+function dWho(v){ v=String(v||"").trim(); if(!v) return null; const [who,x]=v.split(" · "), up=t=>String(t||"").toUpperCase(), id=dIdOf(v), mail=/@/.test(x||"")?x:"";
+  const all=[...NC_MADE,...NC_DIR], hit=all.filter(p=>id?p.id===id:up(p.name)===up(x)), p=mail?dCust():hit.find(a=>a.who===who||a.ct?.some(c=>c.n===who))||hit[0]; if(!p) return null;
+  const city=String(p.city||"").replace(/ \d{5}$/,""), own=up(who)===up(p.name);
+  return {t:own?who:p.name,s:[own?"":who,"#"+p.id,mail||city].filter(Boolean).join(" · ")}; }
+/* Change swaps the box back to the search box; leaving it shows the client and contact again */
+document.addEventListener("click",ev=>{ const b=ev.target.closest("#ptForm [data-dchg]"); if(!b) return; const k=b.dataset.dchg; P.dchg=k; renderPTab(); const i=q("#pf-"+k); i?.focus(); i?.select(); });
+document.addEventListener("focusout",ev=>{ const k=P.dchg; if(!k||!ev.target.closest?.("#ptForm")) return; setTimeout(()=>{ if(P.dchg!==k) return;
+  const a=document.activeElement, f=q("#pf-"+k)?.closest(".pf"); if(f?.contains(a)) return; P.dchg=null; if(!f||S.ptab!==5) return;
+  const t=document.createElement("template"); t.innerHTML=PT_FORMS[5](); const n=t.content.querySelector("#pf-"+k)?.closest(".pf"); if(n) f.replaceWith(n); /* only this field, so focus stays where it went */ },150); });
 function dCust(){ const id=String(TF?.cust||"").split(" ")[0], c=NC_CUST.find(x=>x.id===id); return c?ncCustAt(c):null; }
 function dAddrGroups(){ const g=[], c=dCust();
   g.push([`Customer · ${c?c.name:"QUALITY FINISHES"}`, c?c.addrs.map(ncAddr):PT_ADDR0]);
@@ -5566,10 +5582,10 @@ document.addEventListener("click",ev=>{ const b=ev.target.closest("#ptForm [data
   if(/^p[2-6]$/.test(k)){ ev.stopPropagation(); dPartyMenu(b,k); } },true);
 function dPartyMenu(b,k){ q("#dpMenu")?.remove(); const box=b.closest(".pf-box"), role=TF.roles?.[k]||"", kinds=NC_SLOTS.find(x=>x[1]===role)?.[2]||[];
   const all=dAll(), list=[...all.filter(p=>kinds.includes(p.kind)),...all.filter(p=>!kinds.includes(p.kind))];
-  box.insertAdjacentHTML("beforeend",`<div class="menu pf-menu" id="dpMenu" role="menu"><div class="grp">Client accounts</div>${list.map(p=>`<button type="button" role="menuitem" data-dpk="${k}" data-dpid="${p.id}">${e_(ncPLabel(p))}<span class="dpm">${e_(p.kind)} · ${e_(ncAddr(p))}</span></button>`).join("")}</div>`);
+  box.insertAdjacentHTML("beforeend",`<div class="menu pf-menu" id="dpMenu" role="menu"><div class="grp">Client accounts</div>${list.map(p=>`<button type="button" role="menuitem" data-dpk="${k}" data-dpid="${p.id}">${e_(dWho(ncPLabel(p))?.t||p.name)}<span class="dpm">${p.who.toUpperCase()===p.name?"":e_(p.who)+" · "}#${p.id} · ${e_(p.kind)} · ${e_(ncAddr(p))}</span></button>`).join("")}</div>`);
   q("#dpMenu button")?.focus(); }
 document.addEventListener("click",ev=>{ const o=ev.target.closest("[data-dpid]"); const m=q("#dpMenu");
-  if(o){ const k=o.dataset.dpk, p=dAll().find(x=>x.id===o.dataset.dpid); m?.remove(); if(!p) return; TF[k]=ncPLabel(p); S.dirty=true;
+  if(o){ const k=o.dataset.dpk, p=dAll().find(x=>x.id===o.dataset.dpid); m?.remove(); if(!p) return; P.dchg=null; TF[k]=ncPLabel(p); S.dirty=true;
     if(typeof renderPTab==="function") renderPTab(); if(typeof renderSend==="function") renderSend(); q("#pf-"+k)?.focus();
     if(!TF.addr) barToast("Added to the quote",`${p.who}'s address is now in Delivery Address's list, under Ship to.`); return; }
   if(m&&!ev.target.closest("#dpMenu,[data-tfgo]")) m.remove(); });
