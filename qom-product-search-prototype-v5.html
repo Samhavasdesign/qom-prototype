@@ -3376,9 +3376,9 @@ const EXT={
   migrated:{t:"Migrated quote",d:"This quote must be copied before it can be sent.",a:["copyQuote","Copy this quote"]}, // Pauline, Nov 20: checking again never changes a migrated quote; today's tooltip says it must be copied
   manual:{t:"Payment terms are Manual Terms",d:"This quote was taken off online payment. Work with your CSS to process payment.",a:null} // Pauline, Nov 20: usually on purpose, so nothing to check again; today's QOM wording
 };
-const REQ_FIELDS=[["sc","Sales Consultant",1],["payer","Payer",1],["status","Status",1],["resp","Responsible",1],["proj","Project",1,"com"],["svc","Service Level",2],["cost","Cost Center",2],["shipto","Delivery Contact",3],["billto","Payer Contact",3],["aspec","Primary Specifier Contact",3]];
+const REQ_FIELDS=[["sc","Sales Consultant",1],["payer","Payer",1],["status","Status",1],["resp","Responsible",1],["proj","Project",1,"com"],["elem","Project Element",1,"new"],["svc","Service Level",2],["cost","Cost Center",2],["shipto","Delivery Contact",3],["billto","Payer Contact",3],["aspec","Primary Specifier Contact",3]];
 const TAB_NAMES=["Essential Quote Info","Header Information","Shipping Information","Associations"]; // PT_NAMES is declared later in the script
-const reqMissing=()=>TF?REQ_FIELDS.filter(([k,,,only])=>(only!=="com"||S.view==="commercial")&&!String(TF[k]||"").trim()):[]; // Project is required on Commercial quotes only; Responsible only when the field is on (always, in the mock)
+const reqMissing=()=>TF?REQ_FIELDS.filter(([k,,,only])=>(!only||S.view==="commercial")&&(only!=="new"||(TF.fromNew&&TF.proj))&&!String(TF[k]||"").trim()):[]; // Project is required on Commercial quotes only; Responsible only when the field is on (always, in the mock)
 // Nov 24 (Pauline found these in QOM today; QOM-3452): Save is grey while a required Essential Quote Info field is empty;
 // Calculate freight is grey with no service level, or while a custom-priced line has an unfinished Autospec
 const ESS_REQ=[["cust","Customer"],["spec","Primary Specifier Contact"],["otype","Order Type"],["osub","Order Subtype"],["rdd","Requested Delivery Date"],["conv","Est. Conv. Date"]];
@@ -5489,7 +5489,7 @@ function syncFtab(){ const l=P.fold?"Show panel":"Hide panel"; ftab.innerHTML=PA
 
 /* Details: every field from the four tabs, grouped by job. Each field's markup comes from v2's own forms, so it stays in step with them */
 const SECS=[["cust","Customer",["cust","aspec"]],["bill","Bill to",["payer","billto","po"]],["ship","Ship to",["addr","shipto","svc","acc"]],
-  ["quote","Quote",["desc","proj","otype","osub","status","rdd","conv","exp"]],["team","Team",["sc","scadd","resp","cost"]]];
+  ["quote","Quote",["desc","proj","elem","otype","osub","status","rdd","conv","exp"]],["team","Team",["sc","scadd","resp","cost"]]];
 const ORIG={0:PT_FORMS[0],1:PT_FORMS[1],2:PT_FORMS[2],3:PT_FORMS[3]};
 function fieldMap(){ const m={}, tmp=document.createElement("div");
   [0,1,2,3].forEach(i=>{ tmp.innerHTML=ORIG[i](); [...tmp.children].forEach(el=>{ const f=el.querySelector('[id^="pf-"]'); const k=f?f.id.slice(3):el.classList.contains("pf-addwrap")?"scadd":null; if(k&&!m[k]) m[k]=el.outerHTML; }); });
@@ -6192,8 +6192,9 @@ function ncBoxHtml(k,l,e,o={}){ const s=NC.pt[k], v=s.v, err=NC.tried&&e["nb-"+k
     <span class="pf-hint" id="nb-${k}-sum">${own?"":e_(v.who)+" · "}#${v.id} · ${e_(v.city.replace(/ \d{5}$/,""))}</span>${same}</div>`;
   return `<div class="pf nccust">${ncLabRow("nb-"+k,l+(o.opt?NC_OPT:o.need?NC_SEND:""),rm)}<div class="ncwrap"><div class="pf-box nccombo${err?" bad":""}">${IC.search}<input id="nb-${k}" data-nb="${k}" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nb-${k}-list" autocomplete="off" placeholder="${s.firm?"Pick a contact":"Name or account number"}" value="${e_(s.q)}" aria-invalid="${!!err}" aria-describedby="nb-${k}-hint${err?` nb-${k}-err`:""}"></div><ul class="nclist" id="nb-${k}-list" role="listbox" aria-labelledby="nb-${k}-l" hidden></ul></div>
     ${s.firm?`<span class="pf-hint" id="nb-${k}-hint">Contacts at ${e_(s.firm.name)}. <button type="button" class="nclink ncagain" data-nbagain="${k}">Search again</button></span>`:o.hint?`<span class="pf-hint" id="nb-${k}-hint">${o.hint}</span>`:""}${err?`<span class="ncerr" id="nb-${k}-err">${err}</span>`:""}${same}</div>`; }
-function ncOneErrs(e){ ncOneSlots().forEach(([k,l])=>{ const s=NC.pt[k]; if(s.v) return; if(s.firm) e["nb-"+k]=`Pick a contact at ${e_(s.firm.name)}`; else if(s.q.trim()) e["nb-"+k]=`Pick ${k==="spec"?"a specifier":"a client"} from the list, or clear the box`; });
-  if(NC.cust&&ncType(NC.cust)==="Commercial"&&NC.proj&&!NC.elem) e["nc-elem"]="The project element is mandatory when you have selected a project."; }
+function ncOneErrs(e){ ncOneSlots().forEach(([k,l])=>{ const s=NC.pt[k]; if(s.v) return; if(s.firm) e["nb-"+k]=`Pick a contact at ${e_(s.firm.name)}`; else if(s.q.trim()) e["nb-"+k]=`Pick ${k==="spec"?"a specifier":"a client"} from the list, or clear the box`; }); }
+/* a missing Project Element doesn't block Create (Kelli, Dec 22: nothing in this section is required to create; Sam, Dec 22); the new
+   quote asks for it in Details and in Things to fix */
 const NC_ELEM=["Sampling","Development","Model Room","Customer Order Activity","Bulk Orders","Part Kit","Service","Service Parts"];
 function ncOnePayer(){ const seen=new Set([NC.cust?.id]), o=NC_SLOTS.map(([k])=>[k,NC.pt[k].v]).filter(([,p])=>p&&!seen.has(p.id)&&seen.add(p.id));
   return `<div class="pf">${ncLabRow("nc-payer","Payer"+NC_SEND)}<div class="pf-box ncsel"><select id="nc-payer" data-ncf="payer"><option value="cust">Same as customer${NC.cust?" · "+e_(NC.cust.name):""}</option>${o.map(([k,p])=>`<option value="${k}"${NC.payer===k?" selected":""}>${e_(ncOneSlots().find(x=>x[0]===k)[1])} · ${e_(p.name)}</option>`).join("")}</select><span class="pf-caret" aria-hidden="true"></span></div></div>`; }
@@ -6240,7 +6241,7 @@ function ncMoreHtml(e){ const c=NC.cust, n=ncAdded(), open=!!NC.open, row=(...a)
   ${row(ncSelG("nc-addr","Delivery address"+NC_SEND,"addr",ncAddrGroups(),NC.addr?ncAddrHint(NC.addr):"Addresses come from the clients on this quote.","Not known yet",""),ncSelG("nc-shipto","Delivery contact"+NC_SEND,"shipto",ncCtGroups(c),"","Choose",""))}
   ${row(ncOnePayer(),ncSelG("nc-billto","Payer contact"+NC_SEND,"billto",ncCtGroups(ncPayer()),"","Choose",""))}
   ${row(ncSelHtml("nc-svc","Service level"+NC_SEND,"svc",NC_SVC.map(x=>[x,x]),"","Choose",""),ncSelHtml("nc-proj","Project"+NC_OPT,"proj",NC_PROJ.map(x=>[x,x]),"",c&&ncType(c)==="Commercial"?"Choose":"None",""))}
-  ${c&&ncType(c)==="Commercial"&&NC.proj?row(ncSelHtml("nc-elem","Project Element"+NC_REQ,"elem",NC_ELEM.map(x=>[x,x]),"","Choose","").replace(/<\/div>$/,NC.tried&&e["nc-elem"]?`<span class="ncerr">${e["nc-elem"]}</span></div>`:"</div>")):""}
+  ${c&&ncType(c)==="Commercial"&&NC.proj?row(ncSelHtml("nc-elem","Project Element"+NC_SEND,"elem",NC_ELEM.map(x=>[x,x]),"","Choose","")):""}
   ${ncOneBand()}
   </section>`; }
 /* hints sit under the fields, as built (v5's two steps keep them behind info icons) */
@@ -6414,7 +6415,7 @@ nc.addEventListener("submit",ev=>{ ev.preventDefault(); if(q("#ncCreate").getAtt
   if(NC.step!==2&&!NC_ONE){ NC.step=2; renderNc(false); scrollTo(0,0); q("#ncT")?.focus(); return; }
   const c=NC.cust, type=ncType(c), sp=NC.spec, desc=NC.desc.trim(), stat=NC.stat, pts=NC_SLOTS.map(([k])=>NC.pt[k].v);
   const py=ncPayer(), xd=ncExpiry(c), expNew=String(xd.getMonth()+1).padStart(2,"0")+"/"+String(xd.getDate()).padStart(2,"0")+"/"+xd.getFullYear();
-  const s2={expNew,sc2:NC.scs[0]||"",sc3:NC.scs[1]||"",addr:ncAddrText(NC.addr),payer:py.id+" - "+py.name,shipto:NC.shipto,billto:NC.billto,svc:NC.svc,proj:NC.proj,po:(NC.poSet?NC.po:desc).slice(0,20).trim(),
+  const s2={expNew,sc2:NC.scs[0]||"",sc3:NC.scs[1]||"",addr:ncAddrText(NC.addr),payer:py.id+" - "+py.name,shipto:NC.shipto,billto:NC.billto,svc:NC.svc,proj:NC.proj,elem:NC.proj&&NC.elem||"",po:(NC.poSet?NC.po:desc).slice(0,20).trim(),
     p2:pts[0]?ncPLabel(pts[0]):"",p3:pts[1]?ncPLabel(pts[1]):"",p4:pts[2]?ncPLabel(pts[2]):"",p5:pts[3]?ncPLabel(pts[3]):"",p6:pts[4]?ncPLabel(pts[4]):"",roles:{p2:"Homeowner",p3:"Architect or designer",p4:"Contractor",p5:"Architect or designer",p6:"Architect or designer"},fromNew:type};
   renderNc(true);
   setTimeout(()=>{ leaveCreate(); const vw=q("#view"), want=type.toLowerCase(); if(vw&&vw.value!==want){ vw.value=want; vw.dispatchEvent(new Event("change",{bubbles:true})); }
@@ -6434,7 +6435,7 @@ if(typeof renderSend==="function"){ const oRS=renderSend; renderSend=function(){
     ul.insertAdjacentHTML("beforeend",`<li class="spi warn"><span class="spi-ic">${INFO_ICON}</span><div class="spi-tx"><b>No homeowner on this quote<span class="sr"> · To check</span></b><span>Add the homeowner's client account so the order can be found later. Doesn't block sending.</span></div><button type="button" class="splink" data-nchome>Add homeowner</button></li>`);
     sec.hidden=false; }
   return r; }; }
-q("#scenario")?.addEventListener("change",()=>{ if(TF&&TF.fromNew){ ["fromNew","expNew","sc2","sc3"].forEach(k=>{ delete TF[k]; if(TF_BASE) delete TF_BASE[k]; }); renderSend(); } });
+q("#scenario")?.addEventListener("change",()=>{ if(TF&&TF.fromNew){ ["fromNew","expNew","sc2","sc3","elem"].forEach(k=>{ delete TF[k]; if(TF_BASE) delete TF_BASE[k]; }); renderSend(); } });
 /* a quote made in New quote expires when step 2 said (30 days, or 18 months if Commercial, from today), not on the mock quote's date,
    which read "Expired Nov 29, 2026" on a quote created in December (Sam, Dec 9). The mock quote 6000024967 keeps its date. */
 { const g=Object.getOwnPropertyDescriptor(QI,"expires")?.get; if(g) Object.defineProperty(QI,"expires",{configurable:true,get(){ return TF?.fromNew&&TF.expNew?TF.expNew:g.call(QI); }}); } /* another scenario is another quote */
