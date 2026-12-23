@@ -8751,10 +8751,7 @@ qv.addEventListener("click",ev=>{ if(ev.target===qv){ qvClose(); const under=doc
   else if(d.qlxproj){ const p_=d.qlxproj; qvClose(); openProject(p_); }
   else if(d.qvarch) archAsk(d.qvarch,b);
   else if(d.qvdup) dupAsk(d.qvdup,b);
-  else if(d.qvunarch){ const x=QL.rows.find(r=>r.id===d.qvunarch); if(!x) return; const i=shown.findIndex(r=>K(r)===K(x)); x.arch=null; render();
-    /* in Archived it leaves the view, so Quick view moves on, as after Archive */
-    if(shown.some(r=>K(r)===K(x))) qvRender(); else if(shown.length){ X.qv=K(shown[Math.min(Math.max(i,0),shown.length-1)]); qvRender(); } else { qvClose(); q("#qlxQ").focus(); }
-    barToast(`Quote ${x.id} unarchived`,x.pipe==="Lost"?"It's still Lost, so it stays in Lost and archived. Change its pipeline status to put it back in Quotes.":"It's back in Quotes. Update its pipeline status if it's live again."); } });
+  else if(d.qvunarch) unarchAsk(d.qvunarch,b); });
 qv.addEventListener("keydown",ev=>{
   if(ev.key==="Escape"){ ev.preventDefault(); ev.stopPropagation(); qvClose(); }
   else if((ev.key==="ArrowDown"||ev.key==="ArrowUp")&&!ev.target.closest("input,select")){ ev.preventDefault(); qvGo(ev.key==="ArrowDown"?1:-1); }
@@ -8767,8 +8764,8 @@ qv.addEventListener("keydown",ev=>{
    are never archived. Duplicating a quote (header only, or the whole quote) is their top priority: it's how they quote the same
    project in another finish, and how they get round a customer (sold-to) that can never be changed in QOM.
    Archive: production's Archive Quote (the quote's ••• menu) has been off since go-live (QOM-1152); QOM-2503 owns archive and
-   unarchive. M3's ChgQuot writes the archive reason into the pipeline status (FFI1), so archiving sets the status too: a Lost
-   reason becomes that Lost status, Duplicate Quote becomes Duplicate, On Hold stays On Hold.
+   unarchive. Since Dec 23 (Sam and Pauline) it works as the live quote page does (QOM-3580): no reason to pick. A Lost or Duplicate
+   quote keeps its status and any other becomes Lost for Other Reasons; to record why, set the Lost reason in Quick view first.
    Duplicate: Duplicate Quote is greyed out in production's ••• menu; where it stands is a question for Max, Nick and Vicki.
    Mock only: nothing goes to QOM or M3. ---------- */
 const ADI={
@@ -8777,8 +8774,9 @@ const ADI={
   warn:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3M12 9v4M12 17h.01"/></svg>',
   err:'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg>',
   caret:'<svg class="pf-caret" width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M0 0h10L5 6z" fill="currentColor"/></svg>'};
-/* production's Archive Quote reasons, in its order */
-const ARCH_WHY=["Duplicate Quote",...LOST,"On Hold"];
+/* the only statuses the app can unarchive to, in the quote page's order; Undo shows only when the old status is one of them */
+const UNARCH=["Possible","Feasible","Predictable","Lead","Crossover Order"];
+const archKeeps=x=>x.pipe==="Lost"||x.pipe==="Duplicate";
 /* orders never archive (Leslie), and a paid deposit means the client accepted the quote, so neither offers Archive */
 const canArch=x=>!lockX(x)&&!x.oo&&!x.ord&&!x.arch&&!payOf(x);
 const adMdy=d=>String(d.getMonth()+1).padStart(2,"0")+"/"+String(d.getDate()).padStart(2,"0")+"/"+d.getFullYear();
@@ -8805,39 +8803,51 @@ document.addEventListener("click",ev=>{ if(!ev.target.closest?.("[data-qlxundo]"
 /* a row that just came back or was just made: a pale bronze wash that fades (bronze marks highlights, design audit) */
 function adFlash(k){ const tr=root.querySelector(`tr[data-qlxrow="${CSS.escape(k)}"]`); if(!tr) return null; tr.classList.add("qlxjust"); setTimeout(()=>tr.classList.remove("qlxjust"),2600); return tr; }
 
-/* Archive: a required reason, then the row leaves the list (archived quotes are hidden by default) with Undo in the toast */
+/* Archive: a confirm in the quote page's words, plus the payment link note, then the row leaves the list */
+const qaFacts=x=>`<dl class="ocfacts"><div><dt>Project</dt><dd>${esc(x.proj||"—")}</dd></div><div><dt>Sold to</dt><dd>${esc(title(x.cust))}</dd></div><div><dt>Pipeline status</dt><dd>${esc(x.lost||x.pipe)}</dd></div><div><dt>Subtotal</dt><dd>${money(rowTotal(x))}</dd></div></dl>`;
 function archAsk(id,opener){ const x=QL.rows.find(r=>r.id===id); if(!x||!canArch(x)) return;
-  /* the reason starts on the quote's own status when it already says why (Leslie: they set Lost or Duplicate first today) */
-  const pre=x.pipe==="Lost"&&x.lost?x.lost:x.pipe==="Duplicate"?"Duplicate Quote":x.pipe==="On Hold"?"On Hold":"";
   const dlg=qlxDlg(`<div class="dlg qlxadlg" role="dialog" aria-modal="true" aria-labelledby="qaT" aria-describedby="qaD">
     <h2 id="qaT" tabindex="-1">Archive quote ${x.id}?</h2>
-    <p class="dlgwhat" id="qaD">Archived quotes leave your pipeline and open read-only. You can unarchive them from this list.</p>
-    <dl class="ocfacts"><div><dt>Project</dt><dd>${esc(x.proj||"—")}</dd></div><div><dt>Sold to</dt><dd>${esc(title(x.cust))}</dd></div><div><dt>Pipeline status</dt><dd>${esc(x.lost||x.pipe)}</dd></div><div><dt>Subtotal</dt><dd>${money(rowTotal(x))}</dd></div></dl>
+    <p class="dlgwhat" id="qaD">This quote will be hidden from your quotes list and can't be edited, sent or converted. You can unarchive it later.${archKeeps(x)?"":" Its pipeline status will change to Lost for Other Reasons."}</p>
+    ${qaFacts(x)}
     ${isSent(x)?`<p class="qanote">${ADI.warn}<span>The client has a payment link for this quote. Archiving it stops the link working.</span></p>`:""}
-    <div class="qdform"><div class="pf"><div class="pf-l"><label for="qaR">Reason</label></div>
-      <div class="pf-box"><select id="qaR" required aria-required="true" aria-describedby="qaR-hint"${pre?"":' class="ph"'}><option value="" disabled${pre?"":" selected"}>Choose a reason</option>${ARCH_WHY.map(r=>`<option value="${r}"${r===pre?" selected":""}>${r}</option>`).join("")}</select>${ADI.caret}</div>
-      <span class="pf-hint" id="qaR-hint">The quote's pipeline status changes to this reason.</span></div></div>
-    <div class="dlgbtns"><button type="button" class="btn ghost" data-qa="cancel">Cancel</button><button type="button" class="btn" data-qa="go">${ADI.arch}Archive quote</button></div></div>`,opener);
-  const sel=dlg.w.querySelector("#qaR");
-  const bad=on=>{ sel.parentNode.classList.toggle("bad",on); sel.setAttribute("aria-invalid",String(on)); sel.setAttribute("aria-describedby",on?"qaR-hint qaR-err":"qaR-hint");
-    const e=dlg.w.querySelector("#qaR-err"); if(on&&!e) dlg.w.querySelector("#qaR-hint").insertAdjacentHTML("afterend",`<span class="ncerr" id="qaR-err">${ADI.err}Choose a reason to archive the quote</span>`); else if(!on&&e) e.remove(); };
-  sel.addEventListener("change",()=>{ sel.classList.toggle("ph",!sel.value); bad(false); });
+    <div class="dlgbtns"><button type="button" class="btn ghost" data-qa="cancel">Cancel</button><button type="button" class="btn" data-qa="go">${ADI.arch}Archive</button></div></div>`,opener);
   dlg.w.addEventListener("click",ev=>{ const b=ev.target.closest("[data-qa]"); if(!b) return;
     if(b.dataset.qa==="cancel"){ dlg.close(); return; }
-    if(!sel.value){ bad(true); sel.focus(); return; }
-    dlg.close(false); archDo(x,sel.value); });
-  sel.focus(); }
-function archDo(x,reason){ const snap=["pipe","lost","arch"].map(k=>[k,k in x,x[k]]), i=shown.findIndex(r=>K(r)===K(x)), inQv=!qv.hidden;
-  x.arch={reason,date:"11/24/2026"}; /* today, in the mock */
-  if(LOST.includes(reason)){ x.pipe="Lost"; x.lost=reason; } else { x.pipe=reason==="Duplicate Quote"?"Duplicate":"On Hold"; delete x.lost; }
+    dlg.close(false); archDo(x); });
+  dlg.w.querySelector("#qaT").focus(); }
+/* Quick view stays on the row if it's still listed, else moves to the row that took its place, so a run of old quotes can be
+   archived one after another; with nothing left on the page it closes */
+function qvAfter(x,i){ if(shown.some(r=>K(r)===K(x))) qvRender(); else if(shown.length){ X.qv=K(shown[Math.min(Math.max(i,0),shown.length-1)]); qvRender(); } else { qvClose(); q("#qlxQ").focus(); } }
+function archDo(x){ const snap=["pipe","lost","arch"].map(k=>[k,k in x,x[k]]), i=shown.findIndex(r=>K(r)===K(x)), inQv=!qv.hidden, canUndo=UNARCH.includes(x.pipe);
+  if(!archKeeps(x)){ x.pipe="Lost"; x.lost="Lost for Other Reasons"; }
+  x.arch={reason:x.lost||x.pipe,date:"11/24/2026"}; /* today, in the mock */
   render();
-  /* Quick view stays on the row if it's still listed (lost or archived shown), else moves to the row that took its place, so a run
-     of old quotes can be archived one after another; with nothing left on the page it closes */
-  if(inQv){ if(T.on) triAfter(x); else if(shown.some(r=>K(r)===K(x))) qvRender(); else if(shown.length){ X.qv=K(shown[Math.min(Math.max(i,0),shown.length-1)]); qvRender(); } else { qvClose(); q("#qlxQ").focus(); } }
-  undoToast(`Quote ${x.id} archived`,`${reason}. It's in Lost and archived now, out of the list.`,()=>{
+  if(inQv){ if(T.on) triAfter(x); else qvAfter(x,i); }
+  const t=["Quote archived","Find it in Lost and archived."];
+  if(!canUndo){ barToast(...t); return; } /* Lost, Duplicate and On Hold can't be put back */
+  undoToast(...t,()=>{
     snap.forEach(([k,has,v])=>{ if(has) x[k]=v; else delete x[k]; }); render();
     if(!qv.hidden){ X.qv=K(x); qvRender(); } else adFlash(K(x));
     barToast(`Quote ${x.id} is back`,"Archive undone. Its pipeline status is what it was."); }); }
+/* Unarchive: the quote page's dialog; it goes back to Quotes under the status picked here */
+function unarchAsk(id,opener){ const x=QL.rows.find(r=>r.id===id); if(!x||!x.arch) return;
+  const dlg=qlxDlg(`<div class="dlg qlxadlg" role="dialog" aria-modal="true" aria-labelledby="quT" aria-describedby="quD">
+    <h2 id="quT" tabindex="-1">Unarchive quote ${x.id}?</h2>
+    <p class="dlgwhat" id="quD">Choose the pipeline status for this quote.</p>
+    ${qaFacts(x)}
+    <div class="qdform"><div class="pf"><div class="pf-l"><label for="quS">Pipeline status</label></div>
+      <div class="pf-box"><select id="quS" required class="ph"><option value="" disabled selected>Select</option>${UNARCH.map(v=>`<option value="${v}">${v}</option>`).join("")}</select>${ADI.caret}</div></div></div>
+    <div class="dlgbtns"><button type="button" class="btn ghost" data-qa="cancel">Cancel</button><button type="button" class="btn" data-qa="go" disabled>Unarchive</button></div></div>`,opener);
+  const sel=dlg.w.querySelector("#quS");
+  sel.addEventListener("change",()=>{ sel.classList.toggle("ph",!sel.value); dlg.w.querySelector("[data-qa=go]").disabled=!sel.value; });
+  dlg.w.addEventListener("click",ev=>{ const b=ev.target.closest("[data-qa]"); if(!b) return;
+    if(b.dataset.qa==="cancel"){ dlg.close(); return; }
+    if(!sel.value) return;
+    const i=shown.findIndex(r=>K(r)===K(x)); dlg.close(false);
+    x.arch=null; x.pipe=sel.value; delete x.lost; render(); qvAfter(x,i);
+    barToast("Quote unarchived",`Quote ${x.id} is back in Quotes as ${x.pipe}.`); });
+  sel.focus(); }
 
 /* ---------- Pipeline status and Est. conversion, edited in Quick view (Sam, Dec 3) ----------
    SCs set Lost or Duplicate today by opening the quote and changing Status (Annie, Dec 1 sync), and an action item says "update the
