@@ -4743,9 +4743,7 @@ html.warm .ncsteps li[aria-current="step"] .ncsn{background:var(--navy);border-c
 .ncmore:hover{border-color:var(--navy,#001e52)}
 .ncmore .ncmt{display:grid;gap:2px;flex:1;min-width:0}
 .ncmore b{font-size:16px;line-height:24px;font-weight:600}
-.ncmore .ncmo{font-weight:400;color:var(--ink-2)}
 .ncmore .ncmn{font-size:13px;line-height:20px;color:var(--ink-2)}
-.ncmore .ncma{font-size:13px;font-weight:500;white-space:nowrap}
 .ncmore svg{flex:none;width:20px;height:20px;color:var(--navy,#001e52);transition:transform .15s}
 .ncmore[aria-expanded="true"] svg{transform:rotate(180deg)}
 @media (prefers-reduced-motion:reduce){.ncmore svg{transition:none}}
@@ -6160,10 +6158,9 @@ function ncSpecRO(){ const s=NC.spec;
    description, 20 characters (M3's CUOR). m3-services' create writes it to M3 with the rest of the header (ChgOrderRef). */
 function ncPoHtml(){ return `<div class="pf">${ncLabRow("nc-po","Customer PO number")}<div class="pf-box"><input id="nc-po" maxlength="20" autocomplete="off" value="${e_((NC.poSet?NC.po:NC.desc).slice(0,20))}" title="Starts as the quote description. Up to 20 characters."${!NC.poSet&&NC.desc.trim().length>20?' aria-describedby="nc-po-warn"':""}></div>${!NC.poSet&&NC.desc.trim().length>20?`<span class="ncwarn" id="nc-po-warn">${NC_WSVG}Cut to 20 characters, M3's limit.</span>`:""}</div>`; }
 /* One-form mock (Sam, Dec 22, after Kelli asked to take step 2 out of creating a quote): `?newquote=one` opens New quote as one form, with
-   step 2's fields in a closed "Add more details (optional)" section and Create quote always there. Wording as on QOM-4019: "client", not
+   step 2's fields in a closed "Add more details" section (no count on it, since some fields fill themselves in: Sam, Dec 23) and Create quote always there. Wording as on QOM-4019: "client", not
    "people"; the section says optional once, not on each field. Without the address, New quote is the two steps, unchanged. */
-const NC_OPT=' <span class="ncopt">(optional)</span>', NC_SEND=' <span class="ncopt">(needed to send)</span>';
-const ncAdded=()=>[NC.spec,...NC_SLOTS.map(([k])=>NC.pt[k].v),NC.addr,NC.shipto,NC.billto,NC.svc,NC.proj,...NC.scs].filter(Boolean).length;
+const NC_OPT=' <span class="ncopt">(optional)</span>', NC_SEND=' <span class="ncopt">(required to send)</span>';
 /* The mock's client boxes (QOM-4019, Dec 22): a client is searched by name, city or account number, or by a contact's name; one with
    several contacts then asks which ("Pick a contact at ..."). Picked, the client shows first, then the contact and account number.
    "Same as customer" (Specifier, Homeowner; Kelli, Dec 22) starts unchecked, fills in only when checked, and asks for the contact too. */
@@ -6228,8 +6225,8 @@ if(NC_ONE){
     else if(ev.target.closest("[data-ncscadd]")) setTimeout(()=>q("#nb-sc")?.focus(),0); });
   nc.addEventListener("change",ev=>{ const k=ev.target.dataset?.ncsame; if(!k) return; const on=ev.target.checked; ncBClear(k); if(on){ NC.pt[k].same=true; ncBPick(k,{p:ncOneAcct(NC.cust)}); } else ncRefresh("#nc-same-"+k); });
 }
-function ncMoreHtml(e){ const c=NC.cust, n=ncAdded(), open=!!NC.open, row=(...a)=>`<div class="ncrow">${a.join("")}</div>`;
-  return `<div class="ncmorew"><button type="button" class="ncmore" id="ncMoreT" aria-expanded="${open}" aria-controls="ncMoreB"><span class="ncmt"><b>Add more details <span class="ncmo">(optional to create, some needed to send)</span></b><span class="ncmn">Add associations, delivery and billing details now if you have them, or later in Details. Fields marked “needed to send” must be filled in before you send the quote.</span></span>${n?`<span class="ncma">${n} added</span>`:""}<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
+function ncMoreHtml(e){ const c=NC.cust, open=!!NC.open, row=(...a)=>`<div class="ncrow">${a.join("")}</div>`;
+  return `<div class="ncmorew"><button type="button" class="ncmore" id="ncMoreT" aria-expanded="${open}" aria-controls="ncMoreB"><span class="ncmt"><b>Add more details</b><span class="ncmn">Add associations, delivery and billing details now or later. Some fields are required before sending the quote.</span></span><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
   <section class="ncsec" id="ncMoreB" aria-labelledby="ncMoreT"${open?"":" hidden style=\"display:none\""}>
   <div class="ncgrp"><h3>Associations</h3></div>
   <p class="pf-hint ncguide">Add at least three clients if you know them, so other showrooms can find this job.</p>
